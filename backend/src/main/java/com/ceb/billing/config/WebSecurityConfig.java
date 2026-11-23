@@ -86,6 +86,9 @@ public class WebSecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> 
                 auth.requestMatchers("/", "/error", "/api/auth/**").permitAll()
+                    .requestMatchers("/api/admin/dashboard/analytics").hasAnyRole("ADMIN", "OFFICER")
+                    .requestMatchers("/api/admin/dashboard/predictions").hasAnyRole("ADMIN", "OFFICER")
+                    .requestMatchers("/api/admin/alerts/**").hasAnyRole("ADMIN", "OFFICER")
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/officer/**").hasAnyRole("OFFICER", "ADMIN")
                     .requestMatchers("/api/user/**").hasAnyRole("USER", "ADMIN")

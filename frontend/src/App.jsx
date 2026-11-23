@@ -116,6 +116,8 @@ const App = () => {
             </ProtectedLayout>
           } 
         />
+        <Route path="/payment-control" element={<Navigate to="/payments" replace />} />
+        <Route path="/import-approvals" element={<Navigate to="/admin?tab=approvals" replace />} />
 
         {/* Admin Only */}
         <Route 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -49,13 +49,17 @@ const PaymentControlCenter = () => {
   const isAdmin = user?.role === 'ADMIN';
 
   // ── Filters & Navigation State ─────────────────────────────────────
+  const [searchParams] = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const urlHoldReason = searchParams.get('holdReason');
+
   const [billingPeriod, setBillingPeriod] = useState('ALL');
   const [division, setDivision] = useState('ALL');
-  const [activeTab, setActiveTab] = useState('ALL'); // ALL, READY, ON_HOLD, REVIEW, BATCHES, HISTORY
+  const [activeTab, setActiveTab] = useState(urlTab || 'ALL'); // ALL, READY, ON_HOLD, REVIEW, BATCHES, HISTORY
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [validationFilter, setValidationFilter] = useState('ALL');
-  const [holdReasonFilter, setHoldReasonFilter] = useState('ALL');
+  const [holdReasonFilter, setHoldReasonFilter] = useState(urlHoldReason || 'ALL');
   const [netTypeFilter, setNetTypeFilter] = useState('ALL');
   const [multiPaymentFilter, setMultiPaymentFilter] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);

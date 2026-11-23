@@ -4,8 +4,6 @@ import { useToast } from '../context/ToastContext';
 import { 
   Users, 
   DollarSign, 
-  FileText, 
-  Upload, 
   TrendingUp, 
   Calendar,
   AlertCircle,
@@ -23,12 +21,10 @@ import {
   TrendingDown,
   CheckCircle,
   Bell,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
   Layers,
   ShieldCheck,
-  CreditCard,
   Sparkles,
   ArrowRight,
   Wallet,
@@ -84,11 +80,24 @@ const Dashboard = () => {
         setError(null);
 
         const isAdminOrOfficer = user.role === 'ADMIN' || user.role === 'OFFICER';
+        const isOfficer = user.role === 'OFFICER';
         const summaryUrl = user.role === 'ADMIN' 
           ? '/api/admin/dashboard/summary' 
           : user.role === 'OFFICER' 
             ? '/api/officer/dashboard/summary' 
             : '/api/user/dashboard/summary';
+        const analyticsUrl = isOfficer 
+          ? '/api/officer/dashboard/analytics' 
+          : '/api/admin/dashboard/analytics';
+        const predUrl = isOfficer 
+          ? '/api/officer/dashboard/predictions' 
+          : '/api/admin/dashboard/predictions';
+        const alertsCountersUrl = isOfficer
+          ? '/api/officer/alerts/counters'
+          : '/api/admin/alerts/counters';
+        const alertsUrl = isOfficer
+          ? `/api/officer/alerts?severity=${severityFilter}`
+          : `/api/admin/alerts?severity=${severityFilter}`;
         const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
         const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
 
@@ -100,12 +109,12 @@ const Dashboard = () => {
         // Fire all API requests in parallel
         const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, alertsRes, approvalRes] = await Promise.all([
           authFetch(summaryUrl).catch(() => null),
-          isAdminOrOfficer ? authFetch('/api/admin/dashboard/analytics').catch(() => null) : Promise.resolve(null),
+          isAdminOrOfficer ? authFetch(analyticsUrl).catch(() => null) : Promise.resolve(null),
           trendUrl ? authFetch(trendUrl).catch(() => null) : Promise.resolve(null),
           profileUrl ? authFetch(profileUrl).catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch('/api/admin/dashboard/predictions').catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch('/api/admin/alerts/counters').catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch(`/api/admin/alerts?severity=${severityFilter}`).catch(() => null) : Promise.resolve(null),
+          isAdminOrOfficer ? authFetch(predUrl).catch(() => null) : Promise.resolve(null),
+          isAdminOrOfficer ? authFetch(alertsCountersUrl).catch(() => null) : Promise.resolve(null),
+          isAdminOrOfficer ? authFetch(alertsUrl).catch(() => null) : Promise.resolve(null),
           user.role === 'OFFICER' ? authFetch('/api/officer/approvals').catch(() => null) : Promise.resolve(null),
         ]);
 
@@ -178,15 +187,16 @@ const Dashboard = () => {
   }, [user, severityFilter]);
 
   const handleResolveAlert = async (alertId) => {
+    const alertsPrefix = user?.role === 'OFFICER' ? '/api/officer/alerts' : '/api/admin/alerts';
     try {
-      const res = await authFetch(`/api/admin/alerts/${alertId}/resolve`, {
+      const res = await authFetch(`${alertsPrefix}/${alertId}/resolve`, {
         method: 'POST'
       });
       if (res.ok) {
         showToast('Alert anomaly marked as resolved.', 'success');
         const [cntRes, alertsRes] = await Promise.all([
-          authFetch('/api/admin/alerts/counters').catch(() => null),
-          authFetch(`/api/admin/alerts?severity=${severityFilter}`).catch(() => null)
+          authFetch(`${alertsPrefix}/counters`).catch(() => null),
+          authFetch(`${alertsPrefix}?severity=${severityFilter}`).catch(() => null)
         ]);
         if (cntRes && cntRes.ok) {
           const cntData = await cntRes.json().catch(() => null);
@@ -795,7 +805,7 @@ const Dashboard = () => {
                           {stats?.pendingApprovalsCount || 0}
                         </span>
                         <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
-                          {(stats?.pendingApprovalsCount || 0) === 1 ? 'batch pending' : 'batches pending'}
+                          {(stats?.pendingApprovalsCount || 0) === 1 ? 'approval pending' : 'approvals pending'}
                         </span>
                       </div>
                     </div>
@@ -814,30 +824,52 @@ const Dashboard = () => {
                   </div>
 
                   {/* List of top 3 pending batches or clean empty state */}
-                  {(stats?.pendingApprovalsCount || 0) > 0 && stats?.latestPendingApprovals?.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
-                      {stats.latestPendingApprovals.slice(0, 3).map((item, idx) => (
-                        <div key={item.requestId || idx} style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.4rem 0.6rem',
-                          backgroundColor: '#F8FAFC',
-                          borderRadius: '6px',
-                          border: '1px solid #EDF2F7',
-                          fontSize: '0.75rem'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{item.division || 'Batch'}</span>
-                            <span style={{ color: 'var(--text-muted)' }}>•</span>
-                            <span style={{ color: 'var(--text-secondary)' }}>{item.billingMonth || 'Current'}</span>
+                  {(stats?.pendingApprovalsCount || 0) > 0 ? (
+                    stats?.latestPendingApprovals?.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
+                        {stats.latestPendingApprovals.slice(0, 3).map((item, idx) => (
+                          <div key={item.requestId || idx} style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '0.4rem 0.6rem',
+                            backgroundColor: '#F8FAFC',
+                            borderRadius: '6px',
+                            border: '1px solid #EDF2F7',
+                            fontSize: '0.75rem'
+                          }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                                {item.division || (item.accountNo ? `Acc: ${item.accountNo}` : (item.entityType || 'Batch'))}
+                              </span>
+                              <span style={{ color: 'var(--text-muted)' }}>•</span>
+                              <span style={{ color: 'var(--text-secondary)' }}>
+                                {item.billingMonth || (item.actionType ? `${item.actionType} ${item.entityType || ''}`.trim() : 'Pending Review')}
+                              </span>
+                            </div>
+                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                              {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
+                            </span>
                           </div>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                            {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        padding: '0.65rem 0.75rem',
+                        backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                        borderRadius: '8px',
+                        marginBottom: '1rem',
+                        border: '1px solid rgba(139, 92, 246, 0.2)'
+                      }}>
+                        <Clock size={16} style={{ color: '#8b5cf6' }} />
+                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#7c3aed' }}>
+                          Pending items awaiting administrative decision
+                        </span>
+                      </div>
+                    )
                   ) : (
                     <div style={{
                       display: 'flex',
@@ -858,7 +890,7 @@ const Dashboard = () => {
                 </div>
 
                 <Link
-                  to="/import-approvals"
+                  to="/admin?tab=approvals"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -875,6 +907,112 @@ const Dashboard = () => {
                   }}
                 >
                   <span>Review Approvals</span>
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            )}
+
+            {/* Card 1 for Officer: Monthly Billing Ingestion */}
+            {user?.role === 'OFFICER' && (
+              <div style={{
+                background: '#FFFFFF',
+                border: '1px solid #E5E8EF',
+                borderTop: '3px solid #8b5cf6',
+                borderRadius: '12px',
+                padding: '1.25rem 1.35rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+              }}>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                    <div>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        Monthly Ingestion Pipeline
+                      </span>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
+                        <span style={{ fontSize: '1.75rem', fontWeight: 800, color: '#7c3aed', lineHeight: 1 }}>
+                          {stats?.uploadedFilesCount || 0}
+                        </span>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                          {(stats?.uploadedFilesCount || 0) === 1 ? 'batch ingested' : 'batches ingested'}
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{
+                      width: '36px',
+                      height: '36px',
+                      borderRadius: '9px',
+                      backgroundColor: 'rgba(139, 92, 246, 0.12)',
+                      color: '#8b5cf6',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
+                    }}>
+                      <FileSpreadsheet size={18} />
+                    </div>
+                  </div>
+
+                  {stats?.recentUploads?.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
+                      {stats.recentUploads.slice(0, 3).map((item, idx) => (
+                        <div key={item.id || idx} style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '0.4rem 0.6rem',
+                          backgroundColor: '#F8FAFC',
+                          borderRadius: '6px',
+                          border: '1px solid #EDF2F7',
+                          fontSize: '0.75rem'
+                        }}>
+                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.filename}>
+                            {item.filename || 'Upload Batch'}
+                          </span>
+                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            {item.uploadTime ? new Date(item.uploadTime).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      padding: '0.65rem 0.75rem',
+                      backgroundColor: 'rgba(139, 92, 246, 0.08)',
+                      borderRadius: '8px',
+                      marginBottom: '1rem',
+                      border: '1px solid rgba(139, 92, 246, 0.2)'
+                    }}>
+                      <ClipboardCheck size={16} style={{ color: '#8b5cf6' }} />
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#7c3aed' }}>
+                        Ready for monthly spreadsheet ingestion
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <Link
+                  to="/monthly-directory"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '0.4rem',
+                    padding: '0.5rem 0.85rem',
+                    backgroundColor: '#8b5cf6',
+                    color: '#FFFFFF',
+                    borderRadius: '8px',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    textDecoration: 'none',
+                    transition: 'background-color 0.15s ease'
+                  }}
+                >
+                  <span>Open Monthly Billing</span>
                   <ArrowRight size={14} />
                 </Link>
               </div>
@@ -899,10 +1037,15 @@ const Dashboard = () => {
                       Disbursement Readiness
                     </span>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
-                      <span style={{ fontSize: '1.75rem', fontWeight: 800, color: '#059669', lineHeight: 1 }}>
+                      <span style={{ 
+                        fontSize: '1.75rem', 
+                        fontWeight: 800, 
+                        color: ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0 ? '#059669' : 'var(--text-secondary)', 
+                        lineHeight: 1 
+                      }}>
                         {((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0
                           ? Math.round(((stats?.paymentReadyCount || 0) / ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0))) * 100)
-                          : 100}%
+                          : 0}%
                       </span>
                       <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                         ready for payout
@@ -928,13 +1071,19 @@ const Dashboard = () => {
                   const ready = stats?.paymentReadyCount || 0;
                   const onHold = stats?.onHoldCount || 0;
                   const total = ready + onHold;
-                  const readyPct = total > 0 ? (ready / total) * 100 : 100;
+                  const readyPct = total > 0 ? (ready / total) * 100 : 0;
                   const holdPct = total > 0 ? (onHold / total) * 100 : 0;
                   return (
                     <div style={{ marginBottom: '0.85rem' }}>
                       <div style={{ height: '8px', borderRadius: '4px', backgroundColor: '#F1F5F9', overflow: 'hidden', display: 'flex' }}>
-                        <div style={{ width: `${readyPct}%`, backgroundColor: '#10b981', transition: 'width 0.3s ease' }} title={`Ready: ${readyPct.toFixed(1)}%`} />
-                        <div style={{ width: `${holdPct}%`, backgroundColor: '#f59e0b', transition: 'width 0.3s ease' }} title={`On Hold: ${holdPct.toFixed(1)}%`} />
+                        {total > 0 ? (
+                          <>
+                            <div style={{ width: `${readyPct}%`, backgroundColor: '#10b981', transition: 'width 0.3s ease' }} title={`Ready: ${readyPct.toFixed(1)}%`} />
+                            <div style={{ width: `${holdPct}%`, backgroundColor: '#f59e0b', transition: 'width 0.3s ease' }} title={`On Hold: ${holdPct.toFixed(1)}%`} />
+                          </>
+                        ) : (
+                          <div style={{ width: '100%', backgroundColor: '#E2E8F0' }} title="No active payment records" />
+                        )}
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.65rem', fontSize: '0.74rem' }}>
                         <div>
@@ -962,7 +1111,7 @@ const Dashboard = () => {
               </div>
 
               <Link
-                to="/payment-control"
+                to="/payments"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -1709,7 +1858,7 @@ const Dashboard = () => {
                       return (
                         <div
                           key={item.reason}
-                          onClick={() => navigate(`/payment-control?holdReason=${encodeURIComponent(item.reason)}&tab=ON_HOLD`)}
+                          onClick={() => navigate(`/payments?holdReason=${encodeURIComponent(item.reason)}&tab=ON_HOLD`)}
                           style={{
                             padding: '0.55rem 0.75rem',
                             borderRadius: '8px',
@@ -1745,95 +1894,6 @@ const Dashboard = () => {
                 <span style={{ fontWeight: 600, color: '#DC2626' }}>Click any bar to filter</span>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* 3. Quick Actions Row */}
-        {!isCustomer && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-            <Link
-              to="/upload"
-              style={{
-                textDecoration: 'none',
-                background: '#FFFFFF',
-                border: '1px solid #E5E8EF',
-                borderRadius: '12px',
-                padding: '1.15rem 1.35rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                minHeight: '64px',
-                boxShadow: '0 1px 3px rgba(16,24,40,0.06)',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#1D4ED8'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(29, 78, 216, 0.1)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E5E8EF'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(16,24,40,0.06)'; }}
-            >
-              <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: 'rgba(29, 78, 216, 0.1)', color: '#1D4ED8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Upload size={22} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>Upload New File</div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Ingest monthly directory spreadsheets & validate meter data</div>
-              </div>
-              <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
-            </Link>
-
-            <Link
-              to="/payment-control"
-              style={{
-                textDecoration: 'none',
-                background: '#FFFFFF',
-                border: '1px solid #E5E8EF',
-                borderRadius: '12px',
-                padding: '1.15rem 1.35rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                minHeight: '64px',
-                boxShadow: '0 1px 3px rgba(16,24,40,0.06)',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#059669'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(5, 150, 105, 0.1)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E5E8EF'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(16,24,40,0.06)'; }}
-            >
-              <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: 'rgba(5, 150, 105, 0.1)', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <CreditCard size={22} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>Create Payment Batch</div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Assemble payment-ready obligations into disbursement batches</div>
-              </div>
-              <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
-            </Link>
-
-            <Link
-              to="/reports"
-              style={{
-                textDecoration: 'none',
-                background: '#FFFFFF',
-                border: '1px solid #E5E8EF',
-                borderRadius: '12px',
-                padding: '1.15rem 1.35rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                minHeight: '64px',
-                boxShadow: '0 1px 3px rgba(16,24,40,0.06)',
-                transition: 'all 0.15s ease'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#D97706'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(217, 119, 6, 0.1)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.borderColor = '#E5E8EF'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(16,24,40,0.06)'; }}
-            >
-              <div style={{ width: '44px', height: '44px', borderRadius: '10px', backgroundColor: 'rgba(217, 119, 6, 0.1)', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <FileText size={22} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--text-primary)' }}>Export Report</div>
-                <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>Download divisional statements, ledger summaries & tariff audits</div>
-              </div>
-              <ChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
-            </Link>
           </div>
         )}
 
@@ -1932,25 +1992,38 @@ const Dashboard = () => {
               </p>
 
               {stats?.pendingApprovalsCount > 0 && (
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '0.75rem', 
-                  padding: '0.85rem 1rem', 
-                  borderRadius: '8px', 
-                  border: '1px solid rgba(245, 158, 11, 0.3)', 
-                  backgroundColor: 'rgba(245, 158, 11, 0.08)', 
-                  color: '#D97706',
-                  marginBottom: '1rem' 
-                }}>
-                  <Clock size={20} style={{ flexShrink: 0 }} />
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>Pending Staging Review</div>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                      {stats.pendingApprovalsCount} file upload batches require administrator review before ledger commit.
+                <Link 
+                  to="/admin?tab=staging"
+                  style={{ 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'space-between',
+                    gap: '0.75rem', 
+                    padding: '0.85rem 1rem', 
+                    borderRadius: '8px', 
+                    border: '1px solid rgba(245, 158, 11, 0.3)', 
+                    backgroundColor: 'rgba(245, 158, 11, 0.08)', 
+                    color: '#D97706',
+                    marginBottom: '1rem',
+                    textDecoration: 'none',
+                    transition: 'all 0.15s ease',
+                    cursor: 'pointer'
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.14)'; e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.5)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.08)'; e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.3)'; }}
+                  title="Click to review pending staging batches in Admin Center"
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <Clock size={20} style={{ flexShrink: 0 }} />
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>Pending Staging Review</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                        {stats.pendingApprovalsCount} file upload {stats.pendingApprovalsCount === 1 ? 'batch requires' : 'batches require'} administrator review before ledger commit.
+                      </div>
                     </div>
                   </div>
-                </div>
+                  <ArrowRight size={16} style={{ color: '#D97706', flexShrink: 0 }} />
+                </Link>
               )}
 
               {user.role === 'OFFICER' && approvalHistory.length > 0 && (
@@ -1977,6 +2050,12 @@ const Dashboard = () => {
                 <Link to="/admin" className="btn btn-primary" style={{ flex: 1, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', fontSize: '0.84rem', padding: '0.65rem 1rem' }}>
                   <ShieldCheck size={15} />
                   Admin Center
+                </Link>
+              )}
+              {user.role === 'OFFICER' && (
+                <Link to="/monthly-directory" className="btn btn-primary" style={{ flex: 1, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', fontSize: '0.84rem', padding: '0.65rem 1rem' }}>
+                  <FileSpreadsheet size={15} />
+                  Monthly Billing
                 </Link>
               )}
             </div>

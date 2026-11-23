@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/alerts")
+@RequestMapping({"/api/admin/alerts", "/api/officer/alerts"})
 public class AlertController {
 
     @Autowired

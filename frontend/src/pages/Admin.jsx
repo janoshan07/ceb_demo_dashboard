@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
@@ -32,7 +32,17 @@ const Admin = () => {
   const { showToast } = useToast();
 
   // Navigation Tab State
-  const [activeTab, setActiveTab] = useState('staging'); // staging, approvals, users, or logs
+  const [searchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    tabParam && ['staging', 'approvals', 'users', 'logs'].includes(tabParam) ? tabParam : 'staging'
+  );
+
+  useEffect(() => {
+    if (tabParam && ['staging', 'approvals', 'users', 'logs'].includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
 
   // Users Management State

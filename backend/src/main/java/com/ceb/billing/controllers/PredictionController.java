@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/admin/dashboard/predictions")
+@RequestMapping({"/api/admin/dashboard/predictions", "/api/officer/dashboard/predictions"})
 public class PredictionController {
 
     @Autowired

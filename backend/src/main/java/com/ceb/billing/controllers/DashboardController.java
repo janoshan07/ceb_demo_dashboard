@@ -134,79 +134,94 @@ public class DashboardController {
         summary.put("pendingApprovalsCount", pendingApprovals);
         try {
             List<com.ceb.billing.entities.ApprovalRequest> latestPending = approvalRequestRepository.findTop3ByStatusOrderByCreatedAtDesc("PENDING");
+            for (com.ceb.billing.entities.ApprovalRequest req : latestPending) {
+                if (req.getDivision() == null || req.getDivision().trim().isEmpty()) {
+                    if (req.getAccountNo() != null && !req.getAccountNo().trim().isEmpty()) {
+                        String div = com.ceb.billing.utils.BranchDetector.detectBranch(req.getAccountNo());
+                        if (div != null && !div.isEmpty()) {
+                            req.setDivision(div);
+                        } else {
+                            req.setDivision("Acc " + req.getAccountNo());
+                        }
+                    } else if (req.getEntityType() != null && !req.getEntityType().trim().isEmpty()) {
+                        req.setDivision(req.getEntityType() + " Review");
+                    } else {
+                        req.setDivision("Staging Batch");
+                    }
+                }
+                if (req.getBillingMonth() == null || req.getBillingMonth().trim().isEmpty()) {
+                    if (req.getActionType() != null) {
+                        req.setBillingMonth(req.getActionType() + (req.getEntityType() != null ? " " + req.getEntityType() : ""));
+                    } else {
+                        req.setBillingMonth("Pending Review");
+                    }
+                }
+            }
             summary.put("latestPendingApprovals", latestPending);
         } catch (Exception ignored) {
             summary.put("latestPendingApprovals", Collections.emptyList());
         }
         summary.put("dataQuality", buildDataQuality());
 
-        if (billingRecordRepository.count() > 0) {
+        // Always compute Payment Control canonical metrics (disbursement readiness, payable, on-hold)
+        Map<String, Object> canonicalSummary = null;
+        if (paymentControlService != null) {
+            try {
+                canonicalSummary = paymentControlService.getCanonicalSummary(null, null);
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (canonicalSummary != null && !canonicalSummary.isEmpty()) {
+            summary.put("totalCustomers", ((Number) canonicalSummary.getOrDefault("totalCustomers", 0)).longValue());
+            summary.put("totalRevenue", canonicalSummary.getOrDefault("netStatementTotal", 0.0));
+            summary.put("netStatementTotal", canonicalSummary.getOrDefault("netStatementTotal", 0.0));
+            summary.put("totalPayable", canonicalSummary.getOrDefault("totalPayable", 0.0));
+            summary.put("totalOnHold", canonicalSummary.getOrDefault("totalOnHold", 0.0));
+            summary.put("totalDeductions", canonicalSummary.getOrDefault("totalDeductions", 0.0));
+            summary.put("totalBillSetOff", canonicalSummary.getOrDefault("totalBillSetOff", 0.0));
+            summary.put("totalStampDuty", canonicalSummary.getOrDefault("totalStampDuty", 0.0));
+            summary.put("paymentReadyCount", canonicalSummary.getOrDefault("paymentReadyCount", 0));
+            summary.put("onHoldCount", canonicalSummary.getOrDefault("onHoldCount", 0));
+            summary.put("pendingBillsCount", ((Number) canonicalSummary.getOrDefault("totalPaymentRecords", 0)).longValue());
+            summary.put("totalImportUnits", canonicalSummary.getOrDefault("totalImportUnits", 0.0));
+            summary.put("totalExportUnits", canonicalSummary.getOrDefault("totalExportUnits", 0.0));
+            if (canonicalSummary.containsKey("holdReasonsBreakdown")) {
+                summary.put("holdReasonsBreakdown", canonicalSummary.get("holdReasonsBreakdown"));
+            }
+        } else if (billingRecordRepository.count() > 0) {
             long totalCustomers = customerRepository.count();
             Double totalRevenue = billingRecordRepository.sumTotalAmount();
             long totalBills = billingRecordRepository.count();
             Double totalImports = billingRecordRepository.sumTotalImports();
             Double totalExports = billingRecordRepository.sumTotalExports();
 
-            summary.put("totalCustomers", totalCustomers);
-            summary.put("totalRevenue", totalRevenue != null ? totalRevenue : 0.0);
-            summary.put("pendingBillsCount", totalBills);
-            summary.put("totalImportUnits", totalImports != null ? totalImports : 0.0);
-            summary.put("totalExportUnits", totalExports != null ? totalExports : 0.0);
-        } else if (paymentControlService != null) {
-            Map<String, Object> canonicalSummary = null;
-            try {
-                canonicalSummary = paymentControlService.getCanonicalSummary(null, null);
-            } catch (Exception ignored) {
+            if (totalCustomers > 0) {
+                summary.put("totalCustomers", totalCustomers);
             }
-
-            if (canonicalSummary != null && !canonicalSummary.isEmpty() && canonicalSummary.containsKey("netStatementTotal")) {
-                summary.put("totalCustomers", ((Number) canonicalSummary.getOrDefault("totalCustomers", 0)).longValue());
-                summary.put("totalRevenue", canonicalSummary.getOrDefault("netStatementTotal", 0.0));
-                summary.put("netStatementTotal", canonicalSummary.getOrDefault("netStatementTotal", 0.0));
-                summary.put("totalPayable", canonicalSummary.getOrDefault("totalPayable", 0.0));
-                summary.put("totalOnHold", canonicalSummary.getOrDefault("totalOnHold", 0.0));
-                summary.put("totalDeductions", canonicalSummary.getOrDefault("totalDeductions", 0.0));
-                summary.put("totalBillSetOff", canonicalSummary.getOrDefault("totalBillSetOff", 0.0));
-                summary.put("totalStampDuty", canonicalSummary.getOrDefault("totalStampDuty", 0.0));
-                summary.put("paymentReadyCount", canonicalSummary.getOrDefault("paymentReadyCount", 0));
-                summary.put("onHoldCount", canonicalSummary.getOrDefault("onHoldCount", 0));
-                summary.put("pendingBillsCount", ((Number) canonicalSummary.getOrDefault("totalPaymentRecords", 0)).longValue());
-                summary.put("totalImportUnits", canonicalSummary.getOrDefault("totalImportUnits", 0.0));
-                summary.put("totalExportUnits", canonicalSummary.getOrDefault("totalExportUnits", 0.0));
-                if (canonicalSummary.containsKey("holdReasonsBreakdown")) {
-                    summary.put("holdReasonsBreakdown", canonicalSummary.get("holdReasonsBreakdown"));
-                }
-            } else {
-                List<Map<String, Object>> canonical = paymentControlService.loadCanonicalRecords(null, null);
-                Set<String> uniqueCustomers = new HashSet<>();
-                double totalRevenue = 0.0;
-                double totalImports = 0.0;
-                double totalExports = 0.0;
-
-                for (Map<String, Object> r : canonical) {
-                    String acc = strVal(r.get("accountNo"));
-                    if (!acc.isEmpty()) {
-                        uniqueCustomers.add(acc.toLowerCase());
-                    }
-                    totalRevenue += extractRevenue(r);
-                    totalImports += extractImports(r);
-                    totalExports += extractExports(r);
-                }
-
-                summary.put("totalCustomers", (long) uniqueCustomers.size());
+            if (totalRevenue != null && totalRevenue > 0) {
                 summary.put("totalRevenue", totalRevenue);
-                summary.put("netStatementTotal", totalRevenue);
-                summary.put("pendingBillsCount", (long) canonical.size());
+            }
+            if (totalBills > 0) {
+                summary.put("pendingBillsCount", totalBills);
+            }
+            if (totalImports != null && totalImports > 0) {
                 summary.put("totalImportUnits", totalImports);
+            }
+            if (totalExports != null && totalExports > 0) {
                 summary.put("totalExportUnits", totalExports);
             }
-        } else {
-            summary.put("totalCustomers", 0L);
-            summary.put("totalRevenue", 0.0);
-            summary.put("pendingBillsCount", 0L);
-            summary.put("totalImportUnits", 0.0);
-            summary.put("totalExportUnits", 0.0);
         }
+
+        if (!summary.containsKey("totalCustomers")) summary.put("totalCustomers", 0L);
+        if (!summary.containsKey("totalRevenue")) summary.put("totalRevenue", 0.0);
+        if (!summary.containsKey("pendingBillsCount")) summary.put("pendingBillsCount", 0L);
+        if (!summary.containsKey("totalImportUnits")) summary.put("totalImportUnits", 0.0);
+        if (!summary.containsKey("totalExportUnits")) summary.put("totalExportUnits", 0.0);
+        if (!summary.containsKey("paymentReadyCount")) summary.put("paymentReadyCount", 0);
+        if (!summary.containsKey("onHoldCount")) summary.put("onHoldCount", 0);
+        if (!summary.containsKey("totalPayable")) summary.put("totalPayable", 0.0);
+        if (!summary.containsKey("totalOnHold")) summary.put("totalOnHold", 0.0);
 
         return summary;
     }
@@ -263,7 +278,7 @@ public class DashboardController {
 
     // --- Admin/Officer Advanced Analytics Dashboard Endpoint ---
 
-    @GetMapping("/api/admin/dashboard/analytics")
+    @GetMapping({"/api/admin/dashboard/analytics", "/api/officer/dashboard/analytics"})
     @PreAuthorize("hasRole('ADMIN') or hasRole('OFFICER')")
     public ResponseEntity<?> getAdminDashboardAnalytics() {
         if (analyticsCache != null && analyticsCache.isValid()) {

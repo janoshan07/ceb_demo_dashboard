@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -383,25 +383,103 @@ const CustomerDetails = () => {
     }
   };
 
+  // Derive effective billing history: unions API billingHistory and paymentDossier.months seamlessly
+  const effectiveBillingHistory = useMemo(() => {
+    const map = new Map();
+    (billingHistory || []).forEach((b, idx) => {
+      const key = `${b.billingMonth || ''}_${b.refNo || ''}_${b.currReadingDate || b.fromDate || idx}`.toLowerCase();
+      map.set(key, b);
+    });
+
+    if (paymentDossier?.months && paymentDossier.months.length > 0) {
+      paymentDossier.months.forEach((m, idx) => {
+        const r = m.record || {};
+        const bMonth = m.billingMonth || r.billingMonth;
+        // Check if any existing entry already covers this month and reading date
+        const alreadyHasMonth = Array.from(map.values()).some(existing => {
+          const exMonth = existing.billingMonth;
+          return exMonth && bMonth && exMonth.trim().toLowerCase() === bMonth.trim().toLowerCase();
+        });
+
+        if (!alreadyHasMonth) {
+          const fin = m.financials || {};
+          const settled = fin.paymentSettled != null ? fin.paymentSettled : (fin.currentPayment != null ? fin.currentPayment : r.paymentSettled);
+          const gross = fin.grossAmount != null ? fin.grossAmount : (r.energyPurchase != null ? r.energyPurchase : r.totalAmount);
+          const key = `dossier_${bMonth || ''}_${r.refNo || ''}_${idx}`.toLowerCase();
+          map.set(key, {
+            billingId: m.snapshotId ? `${m.snapshotId}_${idx}` : (idx + 1000),
+            accountNo: selectedCustomer?.accountNo,
+            customerName: r.customerName || r.masterName || selectedCustomer?.customerName,
+            refNo: r.refNo || r.masterRefNo || '—',
+            billingMonth: bMonth,
+            division: m.division || r.division,
+            prevReadingDate: r.prevReadingDate || r.fromDate,
+            currReadingDate: r.currReadingDate || r.toDate,
+            fromDate: r.fromDate || r.prevReadingDate,
+            toDate: r.toDate || r.currReadingDate,
+            kwhImport: r.kwhImport != null ? r.kwhImport : r.importUnits,
+            kwhExport: r.kwhExport != null ? r.kwhExport : r.exportUnits,
+            kwhSales: r.kwhSales != null ? r.kwhSales : r.netUnit,
+            importUnits: r.importUnits != null ? r.importUnits : r.kwhImport,
+            exportUnits: r.exportUnits != null ? r.exportUnits : r.kwhExport,
+            netUnit: r.netUnit != null ? r.netUnit : r.kwhSales,
+            unitCost: r.unitCost != null ? r.unitCost : r.unitRate,
+            unitRate: r.unitRate != null ? r.unitRate : r.unitCost,
+            totalAmount: gross,
+            energyPurchase: gross,
+            billSetOff: fin.billSetOff != null ? fin.billSetOff : r.billSetOff,
+            retentionMoney: fin.retentionMoney != null ? fin.retentionMoney : r.retentionMoney,
+            paymentSettled: settled,
+            payment: settled,
+            stampDuty: fin.stampDuty != null ? fin.stampDuty : (settled > 25000 ? 25 : 0),
+            amountPayable: fin.totalPayable != null ? fin.totalPayable : settled,
+            totalPayable: fin.totalPayable != null ? fin.totalPayable : settled,
+            outstandingBalance: fin.outstandingBalance != null ? fin.outstandingBalance : r.outstandingBalance,
+            billingMode: r.billingMode || r.solarType || selectedCustomer?.solarType,
+            status: m.paymentStatus || r.status
+          });
+        }
+      });
+    }
+
+    const merged = Array.from(map.values());
+    merged.sort((a, b) => {
+      const dateA = new Date(a.currReadingDate || a.fromDate || a.prevReadingDate || 0).getTime();
+      const dateB = new Date(b.currReadingDate || b.fromDate || b.prevReadingDate || 0).getTime();
+      if (dateA && dateB && dateA !== dateB) return dateB - dateA;
+      return 0;
+    });
+    return merged;
+  }, [billingHistory, paymentDossier, selectedCustomer]);
+
   const getAverageExports = (history) => {
-    if (!history || history.length === 0) return 0;
-    const totalExp = history.reduce((sum, bill) => sum + (bill.exportUnits || 0), 0);
-    return totalExp / history.length;
+    const list = history && history.length > 0 ? history : effectiveBillingHistory;
+    if (!list || list.length === 0) return 0;
+    const totalExp = list.reduce((sum, bill) => sum + Number(bill.exportUnits != null ? bill.exportUnits : (bill.kwhExport || 0)), 0);
+    return totalExp / list.length;
   };
 
   const getYearlySummary = (history) => {
+    const list = history && history.length > 0 ? history : effectiveBillingHistory;
     const summary = {};
-    history.forEach(bill => {
-      if (!bill.fromDate) return;
-      const d = new Date(bill.fromDate);
-      if (isNaN(d.getTime())) return;
-      const year = d.getFullYear();
+    (list || []).forEach(bill => {
+      const raw = bill.fromDate || bill.currReadingDate || bill.prevReadingDate || bill.billingMonth;
+      if (!raw) return;
+      let year = null;
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        year = d.getFullYear();
+      } else {
+        const match = String(raw).match(/\b(20\d\d)\b/);
+        if (match) year = parseInt(match[1], 10);
+      }
+      if (!year) return;
       if (!summary[year]) {
         summary[year] = { exports: 0, imports: 0, revenue: 0 };
       }
-      summary[year].exports += bill.exportUnits || 0;
-      summary[year].imports += bill.importUnits || 0;
-      summary[year].revenue += bill.totalAmount || 0;
+      summary[year].exports += Number(bill.exportUnits != null ? bill.exportUnits : (bill.kwhExport || 0));
+      summary[year].imports += Number(bill.importUnits != null ? bill.importUnits : (bill.kwhImport || 0));
+      summary[year].revenue += Number(bill.totalAmount != null ? bill.totalAmount : (bill.energyPurchase != null ? bill.energyPurchase : (bill.paymentSettled || 0)));
     });
     return Object.keys(summary).sort((a, b) => b - a).map(year => ({
       year,
@@ -409,14 +487,20 @@ const CustomerDetails = () => {
     }));
   };
 
-  const parseDateLabel = (dateStr) => {
-    if (!dateStr) return '—';
+  const parseDateLabel = (dateStr, fallbackMonth) => {
+    const raw = dateStr || fallbackMonth;
+    if (!raw) return '—';
     try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return '—';
-      return d.toLocaleDateString('en-LK', { month: 'short', year: '2-digit' });
+      const d = new Date(raw);
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString('en-LK', { month: 'short', year: '2-digit' });
+      }
+      const str = String(raw).trim();
+      const parts = str.split(/[\s-]+/);
+      if (parts.length >= 2) return str;
+      return str || '—';
     } catch (e) {
-      return '—';
+      return String(raw || '—');
     }
   };
 
@@ -3516,25 +3600,26 @@ const CustomerDetails = () => {
               };
 
               // Map each month to record count to detect multiple payments in that period
+              const historySource = effectiveBillingHistory || [];
               const monthCounts = {};
-              (billingHistory || []).forEach(b => {
+              historySource.forEach(b => {
                 const m = getBillMonth(b);
                 monthCounts[m] = (monthCounts[m] || 0) + 1;
               });
 
               // Overall KPI Metrics for Billing History
-              const totalBillsCount = (billingHistory || []).length;
-              const totalSettledAmt = (billingHistory || []).reduce((sum, b) => sum + Number(b.paymentSettled != null ? b.paymentSettled : b.payment || 0), 0);
-              const totalGrossSales = (billingHistory || []).reduce((sum, b) => sum + Number(b.energyPurchase != null ? b.energyPurchase : b.totalAmount || 0), 0);
-              const totalExportUnits = (billingHistory || []).reduce((sum, b) => sum + Number(b.kwhExport != null ? b.kwhExport : b.exportUnits || 0), 0);
+              const totalBillsCount = historySource.length;
+              const totalSettledAmt = historySource.reduce((sum, b) => sum + Number(b.paymentSettled != null ? b.paymentSettled : b.payment || 0), 0);
+              const totalGrossSales = historySource.reduce((sum, b) => sum + Number(b.energyPurchase != null ? b.energyPurchase : b.totalAmount || 0), 0);
+              const totalExportUnits = historySource.reduce((sum, b) => sum + Number(b.kwhExport != null ? b.kwhExport : b.exportUnits || 0), 0);
               
               // Latest outstanding balance from the most recent record
-              const latestBill = (billingHistory || [])[0];
+              const latestBill = historySource[0];
               const latestOutstandingAmt = latestBill ? Number(latestBill.outstandingBalance || 0) : 0;
               const multiPaymentRecordsCount = Object.entries(monthCounts).filter(([_, cnt]) => cnt > 1).reduce((acc, [_, cnt]) => acc + cnt, 0);
 
               // Filter & Search
-              let filtered = [...(billingHistory || [])];
+              let filtered = [...historySource];
               if (billingSearchTerm.trim()) {
                 const q = billingSearchTerm.trim().toLowerCase();
                 filtered = filtered.filter(b => {
@@ -3759,8 +3844,8 @@ const CustomerDetails = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
                       {[
                         { key: 'ALL', label: 'All Bills', count: totalBillsCount },
-                        { key: 'SETTLED', label: 'Settled', count: (billingHistory || []).filter(b => Number(b.paymentSettled || 0) > 0).length },
-                        { key: 'OUTSTANDING', label: 'Has Outstanding', count: (billingHistory || []).filter(b => Number(b.outstandingBalance || 0) > 0).length },
+                        { key: 'SETTLED', label: 'Settled', count: historySource.filter(b => Number(b.paymentSettled || 0) > 0).length },
+                        { key: 'OUTSTANDING', label: 'Has Outstanding', count: historySource.filter(b => Number(b.outstandingBalance || 0) > 0).length },
                         { key: 'MULTI_PAYMENT', label: 'Multiple Payments', count: multiPaymentRecordsCount, highlight: true }
                       ].map(tab => (
                         <button
@@ -4334,7 +4419,21 @@ const CustomerDetails = () => {
                   </div>
                 );
               }
-              const sortedHistory = billingHistory ? [...billingHistory].reverse() : [];
+              const sourceList = effectiveBillingHistory || [];
+              const sortedHistory = sourceList.length > 0 ? [...sourceList].reverse() : [];
+              
+              if (sortedHistory.length === 0) {
+                return (
+                  <div className="card text-center" style={{ padding: '3.5rem 1.5rem', backgroundColor: '#FFFFFF', border: '1px dashed var(--border-color)', borderRadius: 12, textAlign: 'center' }}>
+                    <TrendingUp size={40} style={{ color: 'var(--text-muted)', margin: '0 auto 0.75rem auto' }} />
+                    <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-primary)', fontSize: '1rem', fontWeight: 700 }}>No Analytics Data Available</h4>
+                    <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)', maxWidth: '420px', marginInline: 'auto' }}>
+                      Analytics and trend graphs will automatically generate once monthly billing records are loaded for this customer account.
+                    </p>
+                  </div>
+                );
+              }
+
               return (
                 <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   
@@ -4346,8 +4445,8 @@ const CustomerDetails = () => {
                     </h4>
                     <SVGLineChart
                       data={sortedHistory.map(bill => ({
-                        label: parseDateLabel(bill.fromDate),
-                        value: bill.totalAmount || 0
+                        label: parseDateLabel(bill.fromDate || bill.currReadingDate || bill.billingMonth, bill.billingMonth),
+                        value: Number(bill.totalAmount != null ? bill.totalAmount : (bill.energyPurchase != null ? bill.energyPurchase : (bill.paymentSettled || 0)))
                       }))}
                       strokeColor="#3b82f6"
                       fillGradientId="c360-rev-grad"
@@ -4368,8 +4467,8 @@ const CustomerDetails = () => {
                       </h4>
                       <SVGLineChart
                         data={sortedHistory.map(bill => ({
-                          label: parseDateLabel(bill.fromDate),
-                          value: bill.exportUnits || 0
+                          label: parseDateLabel(bill.fromDate || bill.currReadingDate || bill.billingMonth, bill.billingMonth),
+                          value: Number(bill.exportUnits != null ? bill.exportUnits : (bill.kwhExport || 0))
                         }))}
                         strokeColor="#10b981"
                         fillGradientId="c360-exp-grad"
@@ -4387,8 +4486,8 @@ const CustomerDetails = () => {
                       </h4>
                       <SVGLineChart
                         data={sortedHistory.map(bill => ({
-                          label: parseDateLabel(bill.fromDate),
-                          value: bill.importUnits || 0
+                          label: parseDateLabel(bill.fromDate || bill.currReadingDate || bill.billingMonth, bill.billingMonth),
+                          value: Number(bill.importUnits != null ? bill.importUnits : (bill.kwhImport || 0))
                         }))}
                         strokeColor="#f59e0b"
                         fillGradientId="c360-imp-grad"

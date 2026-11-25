@@ -32,26 +32,29 @@ public class ExcelValidationService {
         "CGL", "CARG", "SMIB", "RDB", "MCB", "UNI", "AIB", "UNION"
     ));
 
+    private static final java.util.Map<String, String> SOLAR_TYPE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.regex.Pattern NON_ALPHANUM_PATTERN = java.util.regex.Pattern.compile("[^a-z0-9]");
+
     public static String normalizeSolarType(String solarType) {
         if (solarType == null) {
             return null;
         }
-        String s = solarType.trim().toLowerCase().replaceAll("[^a-z0-9]", "");
-        
-        if (s.equals("accounting") || s.equals("netaccounting")) {
-            return "Net Accounting";
-        }
-        if (s.equals("metering") || s.equals("netmetering")) {
-            return "Net Metering";
-        }
-        if (s.equals("plus") || s.equals("netplus")) {
-            return "Net Plus";
-        }
-        if (s.equals("plusplus") || s.equals("netplusplus")) {
-            return "Net Plus Plus";
-        }
-        
-        return solarType.trim();
+        return SOLAR_TYPE_CACHE.computeIfAbsent(solarType, raw -> {
+            String s = NON_ALPHANUM_PATTERN.matcher(raw.trim().toLowerCase()).replaceAll("");
+            if (s.equals("accounting") || s.equals("netaccounting")) {
+                return "Net Accounting";
+            }
+            if (s.equals("metering") || s.equals("netmetering")) {
+                return "Net Metering";
+            }
+            if (s.equals("plus") || s.equals("netplus")) {
+                return "Net Plus";
+            }
+            if (s.equals("plusplus") || s.equals("netplusplus")) {
+                return "Net Plus Plus";
+            }
+            return raw.trim();
+        });
     }
 
     public static String normalizeTariffType(String tariffType) {

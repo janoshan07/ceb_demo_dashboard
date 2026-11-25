@@ -222,14 +222,27 @@ public class MonthlyDirectoryService {
 
         // Step 6 corrections become the snapshot's initial audit history entries, so the
         // "Edit / Approval History" view shows what was corrected before approval.
-        for (int i = 0; i < finalData.size(); i++) {
-            Map<String, Object> rec = finalData.get(i);
-            Object[] info = correctionInfo.get(rec);
-            if (info == null) continue;
-            Map<String, Object> changes = new LinkedHashMap<>((Map<String, Object>) info[0]);
-            changes.remove("deleted");
-            appendAudit(snap, username, "STEP6_CORRECTION", rec, i, changes,
-                    (String) info[1], strVal(rec.get("status")));
+        // Single-pass batch append to avoid repeated O(N^2) JSON deserialization and serialization in a loop.
+        if (!correctionInfo.isEmpty()) {
+            List<Map<String, Object>> log = parseJsonArray(snap.getAuditLogJson());
+            for (int i = 0; i < finalData.size(); i++) {
+                Map<String, Object> rec = finalData.get(i);
+                Object[] info = correctionInfo.get(rec);
+                if (info == null) continue;
+                Map<String, Object> changes = new LinkedHashMap<>((Map<String, Object>) info[0]);
+                changes.remove("deleted");
+                Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("timestamp", java.time.LocalDateTime.now().format(TS));
+                entry.put("user", username);
+                entry.put("action", "STEP6_CORRECTION");
+                entry.put("recordIndex", i);
+                entry.put("accountNo", rec.get("accountNo"));
+                entry.put("statusBefore", (String) info[1]);
+                entry.put("statusAfter", strVal(rec.get("status")));
+                entry.put("changes", changes);
+                log.add(0, entry);
+            }
+            snap.setAuditLogJson(mapper.writeValueAsString(log));
         }
 
         snap = snapshotRepository.save(snap);

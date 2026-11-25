@@ -50,6 +50,7 @@ public class MultiFileImportService {
     private static final Map<String, List<Map<String, Object>>> NPAY_PREVIEW_ROWS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Map<String, String> DATE_PARSE_CACHE = new java.util.concurrent.ConcurrentHashMap<>(512);
     private static final Map<String, String> LCODE_CACHE = new java.util.concurrent.ConcurrentHashMap<>(64);
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private static final java.time.format.DateTimeFormatter[] STATIC_DATE_FORMATTERS = new java.time.format.DateTimeFormatter[]{
             java.time.format.DateTimeFormatter.ISO_LOCAL_DATE,
@@ -3612,14 +3613,10 @@ public class MultiFileImportService {
             ngenOutstandingByAcc.putIfAbsent(nAcc, n.get("outstandingBalance"));
         }
 
-        List<Map<String, Object>> enrichedList = new ArrayList<>();
-        int matchCount = 0;
-        int mismatchCount = 0;
-        int notFoundCount = 0;
         // Tracks approved Master Data accounts that were matched by a Main Data Set row, so the
         // remaining (unmatched) Master Data records can be preserved as base rows afterwards.
-        Set<String> matchedMasterAccounts = new HashSet<>();
-        Map<String, Optional<Customer>> dbCustomerCache = new HashMap<>();
+        Set<String> matchedMasterAccounts = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        Map<String, Optional<Customer>> dbCustomerCache = new java.util.concurrent.ConcurrentHashMap<>();
         Set<String> nonMasterAccounts = new HashSet<>();
         for (Map<String, Object> r : mainDataset) {
             String a = (String) r.get("accountNo");
@@ -3637,7 +3634,11 @@ public class MultiFileImportService {
             } catch (Exception ignored) {}
         }
 
-        for (Map<String, Object> row : mainDataset) {
+        Set<String> nameApprovedAccts = NAME_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptySet());
+        Map<String, String> netTypeApprovedMap = NET_TYPE_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptyMap());
+        Map<String, String> unitRateApprovedMap = UNIT_RATE_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptyMap());
+
+        List<Map<String, Object>> enrichedList = mainDataset.parallelStream().map(row -> {
             Map<String, Object> enriched = new LinkedHashMap<>(row);
             String acc = (String) row.get("accountNo");
 
@@ -3700,15 +3701,6 @@ public class MultiFileImportService {
                 String ngenNetType = (String) row.get("ngenNetType");
                 String npayNetType = (String) row.get("npayNetType");
 
-                // ── Net Type comparison: Master Data Net Type ↔ Main Data Set Net Type (review-only) ──
-                // Values are normalized before comparison (case-insensitive, spaces and '.'/'-'/'_'
-                // ignored) so equivalents such as "Net Accounting" and "ACCOUNTING", "Net Plus" and
-                // "PLUS", "Net Plus Plus" and "PLUS PLUS", "Net Metering" and "METERING" do NOT count as
-                // a mismatch. A genuine (post-normalization) difference is surfaced through the
-                // dedicated Step 6 "Net Type Mismatch Review" workflow via the netTypeMatch flag
-                // (instead of the normal errors list) so it can be reviewer-approved. An account
-                // approved for the same normalized pair is treated as a match and not re-flagged
-                // unless a Net Type value changes such that the normalized signature differs.
                 String mainNetType = (ngenNetType != null && !ngenNetType.trim().isEmpty())
                         ? ngenNetType
                         : (npayNetType != null && !npayNetType.trim().isEmpty() ? npayNetType : null);
@@ -3720,7 +3712,7 @@ public class MultiFileImportService {
                     if (normMaster != null && normMain != null && !normMaster.equals(normMain)) {
                         String netSignature = normMaster + "|" + normMain;
                         String approvedSig = acc != null
-                                ? NET_TYPE_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptyMap()).get(acc.trim())
+                                ? netTypeApprovedMap.get(acc.trim())
                                 : null;
                         if (approvedSig != null && approvedSig.equals(netSignature)) {
                             enriched.put("netTypeMatch", "MATCH");
@@ -3733,13 +3725,6 @@ public class MultiFileImportService {
                     }
                 }
 
-                // ── Unit Rate comparison: approved Master Data Unit Rate ↔ Main Data Set Unit Rate (NGEN) ──
-                // Matched by Account No. Both approved values are compared as-is (epsilon tolerance) —
-                // neither is modified, overwritten or recalculated. The comparison itself is unchanged;
-                // a difference is now surfaced through the dedicated Step 6 "Unit Rate Mismatch Review"
-                // workflow via the unitRateMatch flag (instead of the normal errors list) so it can be
-                // reviewer-approved. An account approved by a reviewer for the same pair of rates is
-                // treated as a match and is not re-flagged unless either Unit Rate value changes.
                 Object mainUnitRateObj = row.get("ngenUnitRate");
                 Double mainUnitRate = mainUnitRateObj instanceof Number ? ((Number) mainUnitRateObj).doubleValue() : null;
                 enriched.put("masterUnitRate", masterUnitRate);
@@ -3748,7 +3733,7 @@ public class MultiFileImportService {
                         && Math.abs(masterUnitRate - mainUnitRate) > 1e-6) {
                     String rateSignature = formatUnitRate(masterUnitRate) + "|" + formatUnitRate(mainUnitRate);
                     String approvedSig = acc != null
-                            ? UNIT_RATE_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptyMap()).get(acc.trim())
+                            ? unitRateApprovedMap.get(acc.trim())
                             : null;
                     if (approvedSig != null && approvedSig.equals(rateSignature)) {
                         enriched.put("unitRateMatch", "MATCH");
@@ -3760,28 +3745,20 @@ public class MultiFileImportService {
                     enriched.put("unitRateMatch", "MATCH");
                 }
 
-                // ── Name comparison: NPAY Name vs Master Name (review-only) ──
-                // The comparison itself (namesMatch) is unchanged. Detected mismatches are surfaced
-                // through the dedicated Step 6 "Name Mismatch Review" workflow via the nameMatch flag
-                // instead of the normal errors/warnings list, so they can be reviewer-approved. An
-                // account already approved by a reviewer is treated as a match and never re-flagged.
                 String npayName = (String) row.get("npayName");
                 enriched.put("masterName", masterName);
-                Set<String> nameApprovedAccts = NAME_APPROVED_CACHE.getOrDefault(sessionId, Collections.emptySet());
                 if (acc != null && nameApprovedAccts.contains(acc.trim())) {
                     enriched.put("nameMatch", "MATCH");
                     enriched.put("nameApproved", true);
                 } else if (masterName != null && !"—".equals(masterName) && npayName != null && !npayName.trim().isEmpty()) {
-                    // Tolerant name comparison: normalizes case/spaces/punctuation, strips titles and
-                    // matches reordered names, initials, abbreviations and minor spelling variants.
-                    // Only names that clearly refer to different people are flagged as a mismatch.
                     enriched.put("nameMatch", namesMatch(masterName, npayName) ? "MATCH" : "MISMATCH");
                 }
 
-                matchedMasterAccounts.add(acc);
-                matchCount++;
+                if (acc != null) {
+                    matchedMasterAccounts.add(acc.trim());
+                    matchedMasterAccounts.add(acc);
+                }
             } else {
-                // Check DB for existing customer (cached O(1))
                 Optional<Customer> cOpt = acc != null ? dbCustomerCache.computeIfAbsent(acc.trim(), customerRepository::findById) : Optional.empty();
                 if (cOpt.isPresent()) {
                     Customer c = cOpt.get();
@@ -3797,20 +3774,17 @@ public class MultiFileImportService {
                     enriched.put("unitRate", c.getUnitRate());
                     enriched.put("masterDataFound", true);
                     enriched.put("isNewCustomer", false);
-                    matchCount++;
                 } else {
                     enriched.put("masterDataFound", false);
                     enriched.put("isNewCustomer", true);
-                    notFoundCount++;
                 }
             }
 
             enriched.put("errors", errors);
             enriched.put("warnings", warnings);
             enriched.put("status", !errors.isEmpty() ? "ERROR" : !warnings.isEmpty() ? "WARNING" : "VALID");
-            if (!errors.isEmpty()) mismatchCount++;
-            enrichedList.add(enriched);
-        }
+            return enriched;
+        }).collect(java.util.stream.Collectors.toList());
 
         // ── Preserve EVERY approved Master Data record ──────────────────────
         //    The loop above walks the Main Data Set, so a Master Data account with no matching
@@ -5171,6 +5145,19 @@ public class MultiFileImportService {
      * array of structured {field, errorMessage, warning} messages. Pure carry-over — it never
      * re-validates or alters the row.
      */
+    private List<BillingUploadStaging> batchSaveStaging(List<BillingUploadStaging> items) {
+        if (items == null || items.isEmpty()) return Collections.emptyList();
+        List<BillingUploadStaging> result = new ArrayList<>(items.size());
+        int chunkSize = 500;
+        for (int i = 0; i < items.size(); i += chunkSize) {
+            int end = Math.min(i + chunkSize, items.size());
+            List<BillingUploadStaging> chunk = items.subList(i, end);
+            result.addAll(billingUploadStagingRepository.saveAll(chunk));
+            billingUploadStagingRepository.flush();
+        }
+        return result;
+    }
+
     private String[] stagedValidation(Map<String, Object> row, ObjectMapper mapper) {
         List<Map<String, Object>> messages = new ArrayList<>();
         boolean hasError = false, hasWarning = false;
@@ -5332,7 +5319,7 @@ public class MultiFileImportService {
             uploadHistory = uploadHistoryRepository.save(uploadHistory);
             final Long uploadId = uploadHistory.getId();
 
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = OBJECT_MAPPER;
             int stagedErrorRows = 0;
 
             // Stage customer profiles — carrying over each row's Officer-review validation result
@@ -5369,7 +5356,7 @@ public class MultiFileImportService {
                 ));
             }
             if (!customerProfileStagings.isEmpty()) {
-                billingUploadStagingRepository.saveAll(customerProfileStagings);
+                batchSaveStaging(customerProfileStagings);
             }
 
             // Stage billing records with their Officer-review validation preserved; Step 6
@@ -5398,7 +5385,7 @@ public class MultiFileImportService {
                 billingRowsWithStaging.add(row);
             }
 
-            List<BillingUploadStaging> savedBillingStagings = billingUploadStagingRepository.saveAll(billingStagings);
+            List<BillingUploadStaging> savedBillingStagings = batchSaveStaging(billingStagings);
             List<StagingChangeLog> changeLogsToSave = new ArrayList<>();
             for (int i = 0; i < billingRowsWithStaging.size(); i++) {
                 Map<String, Object> row = billingRowsWithStaging.get(i);
@@ -5452,7 +5439,7 @@ public class MultiFileImportService {
                 ));
             }
             if (!dupStagings.isEmpty()) {
-                billingUploadStagingRepository.saveAll(dupStagings);
+                batchSaveStaging(dupStagings);
             }
 
             uploadHistory.setErrorsCount(stagedErrorRows);

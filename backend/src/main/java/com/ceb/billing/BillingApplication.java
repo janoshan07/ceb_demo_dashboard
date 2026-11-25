@@ -6,6 +6,7 @@ import org.springframework.cache.annotation.EnableCaching;
 
 @SpringBootApplication
 @EnableCaching
+@org.springframework.scheduling.annotation.EnableAsync
 public class BillingApplication {
     public static void main(String[] args) {
         SpringApplication.run(BillingApplication.class, args);

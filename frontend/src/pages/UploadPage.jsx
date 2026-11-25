@@ -2078,6 +2078,7 @@ const UploadPage = () => {
   const [directoryName, setDirectoryName] = useState('');
   const [directoryBillingMonth, setDirectoryBillingMonth] = useState('');
   const [savingDirectory, setSavingDirectory] = useState(false);
+  const [saveProgressStage, setSaveProgressStage] = useState('Saving & Finalizing...');
   const [mainExpandedRow, setMainExpandedRow] = useState(null);
   const [comparisonExpandedRow, setComparisonExpandedRow] = useState(null);
   const [editingMainRow, setEditingMainRow] = useState(null);
@@ -4242,6 +4243,7 @@ const UploadPage = () => {
     if (!sid) return;
     try {
       setSavingDirectory(true);
+      setSaveProgressStage('Archiving directory snapshot...');
       const summary = masterComparison ? {
         totalRecords: masterComparison.totalRecords,
         validCount: masterComparison.validCount,
@@ -4270,14 +4272,31 @@ const UploadPage = () => {
         setSavingDirectory(false); 
         return; 
       }
-      showToast({
-        title: 'Monthly Directory Uploaded',
-        message: "The selected month's customer directory was uploaded successfully.",
-        type: 'success'
-      });
+
+      // Finalize and stage the records immediately
+      setSaveProgressStage('Staging records for admin review...');
+      const finFd = new FormData();
+      finFd.append('correctionsJson', JSON.stringify(mainCorrections));
+      const finRes = await authFetch(`/api/officer/import/${sid}/finalize`, { method: 'POST', body: finFd });
+      const finData = await finRes.json();
+      if (!finRes.ok) {
+        showToast(finData.message || 'Finalization failed.', 'error');
+        setSavingDirectory(false);
+        setShowDirectoryNaming(false);
+        return;
+      }
+
+      showToast(`🎉 Import Complete! ${finData.billingRecordsCreated || 0} billing records created and customer directory archived.`, 'success');
       setShowDirectoryNaming(false);
       setSavingDirectory(false);
-      handleFinalize(sid);
+      setSession(null);
+      setWizardStep(1);
+      resetAllStepData();
+      setMainDataset(null);
+      setMasterComparison(null);
+      setMainCorrections({});
+      fetchHistory();
+      setActiveView('history');
     } catch (e) {
       showToast({
         title: 'Upload Failed',
@@ -6988,7 +7007,7 @@ const UploadPage = () => {
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button type="button" disabled={savingDirectory} onClick={() => setShowDirectoryNaming(false)} style={{ flex: 1, padding: '0.7rem', background: 'transparent', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 10, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 600 }}>Cancel</button>
               <button type="button" disabled={savingDirectory} onClick={handleConfirmSaveDirectory} style={{ flex: 2, padding: '0.7rem', background: 'linear-gradient(135deg,#10b981,#059669)', border: 'none', color: 'white', borderRadius: 10, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', opacity: savingDirectory ? 0.7 : 1 }}>
-                {savingDirectory ? <><Loader size={15} className="animate-spin" /> Saving & Finalizing...</> : <><Save size={15} /> Save & Finalize Import</>}
+                {savingDirectory ? <><Loader size={15} className="animate-spin" /> {saveProgressStage}</> : <><Save size={15} /> Save & Finalize Import</>}
               </button>
             </div>
           </div>

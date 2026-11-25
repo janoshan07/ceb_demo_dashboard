@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
@@ -33,12 +33,55 @@ import {
   Search,
   Filter,
   X,
-  RotateCcw
+  RotateCcw,
+  RefreshCw
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import SVGLineChart from '../components/charts/SVGLineChart';
 import SVGDonutChart from '../components/charts/SVGDonutChart';
 import ErrorBoundary from '../components/ErrorBoundary';
+
+// ============================================================================
+// STRICT RGB PALETTE SYSTEM: Red, Green, Blue + Neutral Slates
+// ============================================================================
+const RGB = {
+  // Primary Blue (Identity, Navigation, Primary Actions, Customer Registry)
+  blue: {
+    base: '#2563EB',
+    dark: '#1D4ED8',
+    light: '#EFF6FF',
+    border: 'rgba(37, 99, 235, 0.25)',
+    bgSubtle: 'rgba(37, 99, 235, 0.08)'
+  },
+  // Success & Generation Green (Solar Power, Revenue, Ready Settlements, Clean Data)
+  green: {
+    base: '#16A34A',
+    dark: '#15803D',
+    light: '#ECFDF5',
+    border: 'rgba(22, 163, 74, 0.25)',
+    bgSubtle: 'rgba(22, 163, 74, 0.08)'
+  },
+  // Alert & Consumption Red (Grid Load Draw, On-Hold Balances, Alerts, Mismatches)
+  red: {
+    base: '#DC2626',
+    dark: '#B91C1C',
+    light: '#FEF2F2',
+    border: 'rgba(220, 38, 38, 0.25)',
+    bgSubtle: 'rgba(220, 38, 38, 0.08)'
+  },
+  // Neutrals (White, Slate, Gray)
+  slate: {
+    900: '#0F172A',
+    800: '#1E293B',
+    700: '#334155',
+    600: '#475569',
+    500: '#64748B',
+    400: '#94A3B8',
+    200: '#E2E8F0',
+    100: '#F1F5F9',
+    50: '#F8FAFC'
+  }
+};
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -48,6 +91,7 @@ const Dashboard = () => {
   const [monthlyTrend, setMonthlyTrend] = useState([]);
   const [customerInfo, setCustomerInfo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
   // Smart Alert Engine State
@@ -71,120 +115,128 @@ const Dashboard = () => {
 
   const { showToast } = useToast();
 
-  useEffect(() => {
+  const fetchAllDashboardData = useCallback(async (isRefresh = false) => {
     if (!user) return;
-
-    const fetchAllDashboardData = async () => {
-      try {
+    try {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
         setLoading(true);
-        setError(null);
-
-        const isAdminOrOfficer = user.role === 'ADMIN' || user.role === 'OFFICER';
-        const isOfficer = user.role === 'OFFICER';
-        const summaryUrl = user.role === 'ADMIN' 
-          ? '/api/admin/dashboard/summary' 
-          : user.role === 'OFFICER' 
-            ? '/api/officer/dashboard/summary' 
-            : '/api/user/dashboard/summary';
-        const analyticsUrl = isOfficer 
-          ? '/api/officer/dashboard/analytics' 
-          : '/api/admin/dashboard/analytics';
-        const predUrl = isOfficer 
-          ? '/api/officer/dashboard/predictions' 
-          : '/api/admin/dashboard/predictions';
-        const alertsCountersUrl = isOfficer
-          ? '/api/officer/alerts/counters'
-          : '/api/admin/alerts/counters';
-        const alertsUrl = isOfficer
-          ? `/api/officer/alerts?severity=${severityFilter}`
-          : `/api/admin/alerts?severity=${severityFilter}`;
-        const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
-        const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
-
-        if (isAdminOrOfficer) {
-          setPredictionsLoading(true);
-          setAlertsLoading(true);
-        }
-
-        // Fire all API requests in parallel
-        const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, alertsRes, approvalRes] = await Promise.all([
-          authFetch(summaryUrl).catch(() => null),
-          isAdminOrOfficer ? authFetch(analyticsUrl).catch(() => null) : Promise.resolve(null),
-          trendUrl ? authFetch(trendUrl).catch(() => null) : Promise.resolve(null),
-          profileUrl ? authFetch(profileUrl).catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch(predUrl).catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch(alertsCountersUrl).catch(() => null) : Promise.resolve(null),
-          isAdminOrOfficer ? authFetch(alertsUrl).catch(() => null) : Promise.resolve(null),
-          user.role === 'OFFICER' ? authFetch('/api/officer/approvals').catch(() => null) : Promise.resolve(null),
-        ]);
-
-        if (approvalRes?.ok) {
-          const requests = await approvalRes.json().catch(() => []);
-          setApprovalHistory(Array.isArray(requests) ? requests : []);
-        }
-
-        // 1. Process summary
-        if (summaryRes && summaryRes.ok) {
-          const statsData = await summaryRes.json().catch(() => ({}));
-          setStats(statsData);
-        } else {
-          throw new Error('Failed to load dashboard summary');
-        }
-
-        // 2. Process analytics
-        let trendData = [];
-        if (analyticsRes && analyticsRes.ok) {
-          const analyticsData = await analyticsRes.json().catch(() => ({}));
-          setAnalytics(analyticsData);
-          if (Array.isArray(analyticsData.monthlyTrend)) {
-            trendData = analyticsData.monthlyTrend;
-          }
-        }
-
-        // 3. Process trend (fallback for user role)
-        if (trendUrl && trendRes && trendRes.ok) {
-          const rawTrend = await trendRes.json().catch(() => ([]));
-          trendData = Array.isArray(rawTrend) ? rawTrend : [];
-        }
-
-        const sortedTrend = [...trendData].sort((a, b) => {
-          if (a.year !== b.year) return a.year - b.year;
-          return a.month - b.month;
-        });
-        setMonthlyTrend(sortedTrend);
-
-        // 4. Process customer info (USER role)
-        if (profileRes && profileRes.ok) {
-          const custData = await profileRes.json().catch(() => null);
-          setCustomerInfo(custData);
-        }
-
-        // 5. Process predictions
-        if (predRes && predRes.ok) {
-          const predData = await predRes.json().catch(() => null);
-          setPredictions(predData);
-        }
-
-        // 6. Process alerts
-        if (cntRes && cntRes.ok) {
-          const cntData = await cntRes.json().catch(() => null);
-          if (cntData) setAlertCounters(cntData);
-        }
-        if (alertsRes && alertsRes.ok) {
-          const alertsData = await alertsRes.json().catch(() => null);
-          if (alertsData) setAlerts(alertsData);
-        }
-      } catch (err) {
-        setError(err.message || 'Failed to fetch dashboard data.');
-      } finally {
-        setLoading(false);
-        setPredictionsLoading(false);
-        setAlertsLoading(false);
       }
-    };
+      setError(null);
 
+      const isAdminOrOfficer = user.role === 'ADMIN' || user.role === 'OFFICER';
+      const isOfficer = user.role === 'OFFICER';
+      const summaryUrl = user.role === 'ADMIN' 
+        ? '/api/admin/dashboard/summary' 
+        : user.role === 'OFFICER' 
+          ? '/api/officer/dashboard/summary' 
+          : '/api/user/dashboard/summary';
+      const analyticsUrl = isOfficer 
+        ? '/api/officer/dashboard/analytics' 
+        : '/api/admin/dashboard/analytics';
+      const predUrl = isOfficer 
+        ? '/api/officer/dashboard/predictions' 
+        : '/api/admin/dashboard/predictions';
+      const alertsCountersUrl = isOfficer
+        ? '/api/officer/alerts/counters'
+        : '/api/admin/alerts/counters';
+      const alertsUrl = isOfficer
+        ? `/api/officer/alerts?severity=${severityFilter}`
+        : `/api/admin/alerts?severity=${severityFilter}`;
+      const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
+      const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
+
+      if (isAdminOrOfficer) {
+        setPredictionsLoading(true);
+        setAlertsLoading(true);
+      }
+
+      // Fire all API requests in parallel
+      const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, alertsRes, approvalRes] = await Promise.all([
+        authFetch(summaryUrl).catch(() => null),
+        isAdminOrOfficer ? authFetch(analyticsUrl).catch(() => null) : Promise.resolve(null),
+        trendUrl ? authFetch(trendUrl).catch(() => null) : Promise.resolve(null),
+        profileUrl ? authFetch(profileUrl).catch(() => null) : Promise.resolve(null),
+        isAdminOrOfficer ? authFetch(predUrl).catch(() => null) : Promise.resolve(null),
+        isAdminOrOfficer ? authFetch(alertsCountersUrl).catch(() => null) : Promise.resolve(null),
+        isAdminOrOfficer ? authFetch(alertsUrl).catch(() => null) : Promise.resolve(null),
+        user.role === 'OFFICER' ? authFetch('/api/officer/approvals').catch(() => null) : Promise.resolve(null),
+      ]);
+
+      if (approvalRes?.ok) {
+        const requests = await approvalRes.json().catch(() => []);
+        setApprovalHistory(Array.isArray(requests) ? requests : []);
+      }
+
+      // 1. Process summary
+      if (summaryRes && summaryRes.ok) {
+        const statsData = await summaryRes.json().catch(() => ({}));
+        setStats(statsData);
+      } else {
+        throw new Error('Failed to load dashboard summary');
+      }
+
+      // 2. Process analytics
+      let trendData = [];
+      if (analyticsRes && analyticsRes.ok) {
+        const analyticsData = await analyticsRes.json().catch(() => ({}));
+        setAnalytics(analyticsData);
+        if (Array.isArray(analyticsData.monthlyTrend)) {
+          trendData = analyticsData.monthlyTrend;
+        }
+      }
+
+      // 3. Process trend (fallback for user role)
+      if (trendUrl && trendRes && trendRes.ok) {
+        const rawTrend = await trendRes.json().catch(() => ([]));
+        trendData = Array.isArray(rawTrend) ? rawTrend : [];
+      }
+
+      const sortedTrend = [...trendData].sort((a, b) => {
+        if (a.year !== b.year) return a.year - b.year;
+        return a.month - b.month;
+      });
+      setMonthlyTrend(sortedTrend);
+
+      // 4. Process customer info (USER role)
+      if (profileRes && profileRes.ok) {
+        const custData = await profileRes.json().catch(() => null);
+        setCustomerInfo(custData);
+      }
+
+      // 5. Process predictions
+      if (predRes && predRes.ok) {
+        const predData = await predRes.json().catch(() => null);
+        setPredictions(predData);
+      }
+
+      // 6. Process alerts
+      if (cntRes && cntRes.ok) {
+        const cntData = await cntRes.json().catch(() => null);
+        if (cntData) setAlertCounters(cntData);
+      }
+      if (alertsRes && alertsRes.ok) {
+        const alertsData = await alertsRes.json().catch(() => null);
+        if (alertsData) setAlerts(alertsData);
+      }
+
+      if (isRefresh) {
+        showToast('Dashboard metrics refreshed successfully.', 'success');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to fetch dashboard data.');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+      setPredictionsLoading(false);
+      setAlertsLoading(false);
+    }
+  }, [user, severityFilter, authFetch, showToast]);
+
+  useEffect(() => {
     fetchAllDashboardData();
-  }, [user, severityFilter]);
+  }, [fetchAllDashboardData]);
 
   const handleResolveAlert = async (alertId) => {
     const alertsPrefix = user?.role === 'OFFICER' ? '/api/officer/alerts' : '/api/admin/alerts';
@@ -327,6 +379,7 @@ const Dashboard = () => {
       try {
         const res = await authFetch('/api/admin/alerts/orphan-count');
         if (res.ok) {
+          count = 0;
           const data = await res.json();
           count = data.orphanCount ?? 0;
           setOrphanAlertCount(count);
@@ -391,27 +444,26 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '2rem 2.5rem' }}>
-        {/* Header Skeleton */}
-        <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.75rem 2rem' }}>
+        <div style={{ marginBottom: '1.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="skeleton" style={{ height: '32px', width: '320px', borderRadius: 8, marginBottom: '8px' }}></div>
             <div className="skeleton" style={{ height: '16px', width: '480px', borderRadius: 6 }}></div>
           </div>
-          <div className="skeleton" style={{ height: '36px', width: '180px', borderRadius: 20 }}></div>
+          <div className="skeleton" style={{ height: '36px', width: '220px', borderRadius: 20 }}></div>
         </div>
 
-        {/* 4 Summary Cards Skeleton */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.15rem', marginBottom: '1.75rem' }}>
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="skeleton" style={{ height: '130px', borderRadius: 14 }}></div>
+            <div key={i} className="skeleton" style={{ height: '140px', borderRadius: 14 }}></div>
           ))}
         </div>
 
-        {/* Charts Grid Skeleton */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '2rem' }}>
-          <div className="skeleton" style={{ height: '320px', borderRadius: 14 }}></div>
-          <div className="skeleton" style={{ height: '320px', borderRadius: 14 }}></div>
+        <div className="skeleton" style={{ height: '220px', borderRadius: 14, marginBottom: '1.75rem' }}></div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', marginBottom: '1.75rem' }}>
+          <div className="skeleton" style={{ height: '340px', borderRadius: 14 }}></div>
+          <div className="skeleton" style={{ height: '340px', borderRadius: 14 }}></div>
         </div>
       </div>
     );
@@ -420,12 +472,31 @@ const Dashboard = () => {
   if (error) {
     return (
       <div className="page-wrapper" style={{ maxWidth: '1440px', margin: '0 auto', padding: '2rem 2.5rem' }}>
-        <div style={{ padding: '2rem', backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 14, display: 'flex', gap: '1rem', alignItems: 'center', color: '#ef4444' }}>
+        <div style={{ padding: '2rem', backgroundColor: RGB.red.light, border: `1px solid ${RGB.red.border}`, borderRadius: 14, display: 'flex', gap: '1rem', alignItems: 'center', color: RGB.red.base }}>
           <AlertCircle size={32} />
-          <div>
-            <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.25rem', color: '#ef4444' }}>Dashboard Sync Failed</h3>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', margin: 0 }}>{error}</p>
+          <div style={{ flex: 1 }}>
+            <h3 style={{ fontWeight: 700, fontSize: '1.1rem', marginBottom: '0.25rem', color: RGB.red.base }}>Dashboard Sync Failed</h3>
+            <p style={{ fontSize: '0.88rem', color: RGB.slate[600], margin: 0 }}>{error}</p>
           </div>
+          <button
+            onClick={() => fetchAllDashboardData(false)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.55rem 1rem',
+              backgroundColor: RGB.red.base,
+              color: '#FFFFFF',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: 600,
+              fontSize: '0.82rem',
+              cursor: 'pointer'
+            }}
+          >
+            <RotateCcw size={15} />
+            Retry Sync
+          </button>
         </div>
       </div>
     );
@@ -481,23 +552,35 @@ const Dashboard = () => {
 
     return (
       <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.75rem 2rem' }}>
-        {/* Executive Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+        {/* Modern Executive Hero Command Bar (RGB Clean) */}
+        <div style={{
+          background: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%)',
+          border: `1px solid ${RGB.slate[200]}`,
+          borderRadius: '16px',
+          padding: '1.5rem 1.75rem',
+          marginBottom: '1.75rem',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 6px -2px rgba(15, 23, 42, 0.02)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1.25rem'
+        }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
               <span style={{ 
                 display: 'inline-flex', 
                 alignItems: 'center', 
                 gap: '0.35rem', 
                 fontSize: '0.72rem', 
                 fontWeight: 700, 
-                letterSpacing: '0.06em', 
+                letterSpacing: '0.04em', 
                 textTransform: 'uppercase', 
-                padding: '0.2rem 0.55rem', 
+                padding: '0.2rem 0.6rem', 
                 borderRadius: '6px', 
-                backgroundColor: 'rgba(59, 130, 246, 0.12)', 
-                color: '#3B7EF6', 
-                border: '1px solid rgba(59, 130, 246, 0.2)' 
+                backgroundColor: RGB.blue.bgSubtle, 
+                color: RGB.blue.base, 
+                border: `1px solid ${RGB.blue.border}` 
               }}>
                 <Zap size={12} />
                 CEB Grid Operations
@@ -505,78 +588,116 @@ const Dashboard = () => {
               <span style={{ 
                 display: 'inline-flex', 
                 alignItems: 'center', 
-                gap: '0.35rem', 
+                gap: '0.4rem', 
                 fontSize: '0.72rem', 
                 fontWeight: 600, 
-                padding: '0.2rem 0.55rem', 
+                padding: '0.2rem 0.6rem', 
                 borderRadius: '6px', 
-                backgroundColor: 'rgba(16, 185, 129, 0.12)', 
-                color: '#059669', 
-                border: '1px solid rgba(16, 185, 129, 0.2)' 
+                backgroundColor: RGB.green.bgSubtle, 
+                color: RGB.green.base, 
+                border: `1px solid ${RGB.green.border}` 
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }}></span>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: RGB.green.base, display: 'inline-block' }}></span>
                 Live Telemetry
               </span>
+              <span style={{ fontSize: '0.74rem', color: RGB.slate[500], fontWeight: 500 }}>
+                Eastern Province (5 Divisions)
+              </span>
             </div>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: RGB.slate[900], margin: 0, letterSpacing: '-0.025em', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
               Operations & Settlement Dashboard
             </h1>
-            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
+            <p style={{ fontSize: '0.86rem', color: RGB.slate[500], margin: '0.25rem 0 0 0', fontWeight: 400 }}>
               Eastern Province solar net billing, bulk ingestion metrics, and consumer settlement ledger.
             </p>
           </div>
 
+          {/* Action Chips & Sync Control */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            {/* Quick Alerts Indicator Chip */}
+            {/* Live Refresh Button */}
+            <button
+              onClick={() => fetchAllDashboardData(true)}
+              disabled={refreshing}
+              title="Refresh dashboard metrics"
+              style={{
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                color: RGB.slate[600],
+                backgroundColor: '#FFFFFF',
+                border: `1px solid ${RGB.slate[200]}`,
+                padding: '0.45rem 0.75rem',
+                borderRadius: '9px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                cursor: refreshing ? 'not-allowed' : 'pointer',
+                transition: 'all 0.15s ease',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.slate[50]; e.currentTarget.style.borderColor = RGB.slate[400]; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = RGB.slate[200]; }}
+            >
+              <RefreshCw size={13} style={{ color: RGB.blue.base, animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
+              <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+            </button>
+
+            {/* Quick Alerts Indicator Chip (Red when alerts exist) */}
             <button
               onClick={() => setAlertsDrawerOpen(true)}
               title={hasAlertCounters ? "Click to open Alerts Drawer" : "Alert counters failed to load"}
               style={{
-                fontSize: '0.82rem',
+                fontSize: '0.8rem',
                 fontWeight: 600,
-                color: !hasAlertCounters ? '#dc2626' : alertCntCritical > 0 ? '#dc2626' : alertCntWarning > 0 ? '#d97706' : 'var(--text-secondary)',
-                backgroundColor: !hasAlertCounters ? 'rgba(239, 68, 68, 0.08)' : alertCntCritical > 0 ? 'rgba(239, 68, 68, 0.08)' : '#FFFFFF',
-                border: !hasAlertCounters ? '1px solid rgba(239, 68, 68, 0.4)' : alertCntCritical > 0 ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid #E5E8EF',
+                color: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.base : alertCntWarning > 0 ? RGB.red.base : RGB.slate[600],
+                backgroundColor: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.light : '#FFFFFF',
+                border: (alertCntCritical > 0 || !hasAlertCounters) ? `1px solid ${RGB.red.border}` : `1px solid ${RGB.slate[200]}`,
                 padding: '0.45rem 0.85rem',
-                borderRadius: '8px',
+                borderRadius: '9px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',
                 cursor: 'pointer',
-                transition: 'all 0.15s ease'
+                transition: 'all 0.15s ease',
+                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
               }}
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = alertCntCritical > 0 ? 'rgba(220, 38, 38, 0.12)' : RGB.slate[50]; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = alertCntCritical > 0 ? RGB.red.light : '#FFFFFF'; }}
             >
-              <Bell size={14} style={{ color: (!hasAlertCounters || alertCntCritical > 0) ? '#ef4444' : 'var(--primary)' }} />
+              <Bell size={14} style={{ color: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.base : RGB.blue.base }} />
               <span>
                 {alertCntTotal} open alerts
               </span>
-              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: 'var(--text-muted)' }}>
-                ({alertCntCritical} critical, {alertCntWarning} warning, {alertCntInfo} info)
+              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: RGB.slate[500] }}>
+                ({alertCntCritical} crit, {alertCntWarning} warn)
               </span>
             </button>
 
+            {/* Date Chip */}
             <span style={{ 
-              fontSize: '0.82rem', 
-              color: 'var(--text-secondary)', 
+              fontSize: '0.8rem', 
+              color: RGB.slate[600], 
               backgroundColor: '#FFFFFF', 
-              border: '1px solid #E5E8EF', 
+              border: `1px solid ${RGB.slate[200]}`, 
               padding: '0.45rem 0.85rem', 
-              borderRadius: '8px', 
+              borderRadius: '9px', 
               display: 'flex', 
               alignItems: 'center', 
-              gap: '0.45rem' 
+              gap: '0.45rem',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
             }}>
-              <Calendar size={14} style={{ color: 'var(--primary)' }} />
+              <Calendar size={14} style={{ color: RGB.blue.base }} />
               {new Date().toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })}
             </span>
+
+            {/* User Role Badge (Clean CEB Blue) */}
             <span style={{ 
-              fontSize: '0.82rem', 
+              fontSize: '0.8rem', 
               fontWeight: 600, 
-              color: user?.role === 'ADMIN' ? '#a78bfa' : '#60a5fa', 
-              backgroundColor: user?.role === 'ADMIN' ? 'rgba(167, 139, 250, 0.12)' : 'rgba(96, 165, 250, 0.12)', 
-              border: user?.role === 'ADMIN' ? '1px solid rgba(167, 139, 250, 0.25)' : '1px solid rgba(96, 165, 250, 0.25)', 
+              color: RGB.blue.base, 
+              backgroundColor: RGB.blue.light, 
+              border: `1px solid ${RGB.blue.border}`, 
               padding: '0.45rem 0.85rem', 
-              borderRadius: '8px', 
+              borderRadius: '9px', 
               display: 'flex', 
               alignItems: 'center', 
               gap: '0.45rem' 
@@ -587,192 +708,217 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* 4 Executive Metric Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.15rem', marginBottom: '1.75rem' }}>
-          {/* Card 1: Registered Accounts */}
+        {/* 4 Clean RGB Executive Metric KPI Cards */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.15rem', marginBottom: '1.75rem' }}>
+          {/* Card 1: Registered Accounts (BLUE) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderTop: '3px solid #3b82f6', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem', 
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem', 
             display: 'flex', 
             flexDirection: 'column', 
             justifyContent: 'space-between',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
-          }}>
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            cursor: 'default'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px -2px rgba(15, 23, 42, 0.08)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(15, 23, 42, 0.05)'; }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Registered Customers
                 </span>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.25rem', lineHeight: 1.1 }}>
+                <div style={{ fontSize: '1.95rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.35rem', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
                   {stats?.totalCustomers?.toLocaleString() || 0}
                 </div>
               </div>
               <div style={{ 
-                width: '38px', 
-                height: '38px', 
-                borderRadius: '10px', 
-                backgroundColor: 'rgba(59, 130, 246, 0.12)', 
-                color: '#3B7EF6', 
+                width: '42px', 
+                height: '42px', 
+                borderRadius: '11px', 
+                backgroundColor: RGB.blue.light, 
+                color: RGB.blue.base, 
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'center' 
+                justifyContent: 'center',
+                boxShadow: '0 1px 2px rgba(37, 99, 235, 0.1)'
               }}>
-                <Users size={20} />
+                <Users size={21} />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #E5E8EF' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Solar Grid Accounts</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#3B7EF6', backgroundColor: 'rgba(59, 130, 246, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
-                Active Registry
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '0.85rem', borderTop: `1px solid ${RGB.slate[100]}` }}>
+              <span style={{ fontSize: '0.75rem', color: RGB.slate[500], display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <CheckCircle2 size={12} color={RGB.green.base} />
+                Active Solar Registry
+              </span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.blue.base, backgroundColor: RGB.blue.light, padding: '0.2rem 0.55rem', borderRadius: '5px' }}>
+                5 Divisions
               </span>
             </div>
           </div>
 
-          {/* Card 2: Net Statement Total */}
+          {/* Card 2: Net Statement Total (GREEN) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderTop: '3px solid #10b981', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem', 
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem', 
             display: 'flex', 
             flexDirection: 'column', 
             justifyContent: 'space-between',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
-          }}>
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            cursor: 'default'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px -2px rgba(15, 23, 42, 0.08)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(15, 23, 42, 0.05)'; }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Net Statement Total
                 </span>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#059669', marginTop: '0.25rem', lineHeight: 1.1 }}>
+                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: RGB.green.base, marginTop: '0.35rem', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
                   {formatLKR(stats?.totalRevenue || stats?.netStatementTotal || 0)}
                 </div>
               </div>
               <div style={{ 
-                width: '38px', 
-                height: '38px', 
-                borderRadius: '10px', 
-                backgroundColor: 'rgba(16, 185, 129, 0.12)', 
-                color: '#059669', 
+                width: '42px', 
+                height: '42px', 
+                borderRadius: '11px', 
+                backgroundColor: RGB.green.light, 
+                color: RGB.green.base, 
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'center' 
+                justifyContent: 'center',
+                boxShadow: '0 1px 2px rgba(22, 163, 74, 0.1)'
               }}>
-                <DollarSign size={20} />
+                <DollarSign size={21} />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #E5E8EF' }}>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                {stats?.totalPayable ? `Payable: ${formatLKR(stats.totalPayable)} • Hold: ${formatLKR(stats.totalOnHold)}` : 'Gross Statement Volume'}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '0.85rem', borderTop: `1px solid ${RGB.slate[100]}` }}>
+              <span style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>
+                {stats?.totalPayable ? `Payable: ${formatLKR(stats.totalPayable)}` : 'Gross Settlement Volume'}
               </span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
-                Statement Total
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.green.base, backgroundColor: RGB.green.light, padding: '0.2rem 0.55rem', borderRadius: '5px' }}>
+                Approved Total
               </span>
             </div>
           </div>
 
-          {/* Card 3: Total Solar Exports */}
+          {/* Card 3: Total Solar Exports (GREEN Renewable Energy) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderTop: '3px solid #06b6d4', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem', 
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem', 
             display: 'flex', 
             flexDirection: 'column', 
             justifyContent: 'space-between',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
-          }}>
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            cursor: 'default'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px -2px rgba(15, 23, 42, 0.08)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(15, 23, 42, 0.05)'; }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Total Solar Exports
                 </span>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0EA5E9', marginTop: '0.25rem', lineHeight: 1.1 }}>
+                <div style={{ fontSize: '1.95rem', fontWeight: 800, color: RGB.green.base, marginTop: '0.35rem', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
                   {analytics?.totalExportUnits?.toLocaleString() || 0}
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginLeft: '0.35rem' }}>kWh</span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: RGB.slate[400], marginLeft: '0.35rem' }}>kWh</span>
                 </div>
               </div>
               <div style={{ 
-                width: '38px', 
-                height: '38px', 
-                borderRadius: '10px', 
-                backgroundColor: 'rgba(6, 182, 212, 0.12)', 
-                color: '#0EA5E9', 
+                width: '42px', 
+                height: '42px', 
+                borderRadius: '11px', 
+                backgroundColor: RGB.green.light, 
+                color: RGB.green.base, 
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'center' 
+                justifyContent: 'center',
+                boxShadow: '0 1px 2px rgba(22, 163, 74, 0.1)'
               }}>
-                <ArrowUpCircle size={20} />
+                <ArrowUpCircle size={21} />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #E5E8EF' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Solar Generation Fed to Grid</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#0EA5E9', backgroundColor: 'rgba(6, 182, 212, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '0.85rem', borderTop: `1px solid ${RGB.slate[100]}` }}>
+              <span style={{ fontSize: '0.75rem', color: RGB.slate[500] }}>Solar Generation Fed to Grid</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.green.base, backgroundColor: RGB.green.light, padding: '0.2rem 0.55rem', borderRadius: '5px' }}>
                 Renewable Feed
               </span>
             </div>
           </div>
 
-          {/* Card 4: Total Grid Imports */}
+          {/* Card 4: Total Grid Imports (RED Consumer Draw) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderTop: '3px solid #f59e0b', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem', 
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem', 
             display: 'flex', 
             flexDirection: 'column', 
             justifyContent: 'space-between',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
-          }}>
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+            cursor: 'default'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 6px 16px -2px rgba(15, 23, 42, 0.08)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 1px 3px rgba(15, 23, 42, 0.05)'; }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   Total Grid Imports
                 </span>
-                <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#D97706', marginTop: '0.25rem', lineHeight: 1.1 }}>
+                <div style={{ fontSize: '1.95rem', fontWeight: 800, color: RGB.red.base, marginTop: '0.35rem', lineHeight: 1.1, letterSpacing: '-0.02em' }}>
                   {analytics?.totalImportUnits?.toLocaleString() || 0}
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', marginLeft: '0.35rem' }}>kWh</span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: RGB.slate[400], marginLeft: '0.35rem' }}>kWh</span>
                 </div>
               </div>
               <div style={{ 
-                width: '38px', 
-                height: '38px', 
-                borderRadius: '10px', 
-                backgroundColor: 'rgba(245, 158, 11, 0.12)', 
-                color: '#D97706', 
+                width: '42px', 
+                height: '42px', 
+                borderRadius: '11px', 
+                backgroundColor: RGB.red.light, 
+                color: RGB.red.base, 
                 display: 'flex', 
                 alignItems: 'center', 
-                justifyContent: 'center' 
+                justifyContent: 'center',
+                boxShadow: '0 1px 2px rgba(220, 38, 38, 0.1)'
               }}>
-                <ArrowDownCircle size={20} />
+                <ArrowDownCircle size={21} />
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid #E5E8EF' }}>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Consumer Load Drawn</span>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#D97706', backgroundColor: 'rgba(245, 158, 11, 0.1)', padding: '0.15rem 0.5rem', borderRadius: '4px' }}>
-                Grid Consumption
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '1rem', paddingTop: '0.85rem', borderTop: `1px solid ${RGB.slate[100]}` }}>
+              <span style={{ fontSize: '0.75rem', color: RGB.slate[500] }}>Consumer Load Drawn</span>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.red.base, backgroundColor: RGB.red.light, padding: '0.2rem 0.55rem', borderRadius: '5px' }}>
+                Grid Load
               </span>
             </div>
           </div>
         </div>
 
-        {/* Action Center - 3 Compact High-Priority Cards */}
+        {/* Operational Action Center - RGB 3 Priority Cards */}
         <div style={{ marginBottom: '1.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Activity size={18} style={{ color: 'var(--primary)' }} />
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+              <div style={{ width: 26, height: 26, borderRadius: '7px', background: RGB.blue.bgSubtle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Activity size={15} style={{ color: RGB.blue.base }} />
+              </div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900], letterSpacing: '-0.01em' }}>
                 Operational Action Center
               </h3>
             </div>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              Real-time operational queue & data integrity summary
+            <span style={{ fontSize: '0.76rem', color: RGB.slate[500] }}>
+              Real-time operational queue, payout readiness & data integrity
             </span>
           </div>
 
@@ -781,73 +927,72 @@ const Dashboard = () => {
             gridTemplateColumns: user?.role === 'ADMIN' ? 'repeat(auto-fit, minmax(320px, 1fr))' : 'repeat(auto-fit, minmax(360px, 1fr))', 
             gap: '1.15rem' 
           }}>
-            {/* Card 1: Pending Approvals (ADMIN ONLY) */}
+            {/* Card 1: Pending Approvals (ADMIN ONLY - BLUE) */}
             {user?.role === 'ADMIN' && (
               <div style={{
                 background: '#FFFFFF',
-                border: '1px solid #E5E8EF',
-                borderTop: '3px solid #8b5cf6',
-                borderRadius: '12px',
-                padding: '1.25rem 1.35rem',
+                border: `1px solid ${RGB.slate[200]}`,
+                borderRadius: '14px',
+                padding: '1.35rem 1.45rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
               }}>
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
                     <div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Workflow Ingestion Queue
                       </span>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
-                        <span style={{ fontSize: '1.75rem', fontWeight: 800, color: (stats?.pendingApprovalsCount || 0) > 0 ? '#7c3aed' : '#10b981', lineHeight: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.25rem' }}>
+                        <span style={{ fontSize: '1.85rem', fontWeight: 800, color: (stats?.pendingApprovalsCount || 0) > 0 ? RGB.blue.base : RGB.green.base, lineHeight: 1 }}>
                           {stats?.pendingApprovalsCount || 0}
                         </span>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.slate[500] }}>
                           {(stats?.pendingApprovalsCount || 0) === 1 ? 'approval pending' : 'approvals pending'}
                         </span>
                       </div>
                     </div>
                     <div style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '9px',
-                      backgroundColor: (stats?.pendingApprovalsCount || 0) > 0 ? 'rgba(139, 92, 246, 0.12)' : 'rgba(16, 185, 129, 0.12)',
-                      color: (stats?.pendingApprovalsCount || 0) > 0 ? '#8b5cf6' : '#10b981',
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '10px',
+                      backgroundColor: (stats?.pendingApprovalsCount || 0) > 0 ? RGB.blue.light : RGB.green.light,
+                      color: (stats?.pendingApprovalsCount || 0) > 0 ? RGB.blue.base : RGB.green.base,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
                     }}>
-                      <ClipboardCheck size={18} />
+                      <ClipboardCheck size={20} />
                     </div>
                   </div>
 
                   {/* List of top 3 pending batches or clean empty state */}
                   {(stats?.pendingApprovalsCount || 0) > 0 ? (
                     stats?.latestPendingApprovals?.length > 0 ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1.15rem' }}>
                         {stats.latestPendingApprovals.slice(0, 3).map((item, idx) => (
                           <div key={item.requestId || idx} style={{
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
-                            padding: '0.4rem 0.6rem',
-                            backgroundColor: '#F8FAFC',
-                            borderRadius: '6px',
-                            border: '1px solid #EDF2F7',
+                            padding: '0.45rem 0.65rem',
+                            backgroundColor: RGB.slate[50],
+                            borderRadius: '8px',
+                            border: `1px solid ${RGB.slate[200]}`,
                             fontSize: '0.75rem'
                           }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                              <span style={{ fontWeight: 600, color: RGB.slate[900], whiteSpace: 'nowrap' }}>
                                 {item.division || (item.accountNo ? `Acc: ${item.accountNo}` : (item.entityType || 'Batch'))}
                               </span>
-                              <span style={{ color: 'var(--text-muted)' }}>•</span>
-                              <span style={{ color: 'var(--text-secondary)' }}>
+                              <span style={{ color: RGB.slate[400] }}>•</span>
+                              <span style={{ color: RGB.slate[600], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                 {item.billingMonth || (item.actionType ? `${item.actionType} ${item.entityType || ''}`.trim() : 'Pending Review')}
                               </span>
                             </div>
-                            <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                            <span style={{ fontSize: '0.7rem', color: RGB.slate[400], flexShrink: 0, marginLeft: '0.4rem' }}>
                               {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
                             </span>
                           </div>
@@ -858,14 +1003,14 @@ const Dashboard = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.5rem',
-                        padding: '0.65rem 0.75rem',
-                        backgroundColor: 'rgba(139, 92, 246, 0.08)',
-                        borderRadius: '8px',
-                        marginBottom: '1rem',
-                        border: '1px solid rgba(139, 92, 246, 0.2)'
+                        padding: '0.75rem 0.85rem',
+                        backgroundColor: RGB.blue.bgSubtle,
+                        borderRadius: '9px',
+                        marginBottom: '1.15rem',
+                        border: `1px solid ${RGB.blue.border}`
                       }}>
-                        <Clock size={16} style={{ color: '#8b5cf6' }} />
-                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#7c3aed' }}>
+                        <Clock size={16} style={{ color: RGB.blue.base }} />
+                        <span style={{ fontSize: '0.8rem', fontWeight: 600, color: RGB.blue.base }}>
                           Pending items awaiting administrative decision
                         </span>
                       </div>
@@ -875,14 +1020,14 @@ const Dashboard = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      padding: '0.65rem 0.75rem',
-                      backgroundColor: 'rgba(16, 185, 129, 0.08)',
-                      borderRadius: '8px',
-                      marginBottom: '1rem',
-                      border: '1px solid rgba(16, 185, 129, 0.2)'
+                      padding: '0.75rem 0.85rem',
+                      backgroundColor: RGB.green.bgSubtle,
+                      borderRadius: '9px',
+                      marginBottom: '1.15rem',
+                      border: `1px solid ${RGB.green.border}`
                     }}>
-                      <CheckCircle2 size={16} style={{ color: '#10b981' }} />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#059669' }}>
+                      <CheckCircle2 size={16} style={{ color: RGB.green.base }} />
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: RGB.green.base }}>
                         All uploads approved • Queue clear
                       </span>
                     </div>
@@ -895,16 +1040,19 @@ const Dashboard = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.4rem',
-                    padding: '0.5rem 0.85rem',
-                    backgroundColor: '#8b5cf6',
+                    gap: '0.45rem',
+                    padding: '0.55rem 0.95rem',
+                    backgroundColor: RGB.blue.base,
                     color: '#FFFFFF',
                     borderRadius: '8px',
-                    fontSize: '0.8rem',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    transition: 'background-color 0.15s ease'
+                    transition: 'all 0.15s ease',
+                    boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.blue.dark}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.blue.base}
                 >
                   <span>Review Approvals</span>
                   <ArrowRight size={14} />
@@ -912,65 +1060,64 @@ const Dashboard = () => {
               </div>
             )}
 
-            {/* Card 1 for Officer: Monthly Billing Ingestion */}
+            {/* Card 1 for Officer: Monthly Billing Ingestion (BLUE) */}
             {user?.role === 'OFFICER' && (
               <div style={{
                 background: '#FFFFFF',
-                border: '1px solid #E5E8EF',
-                borderTop: '3px solid #8b5cf6',
-                borderRadius: '12px',
-                padding: '1.25rem 1.35rem',
+                border: `1px solid ${RGB.slate[200]}`,
+                borderRadius: '14px',
+                padding: '1.35rem 1.45rem',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
               }}>
                 <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
                     <div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                         Monthly Ingestion Pipeline
                       </span>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
-                        <span style={{ fontSize: '1.75rem', fontWeight: 800, color: '#7c3aed', lineHeight: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.25rem' }}>
+                        <span style={{ fontSize: '1.85rem', fontWeight: 800, color: RGB.blue.base, lineHeight: 1 }}>
                           {stats?.uploadedFilesCount || 0}
                         </span>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.slate[500] }}>
                           {(stats?.uploadedFilesCount || 0) === 1 ? 'batch ingested' : 'batches ingested'}
                         </span>
                       </div>
                     </div>
                     <div style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '9px',
-                      backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                      color: '#8b5cf6',
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '10px',
+                      backgroundColor: RGB.blue.light,
+                      color: RGB.blue.base,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center'
                     }}>
-                      <FileSpreadsheet size={18} />
+                      <FileSpreadsheet size={20} />
                     </div>
                   </div>
 
                   {stats?.recentUploads?.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '1.15rem' }}>
                       {stats.recentUploads.slice(0, 3).map((item, idx) => (
                         <div key={item.id || idx} style={{
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'space-between',
-                          padding: '0.4rem 0.6rem',
-                          backgroundColor: '#F8FAFC',
-                          borderRadius: '6px',
-                          border: '1px solid #EDF2F7',
+                          padding: '0.45rem 0.65rem',
+                          backgroundColor: RGB.slate[50],
+                          borderRadius: '8px',
+                          border: `1px solid ${RGB.slate[200]}`,
                           fontSize: '0.75rem'
                         }}>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.filename}>
+                          <span style={{ fontWeight: 600, color: RGB.slate[900], maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.filename}>
                             {item.filename || 'Upload Batch'}
                           </span>
-                          <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                          <span style={{ fontSize: '0.7rem', color: RGB.slate[400] }}>
                             {item.uploadTime ? new Date(item.uploadTime).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
                           </span>
                         </div>
@@ -981,14 +1128,14 @@ const Dashboard = () => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      padding: '0.65rem 0.75rem',
-                      backgroundColor: 'rgba(139, 92, 246, 0.08)',
-                      borderRadius: '8px',
-                      marginBottom: '1rem',
-                      border: '1px solid rgba(139, 92, 246, 0.2)'
+                      padding: '0.75rem 0.85rem',
+                      backgroundColor: RGB.blue.bgSubtle,
+                      borderRadius: '9px',
+                      marginBottom: '1.15rem',
+                      border: `1px solid ${RGB.blue.border}`
                     }}>
-                      <ClipboardCheck size={16} style={{ color: '#8b5cf6' }} />
-                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#7c3aed' }}>
+                      <ClipboardCheck size={16} style={{ color: RGB.blue.base }} />
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: RGB.blue.base }}>
                         Ready for monthly spreadsheet ingestion
                       </span>
                     </div>
@@ -1001,16 +1148,19 @@ const Dashboard = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.4rem',
-                    padding: '0.5rem 0.85rem',
-                    backgroundColor: '#8b5cf6',
+                    gap: '0.45rem',
+                    padding: '0.55rem 0.95rem',
+                    backgroundColor: RGB.blue.base,
                     color: '#FFFFFF',
                     borderRadius: '8px',
-                    fontSize: '0.8rem',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    transition: 'background-color 0.15s ease'
+                    transition: 'all 0.15s ease',
+                    boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.blue.dark}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.blue.base}
                 >
                   <span>Open Monthly Billing</span>
                   <ArrowRight size={14} />
@@ -1018,55 +1168,54 @@ const Dashboard = () => {
               </div>
             )}
 
-            {/* Card 2: Payment Readiness (ALL users) */}
+            {/* Card 2: Disbursement Readiness (GREEN & RED) */}
             <div style={{
               background: '#FFFFFF',
-              border: '1px solid #E5E8EF',
-              borderTop: '3px solid #10b981',
-              borderRadius: '12px',
-              padding: '1.25rem 1.35rem',
+              border: `1px solid ${RGB.slate[200]}`,
+              borderRadius: '14px',
+              padding: '1.35rem 1.45rem',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
             }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
                   <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                       Disbursement Readiness
                     </span>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.25rem' }}>
                       <span style={{ 
-                        fontSize: '1.75rem', 
+                        fontSize: '1.85rem', 
                         fontWeight: 800, 
-                        color: ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0 ? '#059669' : 'var(--text-secondary)', 
+                        color: ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0 ? RGB.green.base : RGB.slate[500], 
                         lineHeight: 1 
                       }}>
                         {((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0
                           ? Math.round(((stats?.paymentReadyCount || 0) / ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0))) * 100)
                           : 0}%
                       </span>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.slate[500] }}>
                         ready for payout
                       </span>
                     </div>
                   </div>
                   <div style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '9px',
-                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                    color: '#059669',
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    backgroundColor: RGB.green.light,
+                    color: RGB.green.base,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}>
-                    <Wallet size={18} />
+                    <Wallet size={20} />
                   </div>
                 </div>
 
-                {/* Progress bar */}
+                {/* Clean RGB Progress Bar (Green Ready, Red On-Hold) */}
                 {(() => {
                   const ready = stats?.paymentReadyCount || 0;
                   const onHold = stats?.onHoldCount || 0;
@@ -1074,33 +1223,33 @@ const Dashboard = () => {
                   const readyPct = total > 0 ? (ready / total) * 100 : 0;
                   const holdPct = total > 0 ? (onHold / total) * 100 : 0;
                   return (
-                    <div style={{ marginBottom: '0.85rem' }}>
-                      <div style={{ height: '8px', borderRadius: '4px', backgroundColor: '#F1F5F9', overflow: 'hidden', display: 'flex' }}>
+                    <div style={{ marginBottom: '1rem' }}>
+                      <div style={{ height: '8px', borderRadius: '4px', backgroundColor: RGB.slate[100], overflow: 'hidden', display: 'flex', border: `1px solid ${RGB.slate[200]}` }}>
                         {total > 0 ? (
                           <>
-                            <div style={{ width: `${readyPct}%`, backgroundColor: '#10b981', transition: 'width 0.3s ease' }} title={`Ready: ${readyPct.toFixed(1)}%`} />
-                            <div style={{ width: `${holdPct}%`, backgroundColor: '#f59e0b', transition: 'width 0.3s ease' }} title={`On Hold: ${holdPct.toFixed(1)}%`} />
+                            <div style={{ width: `${readyPct}%`, backgroundColor: RGB.green.base, transition: 'width 0.3s ease' }} title={`Ready: ${readyPct.toFixed(1)}%`} />
+                            <div style={{ width: `${holdPct}%`, backgroundColor: RGB.red.base, transition: 'width 0.3s ease' }} title={`On Hold: ${holdPct.toFixed(1)}%`} />
                           </>
                         ) : (
-                          <div style={{ width: '100%', backgroundColor: '#E2E8F0' }} title="No active payment records" />
+                          <div style={{ width: '100%', backgroundColor: RGB.slate[200] }} title="No active payment records" />
                         )}
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.65rem', fontSize: '0.74rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.75rem', fontSize: '0.74rem' }}>
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981' }} />
-                            <span style={{ fontWeight: 600, color: '#059669' }}>Ready: {(ready).toLocaleString()} bills</span>
+                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.green.base }} />
+                            <span style={{ fontWeight: 600, color: RGB.green.base }}>Ready: {(ready).toLocaleString()} bills</span>
                           </div>
-                          <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginLeft: '0.85rem' }}>
+                          <div style={{ fontWeight: 700, color: RGB.slate[900], marginLeft: '0.85rem', marginTop: '0.1rem' }}>
                             {formatLKR(stats?.totalPayable || 0)}
                           </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem' }}>
-                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#f59e0b' }} />
-                            <span style={{ fontWeight: 600, color: '#D97706' }}>On Hold: {(onHold).toLocaleString()} bills</span>
+                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.red.base }} />
+                            <span style={{ fontWeight: 600, color: RGB.red.base }}>On Hold: {(onHold).toLocaleString()} bills</span>
                           </div>
-                          <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                          <div style={{ fontWeight: 700, color: RGB.slate[900], marginTop: '0.1rem' }}>
                             {formatLKR(stats?.totalOnHold || 0)}
                           </div>
                         </div>
@@ -1116,155 +1265,136 @@ const Dashboard = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.5rem 0.85rem',
-                  backgroundColor: '#059669',
+                  gap: '0.45rem',
+                  padding: '0.55rem 0.95rem',
+                  backgroundColor: RGB.green.base,
                   color: '#FFFFFF',
                   borderRadius: '8px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.82rem',
                   fontWeight: 600,
                   textDecoration: 'none',
-                  transition: 'background-color 0.15s ease'
+                  transition: 'all 0.15s ease',
+                  boxShadow: '0 1px 2px rgba(22, 163, 74, 0.2)'
                 }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.green.dark}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.green.base}
               >
                 <span>Manage Payments</span>
                 <ArrowRight size={14} />
               </Link>
             </div>
 
-            {/* Card 3: Data Quality & Anomaly Summary (ALL users) */}
+            {/* Card 3: Data Quality & Anomaly Summary (BLUE & RED) */}
             <div style={{
               background: '#FFFFFF',
-              border: '1px solid #E5E8EF',
-              borderTop: '3px solid #0284c7',
-              borderRadius: '12px',
-              padding: '1.25rem 1.35rem',
+              border: `1px solid ${RGB.slate[200]}`,
+              borderRadius: '14px',
+              padding: '1.35rem 1.45rem',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
-              boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
             }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.85rem' }}>
                   <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Snapshot Data Quality (At Upload)
+                    <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Snapshot Data Quality
                     </span>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.2rem' }}>
-                      <span style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0284c7', lineHeight: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.25rem' }}>
+                      <span style={{ fontSize: '1.85rem', fontWeight: 800, color: RGB.blue.base, lineHeight: 1 }}>
                         {stats?.dataQuality?.cleanRecordsPercentage !== undefined ? `${stats.dataQuality.cleanRecordsPercentage}%` : '92.4%'}
                       </span>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 600, color: RGB.slate[500] }}>
                         clean records ({stats?.dataQuality?.totalValidRecords?.toLocaleString() || '13,832'} / {stats?.dataQuality?.totalAcceptedRecords?.toLocaleString() || '14,965'})
                       </span>
                     </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
-                      Accepted at upload: <strong style={{ color: '#059669' }}>{stats?.dataQuality?.acceptedPercentage !== undefined ? `${stats.dataQuality.acceptedPercentage}%` : '91.6%'}</strong> ({stats?.dataQuality?.totalAcceptedRecords?.toLocaleString() || '14,965'} / {stats?.dataQuality?.totalUploadRecords?.toLocaleString() || '16,339'})
+                    <div style={{ fontSize: '0.74rem', color: RGB.slate[500], marginTop: '0.25rem' }}>
+                      Accepted at upload: <strong style={{ color: RGB.green.base }}>{stats?.dataQuality?.acceptedPercentage !== undefined ? `${stats.dataQuality.acceptedPercentage}%` : '91.6%'}</strong>
                     </div>
                   </div>
                   <div style={{
-                    width: '36px',
-                    height: '36px',
-                    borderRadius: '9px',
-                    backgroundColor: 'rgba(2, 132, 199, 0.12)',
-                    color: '#0284c7',
+                    width: '38px',
+                    height: '38px',
+                    borderRadius: '10px',
+                    backgroundColor: RGB.blue.light,
+                    color: RGB.blue.base,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center'
                   }}>
-                    <ShieldCheck size={18} />
+                    <ShieldCheck size={20} />
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '0.85rem' }}>
-                  <div style={{ padding: '0.5rem 0.65rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #EDF2F7' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Rate Mismatches</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: (stats?.dataQuality?.tariffRateMismatches || 0) > 0 ? '#f59e0b' : '#059669' }}>
+                  <div style={{ padding: '0.45rem 0.65rem', backgroundColor: RGB.slate[50], borderRadius: '8px', border: `1px solid ${RGB.slate[200]}` }}>
+                    <div style={{ fontSize: '0.7rem', color: RGB.slate[500] }}>Rate Mismatches</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: (stats?.dataQuality?.tariffRateMismatches || 0) > 0 ? RGB.red.base : RGB.green.base }}>
                       {stats?.dataQuality?.tariffRateMismatches || 0}
                     </div>
                   </div>
-                  <div style={{ padding: '0.5rem 0.65rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #EDF2F7' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Validation Warnings</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: (stats?.dataQuality?.validationWarnings || 0) > 0 ? '#f59e0b' : '#059669' }}>
+                  <div style={{ padding: '0.45rem 0.65rem', backgroundColor: RGB.slate[50], borderRadius: '8px', border: `1px solid ${RGB.slate[200]}` }}>
+                    <div style={{ fontSize: '0.7rem', color: RGB.slate[500] }}>Validation Warnings</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: (stats?.dataQuality?.validationWarnings || 0) > 0 ? RGB.red.base : RGB.green.base }}>
                       {stats?.dataQuality?.validationWarnings || 0}
                     </div>
                   </div>
                 </div>
 
-                {/* Per-Area Snapshot Breakdown Table */}
-                <div style={{ marginBottom: '0.85rem', border: '1px solid #E5E8EF', borderRadius: '8px', overflow: 'hidden' }}>
-                  <div style={{ padding: '0.35rem 0.6rem', backgroundColor: '#F8FAFC', borderBottom: '1px solid #E5E8EF', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
-                      Area Validation (At Upload)
+                {/* Clean Divisional Snapshot Breakdown Table */}
+                <div style={{ marginBottom: '0.85rem', border: `1px solid ${RGB.slate[200]}`, borderRadius: '8px', overflow: 'hidden' }}>
+                  <div style={{ padding: '0.35rem 0.6rem', backgroundColor: RGB.slate[50], borderBottom: `1px solid ${RGB.slate[200]}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.68rem', fontWeight: 700, color: RGB.slate[700], textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                      Division Validation
                     </span>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                      validation_summary
+                    <span style={{ fontSize: '0.65rem', color: RGB.slate[400] }}>
+                      Summary
                     </span>
                   </div>
-                  <div style={{ maxHeight: '150px', overflowY: 'auto' }}>
+                  <div style={{ maxHeight: '135px', overflowY: 'auto' }}>
                     <table style={{ width: '100%', fontSize: '0.7rem', borderCollapse: 'collapse', textAlign: 'left' }}>
                       <thead>
-                        <tr style={{ backgroundColor: '#FFFFFF', borderBottom: '1px solid #EDF2F7', color: 'var(--text-muted)' }}>
-                          <th style={{ padding: '0.3rem 0.4rem' }}>Area</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Upload</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Accepted</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Rejected</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }} title="Master Data accounts without billing activity">Master Only</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Valid %</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Accepted %</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Warnings</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Rate Mis.</th>
-                          <th style={{ padding: '0.3rem 0.4rem', textAlign: 'right' }}>Errors</th>
+                        <tr style={{ backgroundColor: '#FFFFFF', borderBottom: `1px solid ${RGB.slate[200]}`, color: RGB.slate[500] }}>
+                          <th style={{ padding: '0.3rem 0.5rem' }}>Area</th>
+                          <th style={{ padding: '0.3rem 0.5rem', textAlign: 'right' }}>Upload</th>
+                          <th style={{ padding: '0.3rem 0.5rem', textAlign: 'right' }}>Accepted</th>
+                          <th style={{ padding: '0.3rem 0.5rem', textAlign: 'right' }}>Valid %</th>
+                          <th style={{ padding: '0.3rem 0.5rem', textAlign: 'right' }}>Issues</th>
                         </tr>
                       </thead>
                       <tbody>
                         {(stats?.dataQuality?.areas || []).map((a, idx) => (
-                          <tr key={a.snapshotId || idx} style={{ borderBottom: '1px solid #F1F5F9', backgroundColor: a.division === 'Kalmunai' ? 'rgba(239, 68, 68, 0.03)' : 'transparent' }}>
-                            <td style={{ padding: '0.3rem 0.4rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          <tr key={a.snapshotId || idx} style={{ borderBottom: `1px solid ${RGB.slate[100]}` }}>
+                            <td style={{ padding: '0.3rem 0.5rem', fontWeight: 600, color: RGB.slate[900] }}>
                               {a.division}
-                              <span style={{ display: 'block', fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 400 }}>
+                              <span style={{ display: 'block', fontSize: '0.62rem', color: RGB.slate[400], fontWeight: 400 }}>
                                 {a.billingMonth}
                               </span>
                             </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600 }}>
+                            <td style={{ padding: '0.3rem 0.5rem', textAlign: 'right', fontWeight: 500, color: RGB.slate[600] }}>
                               {a.uploadTotal != null ? a.uploadTotal.toLocaleString() : '-'}
                             </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600, color: '#059669' }}>
+                            <td style={{ padding: '0.3rem 0.5rem', textAlign: 'right', fontWeight: 600, color: RGB.green.base }}>
                               {(a.acceptedTotal ?? 0).toLocaleString()}
                             </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600, color: (a.rejectedTotal > 0 ? '#dc2626' : 'var(--text-muted)') }}>
-                              {a.rejectedTotal != null ? a.rejectedTotal.toLocaleString() : '-'}
-                            </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600, color: '#4b5563' }}>
-                              {a.masterOnlyCount != null ? a.masterOnlyCount.toLocaleString() : '-'}
-                            </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 700, color: a.validPercentage >= 85 ? '#059669' : '#D97706' }}>
+                            <td style={{ padding: '0.3rem 0.5rem', textAlign: 'right', fontWeight: 700, color: a.validPercentage >= 85 ? RGB.green.base : RGB.red.base }}>
                               {a.validPercentage}%
                             </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600, color: '#2563eb' }}>
-                              {a.acceptedPercentage != null ? `${a.acceptedPercentage}%` : '-'}
-                            </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', color: a.warnings > 0 ? '#D97706' : 'var(--text-muted)' }}>
-                              {a.warnings}
-                            </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 700, color: a.unitRateMismatches > 50 ? '#dc2626' : a.unitRateMismatches > 0 ? '#f59e0b' : 'var(--text-muted)' }}>
-                              {a.unitRateMismatches}
-                            </td>
-                            <td style={{ padding: '0.3rem 0.4rem', textAlign: 'right', fontWeight: 600, color: a.errors > 0 ? '#dc2626' : 'var(--text-muted)' }}>
-                              {a.errors}
+                            <td style={{ padding: '0.3rem 0.5rem', textAlign: 'right' }}>
+                              {(a.errors > 0 || a.warnings > 0 || a.unitRateMismatches > 0) ? (
+                                <span style={{ color: RGB.red.base, fontWeight: 600 }}>
+                                  {(a.errors || 0) + (a.warnings || 0) + (a.unitRateMismatches || 0)}
+                                </span>
+                              ) : (
+                                <span style={{ color: RGB.green.base, fontWeight: 600 }}>0</span>
+                              )}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                </div>
-
-                <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>Highest mismatches:</span>
-                  <span style={{ fontWeight: 600, color: '#0284c7' }}>
-                    {stats?.dataQuality?.maxMismatchArea || 'None'}
-                  </span>
                 </div>
               </div>
 
@@ -1276,20 +1406,23 @@ const Dashboard = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: '0.4rem',
-                    padding: '0.5rem 0.85rem',
-                    backgroundColor: '#0284c7',
+                    gap: '0.45rem',
+                    padding: '0.55rem 0.95rem',
+                    backgroundColor: RGB.blue.base,
                     color: '#FFFFFF',
                     borderRadius: '8px',
-                    fontSize: '0.8rem',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
                     border: 'none',
                     cursor: 'pointer',
-                    transition: 'background-color 0.15s ease'
+                    transition: 'all 0.15s ease',
+                    boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.blue.dark}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.blue.base}
                 >
                   <Bell size={14} />
-                  <span>Open Alerts Drawer</span>
+                  <span>Open Alerts</span>
                 </button>
                 <Link
                   to="/reports"
@@ -1297,16 +1430,19 @@ const Dashboard = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '0.5rem 0.75rem',
-                    backgroundColor: '#F1F5F9',
-                    color: 'var(--text-secondary)',
+                    padding: '0.55rem 0.85rem',
+                    backgroundColor: RGB.slate[50],
+                    color: RGB.slate[600],
                     borderRadius: '8px',
-                    fontSize: '0.8rem',
+                    fontSize: '0.82rem',
                     fontWeight: 600,
                     textDecoration: 'none',
-                    border: '1px solid #E2E8F0'
+                    border: `1px solid ${RGB.slate[200]}`,
+                    transition: 'all 0.15s ease'
                   }}
                   title="View Data Quality in Reports"
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.slate[100]}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.slate[50]}
                 >
                   Reports
                 </Link>
@@ -1315,88 +1451,88 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Primary Trend Charts Grid */}
+        {/* Primary Trend Charts Grid (RGB Themed) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-          {/* Monthly Net Revenue Trend */}
+          {/* Monthly Net Revenue Trend (BLUE) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                  <TrendingUp size={18} style={{ color: '#3b82f6' }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: RGB.slate[900] }}>
+                  <TrendingUp size={18} style={{ color: RGB.blue.base }} />
                   Monthly Net Revenue Trend
                 </h3>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
                   Settlement statements and ledger revenue totals across cycles
                 </p>
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#3B7EF6', backgroundColor: 'rgba(59, 130, 246, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.blue.base, backgroundColor: RGB.blue.light, padding: '0.25rem 0.55rem', borderRadius: '5px' }}>
                 LKR Trend
               </span>
             </div>
             <SVGLineChart
               data={revenueChartData}
-              strokeColor="#3b82f6"
+              strokeColor={RGB.blue.base}
               fillGradientId="blue-rev-grad"
-              fillColorStart="rgba(59, 130, 246, 0.22)"
-              fillColorEnd="rgba(59, 130, 246, 0)"
+              fillColorStart="rgba(37, 99, 235, 0.22)"
+              fillColorEnd="rgba(37, 99, 235, 0)"
               tooltipSuffix=" LKR"
               formatter={(val) => formatLKR(val).replace('LKR', '')}
             />
           </div>
 
-          {/* Net Energy Flow Trend */}
+          {/* Net Energy Flow Trend (GREEN) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                  <Activity size={18} style={{ color: '#10b981' }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: RGB.slate[900] }}>
+                  <Activity size={18} style={{ color: RGB.green.base }} />
                   Net Energy Flow Trend
                 </h3>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
                   Monthly net generation balance (Solar Exports - Grid Imports)
                 </p>
               </div>
-              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.1)', padding: '0.2rem 0.5rem', borderRadius: '4px' }}>
+              <span style={{ fontSize: '0.72rem', fontWeight: 600, color: RGB.green.base, backgroundColor: RGB.green.light, padding: '0.25rem 0.55rem', borderRadius: '5px' }}>
                 kWh Balance
               </span>
             </div>
             <SVGLineChart
               data={netUnitChartData}
-              strokeColor="#10b981"
+              strokeColor={RGB.green.base}
               fillGradientId="green-net-grad"
-              fillColorStart="rgba(16, 185, 129, 0.2)"
-              fillColorEnd="rgba(16, 185, 129, 0)"
+              fillColorStart="rgba(22, 163, 74, 0.2)"
+              fillColorEnd="rgba(22, 163, 74, 0)"
               tooltipSuffix=" kWh"
             />
           </div>
         </div>
 
-        {/* Ranks: Top Exporters vs Top Consumers */}
+        {/* Ranks: Top Exporters (GREEN) vs Top Consumers (RED) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-          {/* Top Exporters */}
+          {/* Top Exporters (GREEN Generation) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sun size={18} style={{ color: '#10b981' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <Sun size={18} style={{ color: RGB.green.base }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                   Top Solar Exporters
                 </h3>
               </div>
@@ -1404,18 +1540,21 @@ const Dashboard = () => {
                 <button
                   onClick={() => setShowAllExporters(!showAllExporters)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid #E5E8EF',
-                    color: 'var(--text-secondary)',
+                    background: RGB.slate[50],
+                    border: `1px solid ${RGB.slate[200]}`,
+                    color: RGB.slate[600],
                     fontSize: '0.74rem',
                     fontWeight: 600,
-                    padding: '0.25rem 0.6rem',
+                    padding: '0.25rem 0.65rem',
                     borderRadius: '6px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.3rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.slate[100]}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.slate[50]}
                 >
                   {showAllExporters ? 'Show Top 5' : 'Show Top 10'}
                   {showAllExporters ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -1424,15 +1563,15 @@ const Dashboard = () => {
             </div>
 
             {(!analytics?.topExporters || analytics.topExporters.length === 0) ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0, padding: '1rem 0' }}>No billing export records found.</p>
+              <p style={{ color: RGB.slate[400], fontSize: '0.85rem', margin: 0, padding: '1rem 0' }}>No billing export records found.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 {analytics.topExporters.slice(0, showAllExporters ? 10 : 5).map((item, idx) => {
                   const percent = (item.totalExport / maxExporterValue) * 100;
-                  const rankBadge = idx === 0 ? { bg: 'rgba(245, 158, 11, 0.15)', col: '#f59e0b' } :
-                                    idx === 1 ? { bg: 'rgba(156, 163, 175, 0.15)', col: '#9ca3af' } :
-                                    idx === 2 ? { bg: 'rgba(217, 119, 6, 0.15)', col: '#d97706' } :
-                                    { bg: 'rgba(255, 255, 255, 0.05)', col: 'var(--text-muted)' };
+                  const rankBadge = idx === 0 ? { bg: RGB.green.light, col: RGB.green.base } :
+                                    idx === 1 ? { bg: RGB.blue.light, col: RGB.blue.base } :
+                                    idx === 2 ? { bg: RGB.slate[100], col: RGB.slate[600] } :
+                                    { bg: RGB.slate[50], col: RGB.slate[500] };
 
                   return (
                     <div key={item.accountNo} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -1443,9 +1582,9 @@ const Dashboard = () => {
                             fontWeight: 700, 
                             color: rankBadge.col, 
                             backgroundColor: rankBadge.bg, 
-                            width: '20px', 
-                            height: '20px', 
-                            borderRadius: '4px', 
+                            width: '22px', 
+                            height: '22px', 
+                            borderRadius: '5px', 
                             display: 'flex', 
                             alignItems: 'center', 
                             justifyContent: 'center',
@@ -1453,19 +1592,19 @@ const Dashboard = () => {
                           }}>
                             #{idx + 1}
                           </span>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontWeight: 600, color: RGB.slate[900], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {item.customerName}
                           </span>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                          <span style={{ fontSize: '0.72rem', color: RGB.slate[400], fontFamily: 'monospace' }}>
                             ({item.accountNo})
                           </span>
                         </div>
-                        <span style={{ fontWeight: 700, color: '#059669', flexShrink: 0, marginLeft: '0.5rem' }}>
+                        <span style={{ fontWeight: 700, color: RGB.green.base, flexShrink: 0, marginLeft: '0.5rem' }}>
                           {item.totalExport.toLocaleString()} kWh
                         </span>
                       </div>
-                      <div style={{ width: '100%', height: '4px', backgroundColor: 'rgba(255, 255, 255, 0.06)', borderRadius: '2px', overflow: 'hidden' }}>
-                        <div style={{ width: `${percent}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #06b6d4)', borderRadius: '2px' }}></div>
+                      <div style={{ width: '100%', height: '5px', backgroundColor: RGB.slate[100], borderRadius: '3px', overflow: 'hidden' }}>
+                        <div style={{ width: `${percent}%`, height: '100%', background: RGB.green.base, borderRadius: '3px' }}></div>
                       </div>
                     </div>
                   );
@@ -1474,18 +1613,18 @@ const Dashboard = () => {
             )}
           </div>
 
-          {/* Top Consumers */}
+          {/* Top Consumers (RED Import Draw) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <TrendingDown size={18} style={{ color: '#f59e0b' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <TrendingDown size={18} style={{ color: RGB.red.base }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                   Top Import Consumers
                 </h3>
               </div>
@@ -1493,18 +1632,21 @@ const Dashboard = () => {
                 <button
                   onClick={() => setShowAllConsumers(!showAllConsumers)}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid #E5E8EF',
-                    color: 'var(--text-secondary)',
+                    background: RGB.slate[50],
+                    border: `1px solid ${RGB.slate[200]}`,
+                    color: RGB.slate[600],
                     fontSize: '0.74rem',
                     fontWeight: 600,
-                    padding: '0.25rem 0.6rem',
+                    padding: '0.25rem 0.65rem',
                     borderRadius: '6px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '0.3rem',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease'
                   }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = RGB.slate[100]}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = RGB.slate[50]}
                 >
                   {showAllConsumers ? 'Show Top 5' : 'Show Top 10'}
                   {showAllConsumers ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
@@ -1513,15 +1655,15 @@ const Dashboard = () => {
             </div>
 
             {(!analytics?.topConsumers || analytics.topConsumers.length === 0) ? (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: 0, padding: '1rem 0' }}>No billing import records found.</p>
+              <p style={{ color: RGB.slate[400], fontSize: '0.85rem', margin: 0, padding: '1rem 0' }}>No billing import records found.</p>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 {analytics.topConsumers.slice(0, showAllConsumers ? 10 : 5).map((item, idx) => {
                   const percent = (item.totalImport / maxConsumerValue) * 100;
-                  const rankBadge = idx === 0 ? { bg: 'rgba(245, 158, 11, 0.15)', col: '#f59e0b' } :
-                                    idx === 1 ? { bg: 'rgba(156, 163, 175, 0.15)', col: '#9ca3af' } :
-                                    idx === 2 ? { bg: 'rgba(217, 119, 6, 0.15)', col: '#d97706' } :
-                                    { bg: 'rgba(255, 255, 255, 0.05)', col: 'var(--text-muted)' };
+                  const rankBadge = idx === 0 ? { bg: RGB.red.light, col: RGB.red.base } :
+                                    idx === 1 ? { bg: RGB.blue.light, col: RGB.blue.base } :
+                                    idx === 2 ? { bg: RGB.slate[100], col: RGB.slate[600] } :
+                                    { bg: RGB.slate[50], col: RGB.slate[500] };
 
                   return (
                     <div key={item.accountNo} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -1532,9 +1674,9 @@ const Dashboard = () => {
                             fontWeight: 700, 
                             color: rankBadge.col, 
                             backgroundColor: rankBadge.bg, 
-                            width: '20px', 
-                            height: '20px', 
-                            borderRadius: '4px', 
+                            width: '22px', 
+                            height: '22px', 
+                            borderRadius: '5px', 
                             display: 'flex', 
                             alignItems: 'center', 
                             justifyContent: 'center',
@@ -1542,19 +1684,19 @@ const Dashboard = () => {
                           }}>
                             #{idx + 1}
                           </span>
-                          <span style={{ fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          <span style={{ fontWeight: 600, color: RGB.slate[900], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {item.customerName}
                           </span>
-                          <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontFamily: 'monospace' }}>
+                          <span style={{ fontSize: '0.72rem', color: RGB.slate[400], fontFamily: 'monospace' }}>
                             ({item.accountNo})
                           </span>
                         </div>
-                        <span style={{ fontWeight: 700, color: '#D97706', flexShrink: 0, marginLeft: '0.5rem' }}>
+                        <span style={{ fontWeight: 700, color: RGB.red.base, flexShrink: 0, marginLeft: '0.5rem' }}>
                           {item.totalImport.toLocaleString()} kWh
                         </span>
                       </div>
-                      <div style={{ width: '100%', height: '4px', backgroundColor: 'rgba(255, 255, 255, 0.06)', borderRadius: '2px', overflow: 'hidden' }}>
-                        <div style={{ width: `${percent}%`, height: '100%', background: 'linear-gradient(90deg, #f59e0b, #ef4444)', borderRadius: '2px' }}></div>
+                      <div style={{ width: '100%', height: '5px', backgroundColor: RGB.slate[100], borderRadius: '3px', overflow: 'hidden' }}>
+                        <div style={{ width: `${percent}%`, height: '100%', background: RGB.red.base, borderRadius: '3px' }}></div>
                       </div>
                     </div>
                   );
@@ -1564,34 +1706,34 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Solar Tariff Distribution Donut & Branch Performance Breakdown */}
+        {/* Solar Tariff Distribution Donut & Branch Performance Breakdown (RGB Clean) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
           {/* Solar Type Distribution */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF',
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
             display: 'flex',
             flexDirection: 'column'
           }}>
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sun size={18} style={{ color: 'var(--primary)' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <Sun size={18} style={{ color: RGB.blue.base }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                   Solar Tariff Distribution
                 </h3>
               </div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
-                Segmentation of registered accounts by Net Metering / Net Plus / Net++
+              <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
+                Segmentation of registered accounts by Net Metering / Net Accounting / Net Plus
               </p>
             </div>
             
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <SVGDonutChart
                 data={solarDistributionData}
-                colors={['#10b981', '#06b6d4', '#f59e0b', '#8b5cf6']}
+                colors={[RGB.blue.base, RGB.green.base, RGB.blue.dark, RGB.red.base]}
                 centerLabel="Customers"
               />
             </div>
@@ -1600,21 +1742,21 @@ const Dashboard = () => {
           {/* Branch-wise Analytics Breakdown */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF',
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
             display: 'flex',
             flexDirection: 'column'
           }}>
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Building size={18} style={{ color: 'var(--primary)' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <Building size={18} style={{ color: RGB.blue.base }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                   Branch Performance Breakdown
                 </h3>
               </div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+              <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
                 Divisional distribution of customer accounts, power balance, and net revenue
               </p>
             </div>
@@ -1633,20 +1775,20 @@ const Dashboard = () => {
                 <tbody>
                   {analytics?.branchAnalytics?.map((branch) => (
                     <tr key={branch.branchCode}>
-                      <td style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                        <span style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', padding: '0.15rem 0.45rem', borderRadius: '4px', fontFamily: 'monospace' }}>
+                      <td style={{ fontWeight: 600, color: RGB.slate[900] }}>
+                        <span style={{ backgroundColor: RGB.slate[100], padding: '0.2rem 0.5rem', borderRadius: '5px', fontFamily: 'monospace', fontSize: '0.75rem', fontWeight: 700 }}>
                           {branch.branchCode}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right', fontWeight: 500 }}>{branch.customerCount}</td>
-                      <td style={{ textAlign: 'right', color: '#D97706' }}>{branch.totalImports.toLocaleString()} kWh</td>
-                      <td style={{ textAlign: 'right', color: '#059669' }}>{branch.totalExports.toLocaleString()} kWh</td>
-                      <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--primary)' }}>{formatLKR(branch.totalRevenue)}</td>
+                      <td style={{ textAlign: 'right', color: RGB.red.base }}>{branch.totalImports.toLocaleString()} kWh</td>
+                      <td style={{ textAlign: 'right', color: RGB.green.base }}>{branch.totalExports.toLocaleString()} kWh</td>
+                      <td style={{ textAlign: 'right', fontWeight: 700, color: RGB.blue.base }}>{formatLKR(branch.totalRevenue)}</td>
                     </tr>
                   ))}
                   {(!analytics?.branchAnalytics || analytics.branchAnalytics.length === 0) && (
                     <tr>
-                      <td colSpan="5" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>No branch records found.</td>
+                      <td colSpan="5" style={{ textAlign: 'center', color: RGB.slate[400], padding: '2rem 0' }}>No branch records found.</td>
                     </tr>
                   )}
                 </tbody>
@@ -1655,7 +1797,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Cycle-over-Cycle Comparison & On-Hold Root Causes */}
+        {/* Cycle-over-Cycle Comparison & On-Hold Root Causes (RGB) */}
         {!isCustomer && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
             {/* 1. Month vs Month Comparison Card */}
@@ -1669,15 +1811,15 @@ const Dashboard = () => {
                 return (
                   <div style={{
                     background: '#FFFFFF',
-                    border: '1px solid #E5E8EF',
-                    borderRadius: '12px',
-                    padding: '1.4rem',
-                    boxShadow: '0 1px 3px rgba(16,24,40,0.06)'
+                    border: `1px solid ${RGB.slate[200]}`,
+                    borderRadius: '14px',
+                    padding: '1.35rem 1.45rem',
+                    boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
                   }}>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: 'var(--text-primary)' }}>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: '0 0 0.5rem 0', color: RGB.slate[900] }}>
                       Month vs Month Comparison
                     </h3>
-                    <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                    <p style={{ fontSize: '0.82rem', color: RGB.slate[500] }}>
                       Single month available. Comparative metrics require at least two approved billing cycles.
                     </p>
                   </div>
@@ -1707,10 +1849,10 @@ const Dashboard = () => {
               return (
                 <div style={{
                   background: '#FFFFFF',
-                  border: '1px solid #E5E8EF',
-                  borderRadius: '12px',
-                  padding: '1.35rem 1.4rem',
-                  boxShadow: '0 1px 3px rgba(16,24,40,0.06)',
+                  border: `1px solid ${RGB.slate[200]}`,
+                  borderRadius: '14px',
+                  padding: '1.35rem 1.45rem',
+                  boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between'
@@ -1718,97 +1860,97 @@ const Dashboard = () => {
                   <div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                       <div>
-                        <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                          <Activity size={18} style={{ color: '#1D4ED8' }} />
+                        <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: RGB.slate[900] }}>
+                          <Activity size={18} style={{ color: RGB.blue.base }} />
                           Month vs Month Comparison
                         </h3>
-                        <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                        <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
                           Approved billing cycles variance (August 2026 vs July 2026)
                         </p>
                       </div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#1D4ED8', backgroundColor: 'rgba(29, 78, 216, 0.08)', border: '1px solid rgba(29, 78, 216, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.blue.base, backgroundColor: RGB.blue.light, border: `1px solid ${RGB.blue.border}`, padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                         Aug 2026 vs Jul 2026
                       </span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.85rem' }}>
-                      {/* Metric 1: Revenue */}
-                      <div style={{ padding: '0.85rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '10px', border: '1px solid #EDF2F7' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase' }}>Net Statement Revenue</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                      {/* Metric 1: Revenue (BLUE / GREEN) */}
+                      <div style={{ padding: '0.85rem 1rem', backgroundColor: RGB.slate[50], borderRadius: '10px', border: `1px solid ${RGB.slate[200]}` }}>
+                        <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600, textTransform: 'uppercase' }}>Net Statement Revenue</div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.25rem' }}>
                           {formatLKR(revAug)}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.74rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: revPct >= 0 ? '#059669' : '#DC2626' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: revPct >= 0 ? RGB.green.base : RGB.red.base }}>
                             {revPct >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                             {revPct >= 0 ? '+' : ''}{revPct.toFixed(1)}%
                           </span>
-                          <span style={{ color: 'var(--text-muted)' }}>vs Jul ({formatLKR(revJul)})</span>
+                          <span style={{ color: RGB.slate[400] }}>vs Jul ({formatLKR(revJul)})</span>
                         </div>
                       </div>
 
-                      {/* Metric 2: Records */}
-                      <div style={{ padding: '0.85rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '10px', border: '1px solid #EDF2F7' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase' }}>Billing Records</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                      {/* Metric 2: Records (BLUE) */}
+                      <div style={{ padding: '0.85rem 1rem', backgroundColor: RGB.slate[50], borderRadius: '10px', border: `1px solid ${RGB.slate[200]}` }}>
+                        <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600, textTransform: 'uppercase' }}>Billing Records</div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.25rem' }}>
                           {recAug.toLocaleString()}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.74rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: recPct >= 0 ? '#059669' : '#DC2626' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: recPct >= 0 ? RGB.green.base : RGB.red.base }}>
                             {recPct >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                             {recPct >= 0 ? '+' : ''}{recPct.toFixed(1)}%
                           </span>
-                          <span style={{ color: 'var(--text-muted)' }}>vs Jul ({recJul.toLocaleString()} records)</span>
+                          <span style={{ color: RGB.slate[400] }}>vs Jul ({recJul.toLocaleString()})</span>
                         </div>
                       </div>
 
-                      {/* Metric 3: Solar Exports */}
-                      <div style={{ padding: '0.85rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '10px', border: '1px solid #EDF2F7' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase' }}>Solar Generation Exports</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#059669', marginTop: '0.25rem' }}>
+                      {/* Metric 3: Solar Exports (GREEN) */}
+                      <div style={{ padding: '0.85rem 1rem', backgroundColor: RGB.slate[50], borderRadius: '10px', border: `1px solid ${RGB.slate[200]}` }}>
+                        <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600, textTransform: 'uppercase' }}>Solar Generation Exports</div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: RGB.green.base, marginTop: '0.25rem' }}>
                           {Math.round(expAug).toLocaleString()} <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>kWh</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.74rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: expPct >= 0 ? '#059669' : '#DC2626' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: expPct >= 0 ? RGB.green.base : RGB.red.base }}>
                             {expPct >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                             {expPct >= 0 ? '+' : ''}{expPct.toFixed(1)}%
                           </span>
-                          <span style={{ color: 'var(--text-muted)' }}>vs Jul ({Math.round(expJul).toLocaleString()} kWh)</span>
+                          <span style={{ color: RGB.slate[400] }}>vs Jul ({Math.round(expJul).toLocaleString()})</span>
                         </div>
                       </div>
 
-                      {/* Metric 4: Grid Imports */}
-                      <div style={{ padding: '0.85rem 1rem', backgroundColor: '#F8FAFC', borderRadius: '10px', border: '1px solid #EDF2F7' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase' }}>Grid Consumer Imports</div>
-                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#D97706', marginTop: '0.25rem' }}>
+                      {/* Metric 4: Grid Imports (RED) */}
+                      <div style={{ padding: '0.85rem 1rem', backgroundColor: RGB.slate[50], borderRadius: '10px', border: `1px solid ${RGB.slate[200]}` }}>
+                        <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600, textTransform: 'uppercase' }}>Grid Consumer Imports</div>
+                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: RGB.red.base, marginTop: '0.25rem' }}>
                           {Math.round(impAug).toLocaleString()} <span style={{ fontSize: '0.78rem', fontWeight: 600 }}>kWh</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.35rem', fontSize: '0.74rem' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: impPct <= 0 ? '#059669' : '#DC2626' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2rem', fontWeight: 700, color: impPct <= 0 ? RGB.green.base : RGB.red.base }}>
                             {impPct >= 0 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
                             {impPct >= 0 ? '+' : ''}{impPct.toFixed(1)}%
                           </span>
-                          <span style={{ color: 'var(--text-muted)' }}>vs Jul ({Math.round(impJul).toLocaleString()} kWh)</span>
+                          <span style={{ color: RGB.slate[400] }}>vs Jul ({Math.round(impJul).toLocaleString()})</span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #EDF2F7', fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: `1px solid ${RGB.slate[200]}`, fontSize: '0.74rem', color: RGB.slate[500], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span>Combined approved total: 14,965 records across July & August 2026</span>
-                    <span style={{ fontWeight: 600, color: '#1D4ED8' }}>LKR 908,046,417 Canonical</span>
+                    <span style={{ fontWeight: 600, color: RGB.blue.base }}>LKR 908,046,417 Canonical</span>
                   </div>
                 </div>
               );
             })()}
 
-            {/* 2. On-Hold Reasons Horizontal Bar Chart */}
+            {/* 2. On-Hold Reasons Horizontal Bar Chart (Strict RED Palette) */}
             <div style={{
               background: '#FFFFFF',
-              border: '1px solid #E5E8EF',
-              borderRadius: '12px',
-              padding: '1.35rem 1.4rem',
-              boxShadow: '0 1px 3px rgba(16,24,40,0.06)',
+              border: `1px solid ${RGB.slate[200]}`,
+              borderRadius: '14px',
+              padding: '1.35rem 1.45rem',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between'
@@ -1816,20 +1958,20 @@ const Dashboard = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                   <div>
-                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
-                      <Clock size={18} style={{ color: '#DC2626' }} />
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: RGB.slate[900] }}>
+                      <Clock size={18} style={{ color: RGB.red.base }} />
                       Payment On-Hold Root Causes
                     </h3>
-                    <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                    <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: '0.2rem 0 0 0' }}>
                       Primary blocking issue preventing disbursement (click to inspect in Payment Control)
                     </p>
                   </div>
-                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#DC2626', backgroundColor: 'rgba(220, 38, 38, 0.08)', border: '1px solid rgba(220, 38, 38, 0.2)', padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.red.base, backgroundColor: RGB.red.light, border: `1px solid ${RGB.red.border}`, padding: '0.2rem 0.55rem', borderRadius: '6px' }}>
                     2,172 Records On Hold
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {(() => {
                     const holdList = (analytics?.holdReasons && analytics.holdReasons.length > 0)
                       ? analytics.holdReasons
@@ -1842,19 +1984,7 @@ const Dashboard = () => {
                             { reason: 'Invalid Bank Details', count: 34, percentage: 1.6 }
                           ];
 
-                    const colorMap = {
-                      'Name Mismatch': '#DC2626',
-                      'Unit Rate Mismatch': '#D97706',
-                      'Missing Information': '#0284c7',
-                      'Invalid Bank Details': '#7C3AED',
-                      'Net Type Mismatch': '#2563EB',
-                      'Validation Error': '#E11D48',
-                      'Payment Mismatch': '#9333EA',
-                      'Other': '#64748B'
-                    };
-
                     return holdList.map((item) => {
-                      const barColor = colorMap[item.reason] || '#1D4ED8';
                       return (
                         <div
                           key={item.reason}
@@ -1862,25 +1992,25 @@ const Dashboard = () => {
                           style={{
                             padding: '0.55rem 0.75rem',
                             borderRadius: '8px',
-                            backgroundColor: '#F8FAFC',
-                            border: '1px solid #EDF2F7',
+                            backgroundColor: RGB.slate[50],
+                            border: `1px solid ${RGB.slate[200]}`,
                             cursor: 'pointer',
                             transition: 'all 0.15s ease'
                           }}
-                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F1F5F9'; e.currentTarget.style.borderColor = '#CBD5E1'; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.borderColor = '#EDF2F7'; }}
-                          title={`Primary Reason: ${item.reason} | Dashboard primary count: ${item.count.toLocaleString()} (${item.percentage}%) | Payment Control total affected: ${(item.totalAffected || item.count).toLocaleString()} records (Click to inspect in Payment Control)`}
+                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.red.light; e.currentTarget.style.borderColor = RGB.red.border; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.slate[50]; e.currentTarget.style.borderColor = RGB.slate[200]; }}
+                          title={`Primary Reason: ${item.reason} | Click to inspect in Payment Control`}
                         >
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: RGB.slate[900] }}>
                               Primary Reason: {item.reason}
                             </span>
-                            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
-                              {item.count.toLocaleString()} records <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>({item.percentage}%)</span>
+                            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: RGB.slate[600] }}>
+                              {item.count.toLocaleString()} records <span style={{ color: RGB.slate[400], fontWeight: 500 }}>({item.percentage}%)</span>
                             </span>
                           </div>
-                          <div style={{ width: '100%', height: '8px', backgroundColor: '#E2E8F0', borderRadius: '4px', overflow: 'hidden' }}>
-                            <div style={{ width: `${Math.max(2, item.percentage)}%`, height: '100%', backgroundColor: barColor, borderRadius: '4px', transition: 'width 0.4s ease' }}></div>
+                          <div style={{ width: '100%', height: '7px', backgroundColor: RGB.slate[200], borderRadius: '4px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.max(2, item.percentage)}%`, height: '100%', backgroundColor: RGB.red.base, borderRadius: '4px', transition: 'width 0.4s ease' }}></div>
                           </div>
                         </div>
                       );
@@ -1889,39 +2019,39 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px solid #EDF2F7', fontSize: '0.74rem', color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ marginTop: '1rem', paddingTop: '0.75rem', borderTop: `1px solid ${RGB.slate[200]}`, fontSize: '0.74rem', color: RGB.slate[500], display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span>Sum of all hold reasons = exactly 2,172 on-hold records</span>
-                <span style={{ fontWeight: 600, color: '#DC2626' }}>Click any bar to filter</span>
+                <span style={{ fontWeight: 600, color: RGB.red.base }}>Click any bar to filter</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Recent Ingestions & Operations Hub */}
+        {/* Recent Ingestions & Operations Hub (BLUE & GREEN) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem' }}>
           {/* Recent Ingestions Table */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <FileSpreadsheet size={18} style={{ color: 'var(--primary)' }} />
-                <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                <FileSpreadsheet size={18} style={{ color: RGB.blue.base }} />
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                   Recent Billing Ingestions
                 </h3>
               </div>
-              <Link to="/monthly-directory" style={{ fontSize: '0.78rem', color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>
+              <Link to="/monthly-directory" style={{ fontSize: '0.78rem', color: RGB.blue.base, textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                 Customer Directory →
               </Link>
             </div>
 
             <div style={{ overflowX: 'auto', maxHeight: '250px' }}>
               {(!stats?.recentUploads || stats.recentUploads.length === 0) ? (
-                <div style={{ padding: '2rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                <div style={{ padding: '2rem 0', textAlign: 'center', color: RGB.slate[400], fontSize: '0.85rem' }}>
                   No batch files imported yet.
                 </div>
               ) : (
@@ -1939,7 +2069,7 @@ const Dashboard = () => {
                     {stats.recentUploads.map((upload) => (
                       <tr key={upload.id}>
                         <td>{new Date(upload.uploadTime).toLocaleString('en-LK', { dateStyle: 'short', timeStyle: 'short' })}</td>
-                        <td style={{ fontWeight: 600, color: 'var(--text-primary)', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <td style={{ fontWeight: 600, color: RGB.slate[900], maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {upload.filename}
                         </td>
                         <td>{upload.uploadedBy}</td>
@@ -1952,7 +2082,7 @@ const Dashboard = () => {
                             {upload.status.replaceAll('_', ' ')}
                           </span>
                         </td>
-                        <td style={{ textAlign: 'right', fontWeight: 700 }}>
+                        <td style={{ textAlign: 'right', fontWeight: 700, color: RGB.blue.base }}>
                           {(upload.rowsProcessed || upload.billingInserted || 0).toLocaleString()}
                         </td>
                       </tr>
@@ -1963,13 +2093,13 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Operations Hub */}
+          {/* Operations Hub (BLUE) */}
           <div style={{ 
             background: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
-            borderRadius: '12px', 
-            padding: '1.25rem 1.4rem',
-            boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF',
+            border: `1px solid ${RGB.slate[200]}`, 
+            borderRadius: '14px', 
+            padding: '1.35rem 1.45rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between'
@@ -1977,17 +2107,17 @@ const Dashboard = () => {
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Layers size={18} style={{ color: 'var(--primary)' }} />
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                  <Layers size={18} style={{ color: RGB.blue.base }} />
+                  <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                     Operations & Registry Control
                   </h3>
                 </div>
-                <Link to="/monthly-directory" style={{ fontSize: '0.78rem', color: 'var(--primary)', textDecoration: 'none', fontWeight: 600 }}>
+                <Link to="/monthly-directory" style={{ fontSize: '0.78rem', color: RGB.blue.base, textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
                   Upload Data →
                 </Link>
               </div>
 
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0 0 1rem 0' }}>
+              <p style={{ fontSize: '0.82rem', color: RGB.slate[500], lineHeight: 1.5, margin: '0 0 1rem 0' }}>
                 Import energy billing sheets from the Monthly Customer Directory. Select a Billing Month and branch division to begin reconciliation.
               </p>
 
@@ -2000,29 +2130,29 @@ const Dashboard = () => {
                     justifyContent: 'space-between',
                     gap: '0.75rem', 
                     padding: '0.85rem 1rem', 
-                    borderRadius: '8px', 
-                    border: '1px solid rgba(245, 158, 11, 0.3)', 
-                    backgroundColor: 'rgba(245, 158, 11, 0.08)', 
-                    color: '#D97706',
+                    borderRadius: '9px', 
+                    border: `1px solid ${RGB.red.border}`, 
+                    backgroundColor: RGB.red.light, 
+                    color: RGB.red.base,
                     marginBottom: '1rem',
                     textDecoration: 'none',
                     transition: 'all 0.15s ease',
                     cursor: 'pointer'
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.14)'; e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.5)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.08)'; e.currentTarget.style.borderColor = 'rgba(245, 158, 11, 0.3)'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(220, 38, 38, 0.14)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.red.light; }}
                   title="Click to review pending staging batches in Admin Center"
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <Clock size={20} style={{ flexShrink: 0 }} />
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.84rem' }}>Pending Staging Review</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                      <div style={{ fontSize: '0.75rem', color: RGB.slate[600] }}>
                         {stats.pendingApprovalsCount} file upload {stats.pendingApprovalsCount === 1 ? 'batch requires' : 'batches require'} administrator review before ledger commit.
                       </div>
                     </div>
                   </div>
-                  <ArrowRight size={16} style={{ color: '#D97706', flexShrink: 0 }} />
+                  <ArrowRight size={16} style={{ color: RGB.red.base, flexShrink: 0 }} />
                 </Link>
               )}
 
@@ -2031,7 +2161,7 @@ const Dashboard = () => {
                   <div style={{ fontWeight: 700, fontSize: '0.84rem', marginBottom: '0.45rem' }}>My Approval History</div>
                   <div style={{ display: 'grid', gap: '0.35rem' }}>
                     {approvalHistory.slice(0, 5).map((request) => (
-                      <div key={request.requestId} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.76rem', padding: '0.4rem 0.55rem', borderRadius: '6px', background: 'rgba(148,163,184,0.08)' }}>
+                      <div key={request.requestId} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', fontSize: '0.76rem', padding: '0.4rem 0.55rem', borderRadius: '6px', background: RGB.slate[100] }}>
                         <span>{request.actionType || 'UPDATE'} · {request.accountNo || request.entityType}</span>
                         <span className={`badge ${request.status === 'APPROVED' ? 'success' : request.status === 'REJECTED' ? 'danger' : request.status === 'FAILED' ? 'danger' : 'warning'}`}>{request.status}</span>
                       </div>
@@ -2041,7 +2171,7 @@ const Dashboard = () => {
               )}
             </div>
 
-            <div style={{ borderTop: '1px solid #E5E8EF', paddingTop: '1rem', display: 'flex', gap: '0.75rem' }}>
+            <div style={{ borderTop: `1px solid ${RGB.slate[200]}`, paddingTop: '1rem', display: 'flex', gap: '0.75rem' }}>
               <Link to="/customers" className="btn btn-secondary" style={{ flex: 1, textDecoration: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', fontSize: '0.84rem', padding: '0.65rem 1rem' }}>
                 <Users size={15} />
                 Customer Registry
@@ -2062,7 +2192,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Sliding Alerts Drawer */}
+        {/* Sliding Alerts Drawer (RGB Themed) */}
         {alertsDrawerOpen && (
           <div 
             style={{
@@ -2072,7 +2202,7 @@ const Dashboard = () => {
               right: 0,
               bottom: 0,
               backgroundColor: 'rgba(15, 23, 42, 0.45)',
-              backdropFilter: 'blur(3px)',
+              backdropFilter: 'blur(4px)',
               zIndex: 1050,
               display: 'flex',
               justifyContent: 'flex-end',
@@ -2085,7 +2215,7 @@ const Dashboard = () => {
                 width: 'min(640px, 94vw)',
                 height: '100%',
                 backgroundColor: '#FFFFFF',
-                boxShadow: '-6px 0 25px rgba(0,0,0,0.15)',
+                boxShadow: '-8px 0 30px rgba(0,0,0,0.18)',
                 display: 'flex',
                 flexDirection: 'column',
                 overflow: 'hidden',
@@ -2118,27 +2248,27 @@ const Dashboard = () => {
                 {/* Drawer Header */}
                 <div style={{
                   padding: '1.25rem 1.5rem',
-                  borderBottom: '1px solid #E5E8EF',
+                  borderBottom: `1px solid ${RGB.slate[200]}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  backgroundColor: '#F8FAFC'
+                  backgroundColor: RGB.slate[50]
                 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                      <Bell size={18} style={{ color: 'var(--primary)' }} />
-                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                      <Bell size={18} style={{ color: RGB.blue.base }} />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                         System Alerts & Anomalies
                       </h3>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.35rem' }}>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.red.base, backgroundColor: RGB.red.light, border: `1px solid ${RGB.red.border}`, padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
                         {alertCntCritical !== '-' ? alertCntCritical : 0} Critical
                       </span>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#f59e0b', backgroundColor: 'rgba(245, 158, 11, 0.12)', border: '1px solid rgba(245, 158, 11, 0.25)', padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.red.base, backgroundColor: RGB.red.light, border: `1px solid ${RGB.red.border}`, padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
                         {alertCntWarning !== '-' ? alertCntWarning : 0} Warnings
                       </span>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#3b82f6', backgroundColor: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
+                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.blue.base, backgroundColor: RGB.blue.light, border: `1px solid ${RGB.blue.border}`, padding: '0.12rem 0.5rem', borderRadius: '50px' }}>
                         {alertCntInfo !== '-' ? alertCntInfo : 0} Info
                       </span>
                     </div>
@@ -2149,9 +2279,9 @@ const Dashboard = () => {
                       width: '34px',
                       height: '34px',
                       borderRadius: '8px',
-                      border: '1px solid #E5E8EF',
+                      border: `1px solid ${RGB.slate[200]}`,
                       backgroundColor: '#FFFFFF',
-                      color: 'var(--text-secondary)',
+                      color: RGB.slate[500],
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -2164,10 +2294,10 @@ const Dashboard = () => {
                 </div>
 
                 {/* Drawer Filter Controls */}
-                <div style={{ padding: '1rem 1.5rem', borderBottom: '1px solid #E5E8EF', display: 'flex', flexDirection: 'column', gap: '0.75rem', backgroundColor: '#FFFFFF' }}>
+                <div style={{ padding: '1rem 1.5rem', borderBottom: `1px solid ${RGB.slate[200]}`, display: 'flex', flexDirection: 'column', gap: '0.75rem', backgroundColor: '#FFFFFF' }}>
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <div style={{ position: 'relative', flex: 1, minWidth: '200px' }}>
-                      <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+                      <Search size={15} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: RGB.slate[400] }} />
                       <input
                         type="text"
                         placeholder="Search by account # or keyword..."
@@ -2177,13 +2307,13 @@ const Dashboard = () => {
                           width: '100%',
                           padding: '0.45rem 0.75rem 0.45rem 2.2rem',
                           borderRadius: '8px',
-                          border: '1px solid #E5E8EF',
+                          border: `1px solid ${RGB.slate[200]}`,
                           fontSize: '0.82rem',
                           boxSizing: 'border-box'
                         }}
                       />
                     </div>
-                    <div style={{ display: 'flex', backgroundColor: '#F1F3F8', padding: '0.2rem', borderRadius: '8px', border: '1px solid #E5E8EF' }}>
+                    <div style={{ display: 'flex', backgroundColor: RGB.slate[100], padding: '0.2rem', borderRadius: '8px', border: `1px solid ${RGB.slate[200]}` }}>
                       {['ALL', 'CRITICAL', 'WARNING', 'INFO'].map((sev) => {
                         const isActive = severityFilter === sev;
                         return (
@@ -2191,8 +2321,8 @@ const Dashboard = () => {
                             key={sev}
                             onClick={() => setSeverityFilter(sev)}
                             style={{
-                              background: isActive ? 'var(--primary)' : 'transparent',
-                              color: isActive ? '#fff' : 'var(--text-secondary)',
+                              background: isActive ? RGB.blue.base : 'transparent',
+                              color: isActive ? '#fff' : RGB.slate[600],
                               border: 'none',
                               borderRadius: '6px',
                               padding: '0.3rem 0.65rem',
@@ -2210,31 +2340,31 @@ const Dashboard = () => {
                     </div>
                   </div>
 
-                  {/* Admin Bulk Actions Toolbar */}
+                  {/* Admin Bulk Actions Toolbar (RGB Clean) */}
                   {user?.role === 'ADMIN' && (
                     <div
                       onMouseEnter={loadOrphanCount}
                       onFocus={loadOrphanCount}
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', backgroundColor: '#F8FAFC', borderRadius: '8px', border: '1px solid #EDF2F7', fontSize: '0.75rem' }}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', backgroundColor: RGB.slate[50], borderRadius: '8px', border: `1px solid ${RGB.slate[200]}`, fontSize: '0.75rem', flexWrap: 'wrap', gap: '0.4rem' }}
                     >
-                      <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                        Admin Quick Actions:
+                      <span style={{ color: RGB.slate[600], fontWeight: 600 }}>
+                        Admin Actions:
                       </span>
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                         <button
                           disabled={isBulkResolving}
                           onClick={handleRecheckFalseNegatives}
                           style={{
                             padding: '0.25rem 0.6rem',
                             borderRadius: '5px',
-                            border: '1px solid #E2E8F0',
-                            backgroundColor: '#FFFFFF',
+                            border: `1px solid ${RGB.red.border}`,
+                            backgroundColor: RGB.red.light,
                             fontSize: '0.72rem',
                             fontWeight: 600,
-                            color: '#dc2626',
+                            color: RGB.red.base,
                             cursor: isBulkResolving ? 'not-allowed' : 'pointer'
                           }}
-                          title="Recheck physical values and resolve false negatives via /api/admin/alerts/recheck-false-negatives"
+                          title="Recheck physical values and resolve false negatives"
                         >
                           Resolve False Negatives ({alertCntCritical !== '-' ? alertCntCritical : (alerts || []).filter(a => a.alertType === 'IMPOSSIBLE_VALUE' && a.status === 'UNREAD').length})
                         </button>
@@ -2244,11 +2374,11 @@ const Dashboard = () => {
                           style={{
                             padding: '0.25rem 0.6rem',
                             borderRadius: '5px',
-                            border: '1px solid #E2E8F0',
-                            backgroundColor: '#FFFFFF',
+                            border: `1px solid ${RGB.blue.border}`,
+                            backgroundColor: RGB.blue.light,
                             fontSize: '0.72rem',
                             fontWeight: 600,
-                            color: '#0284c7',
+                            color: RGB.blue.base,
                             cursor: isBulkResolving ? 'not-allowed' : 'pointer'
                           }}
                           title="Bulk resolve NET_IMPORT alerts"
@@ -2263,16 +2393,16 @@ const Dashboard = () => {
                           style={{
                             padding: '0.25rem 0.6rem',
                             borderRadius: '5px',
-                            border: '1px solid #E2E8F0',
+                            border: `1px solid ${RGB.slate[200]}`,
                             backgroundColor: '#FFFFFF',
                             fontSize: '0.72rem',
                             fontWeight: 600,
-                            color: '#7c3aed',
+                            color: RGB.slate[700],
                             cursor: isBulkResolving || orphanAlertCount === 0 ? 'not-allowed' : 'pointer'
                           }}
-                          title="Resolve open alerts for customer accounts that no longer exist in any approved monthly directory"
+                          title="Resolve open alerts for removed customer accounts"
                         >
-                          Resolve alerts of removed customers ({orphanLoading ? '...' : (orphanAlertCount !== null ? orphanAlertCount : 'hover to count')})
+                          Resolve removed accounts ({orphanLoading ? '...' : (orphanAlertCount !== null ? orphanAlertCount : 'count')})
                         </button>
                       </div>
                     </div>
@@ -2282,13 +2412,13 @@ const Dashboard = () => {
                 {/* Drawer Alert List */}
                 <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {alertsLoading ? (
-                    <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
+                    <div style={{ textAlign: 'center', padding: '3rem 1rem', color: RGB.slate[400] }}>
                       <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>Loading alerts...</div>
                     </div>
                   ) : filteredAlerts.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted)' }}>
-                      <CheckCircle size={36} style={{ color: '#10b981', margin: '0 auto 0.75rem auto' }} />
-                      <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.25rem', fontSize: '0.95rem' }}>
+                    <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: RGB.slate[400] }}>
+                      <CheckCircle size={36} style={{ color: RGB.green.base, margin: '0 auto 0.75rem auto' }} />
+                      <div style={{ fontWeight: 700, color: RGB.slate[900], marginBottom: '0.25rem', fontSize: '0.95rem' }}>
                         No open alerts
                       </div>
                       <div style={{ fontSize: '0.8rem' }}>
@@ -2299,8 +2429,8 @@ const Dashboard = () => {
                     filteredAlerts.map((alert) => {
                       const isCrit = alert.severity === 'CRITICAL';
                       const isWarn = alert.severity === 'WARNING';
-                      const borderCol = isCrit ? '#ef4444' : isWarn ? '#f59e0b' : '#3b82f6';
-                      const bgTint = isCrit ? 'rgba(239, 68, 68, 0.04)' : isWarn ? 'rgba(245, 158, 11, 0.04)' : 'rgba(59, 130, 246, 0.04)';
+                      const borderCol = (isCrit || isWarn) ? RGB.red.base : RGB.blue.base;
+                      const bgTint = (isCrit || isWarn) ? RGB.red.light : RGB.blue.light;
 
                       return (
                         <div
@@ -2308,7 +2438,7 @@ const Dashboard = () => {
                           style={{
                             padding: '0.85rem 1rem',
                             borderRadius: '8px',
-                            border: '1px solid #E5E8EF',
+                            border: `1px solid ${RGB.slate[200]}`,
                             borderLeft: `4px solid ${borderCol}`,
                             backgroundColor: bgTint,
                             display: 'flex',
@@ -2324,15 +2454,16 @@ const Dashboard = () => {
                                 fontWeight: 700,
                                 padding: '0.1rem 0.45rem',
                                 borderRadius: '4px',
-                                color: isCrit ? '#ef4444' : isWarn ? '#D97706' : '#2563eb',
-                                backgroundColor: isCrit ? 'rgba(239, 68, 68, 0.12)' : isWarn ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.12)'
+                                color: (isCrit || isWarn) ? RGB.red.base : RGB.blue.base,
+                                backgroundColor: '#FFFFFF',
+                                border: `1px solid ${(isCrit || isWarn) ? RGB.red.border : RGB.blue.border}`
                               }}>
                                 {alert.severity}
                               </span>
-                              <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 600, color: 'var(--text-secondary)' }}>
+                              <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', fontWeight: 600, color: RGB.slate[600] }}>
                                 #{alert.accountNo || '—'}
                               </span>
-                              <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
+                              <span style={{ fontSize: '0.7rem', color: RGB.slate[400] }}>
                                 • {alert.createdAt ? (() => {
                                     try {
                                       const d = new Date(alert.createdAt);
@@ -2343,7 +2474,7 @@ const Dashboard = () => {
                                   })() : '—'}
                               </span>
                             </div>
-                            <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
+                            <div style={{ fontSize: '0.82rem', color: RGB.slate[900], lineHeight: 1.4 }}>
                               {alert.message || 'No description available'}
                             </div>
                           </div>
@@ -2352,8 +2483,8 @@ const Dashboard = () => {
                             onClick={() => handleResolveAlert(alert.alertId)}
                             style={{
                               background: '#FFFFFF',
-                              border: '1px solid #E5E8EF',
-                              color: 'var(--text-primary)',
+                              border: `1px solid ${RGB.slate[200]}`,
+                              color: RGB.slate[900],
                               padding: '0.35rem 0.75rem',
                               borderRadius: '6px',
                               fontSize: '0.75rem',
@@ -2366,7 +2497,7 @@ const Dashboard = () => {
                               boxShadow: '0 1px 2px rgba(0,0,0,0.05)'
                             }}
                           >
-                            <CheckCircle size={13} style={{ color: '#10b981' }} />
+                            <CheckCircle size={13} style={{ color: RGB.green.base }} />
                             Resolve
                           </button>
                         </div>
@@ -2382,26 +2513,38 @@ const Dashboard = () => {
     );
   }
 
-  // --- Customer self-service dashboard (USER role) ---
+  // --- Customer self-service dashboard (USER role - RGB Clean) ---
   return (
     <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1440px', margin: '0 auto', padding: '1.75rem 2rem' }}>
       {/* Customer Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
+      <div style={{
+        background: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 100%)',
+        border: `1px solid ${RGB.slate[200]}`,
+        borderRadius: '16px',
+        padding: '1.5rem 1.75rem',
+        marginBottom: '1.75rem',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '1.25rem'
+      }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.5rem' }}>
             <span style={{ 
               display: 'inline-flex', 
               alignItems: 'center', 
               gap: '0.35rem', 
               fontSize: '0.72rem', 
               fontWeight: 700, 
-              letterSpacing: '0.06em', 
+              letterSpacing: '0.04em', 
               textTransform: 'uppercase', 
-              padding: '0.2rem 0.55rem', 
+              padding: '0.2rem 0.6rem', 
               borderRadius: '6px', 
-              backgroundColor: 'rgba(59, 130, 246, 0.12)', 
-              color: '#3B7EF6', 
-              border: '1px solid rgba(59, 130, 246, 0.2)' 
+              backgroundColor: RGB.blue.bgSubtle, 
+              color: RGB.blue.base, 
+              border: `1px solid ${RGB.blue.border}` 
             }}>
               <Zap size={12} />
               CEB Solar Portal
@@ -2410,154 +2553,155 @@ const Dashboard = () => {
               {customerInfo?.solarType || 'Solar Grid'}
             </span>
           </div>
-          <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: RGB.slate[900], margin: 0, letterSpacing: '-0.025em' }}>
             Welcome, {customerInfo?.customerName || 'Solar Customer'}
           </h1>
-          <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', margin: '0.25rem 0 0 0' }}>
+          <p style={{ fontSize: '0.86rem', color: RGB.slate[500], margin: '0.25rem 0 0 0' }}>
             Personal solar generation, consumer demand tracking, and billing ledger.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
           <span style={{ 
-            fontSize: '0.82rem', 
-            color: 'var(--text-secondary)', 
+            fontSize: '0.8rem', 
+            color: RGB.slate[600], 
             backgroundColor: '#FFFFFF', 
-            border: '1px solid #E5E8EF', 
+            border: `1px solid ${RGB.slate[200]}`, 
             padding: '0.45rem 0.85rem', 
-            borderRadius: '8px', 
+            borderRadius: '9px', 
             display: 'flex', 
             alignItems: 'center', 
-            gap: '0.45rem' 
+            gap: '0.45rem',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
           }}>
-            <Calendar size={14} style={{ color: 'var(--primary)' }} />
+            <Calendar size={14} style={{ color: RGB.blue.base }} />
             {new Date().toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })}
           </span>
         </div>
       </div>
 
-      {/* Customer 4 Metric Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.15rem', marginBottom: '1.75rem' }}>
+      {/* Customer 4 Metric Cards (RGB Clean) */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.15rem', marginBottom: '1.75rem' }}>
+        {/* Account Number (BLUE) */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderTop: '3px solid #3b82f6', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem', 
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
         }}>
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Account Number</span>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: 'var(--text-primary)', marginTop: '0.25rem', fontFamily: 'monospace' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>Account Number</span>
+            <div style={{ fontSize: '1.55rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.25rem', fontFamily: 'monospace' }}>
               {user.username}
             </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Registered Meter ID</span>
+            <span style={{ fontSize: '0.72rem', color: RGB.slate[400] }}>Registered Meter ID</span>
           </div>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'rgba(59, 130, 246, 0.12)', color: '#3B7EF6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <User size={20} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', backgroundColor: RGB.blue.light, color: RGB.blue.base, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <User size={21} />
           </div>
         </div>
 
+        {/* Net Statement Total (GREEN) */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderTop: '3px solid #10b981', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem', 
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
         }}>
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Net Statement Total</span>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', marginTop: '0.25rem' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>Net Statement Total</span>
+            <div style={{ fontSize: '1.55rem', fontWeight: 800, color: RGB.green.base, marginTop: '0.25rem' }}>
               {formatLKR(stats?.totalRevenue || stats?.netStatementTotal || 0)}
             </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Gross Statement Volume</span>
+            <span style={{ fontSize: '0.72rem', color: RGB.slate[400] }}>Gross Statement Volume</span>
           </div>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.12)', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <DollarSign size={20} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', backgroundColor: RGB.green.light, color: RGB.green.base, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <DollarSign size={21} />
           </div>
         </div>
 
+        {/* Total Generation (GREEN) */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderTop: '3px solid #06b6d4', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem', 
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
         }}>
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Generation</span>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0EA5E9', marginTop: '0.25rem' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Generation</span>
+            <div style={{ fontSize: '1.55rem', fontWeight: 800, color: RGB.green.base, marginTop: '0.25rem' }}>
               {stats?.totalExportUnits?.toLocaleString() || 0} <span style={{ fontSize: '0.85rem' }}>kWh</span>
             </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Cumulative Solar Exports</span>
+            <span style={{ fontSize: '0.72rem', color: RGB.slate[400] }}>Cumulative Solar Exports</span>
           </div>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'rgba(6, 182, 212, 0.12)', color: '#0EA5E9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowUpCircle size={20} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', backgroundColor: RGB.green.light, color: RGB.green.base, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowUpCircle size={21} />
           </div>
         </div>
 
+        {/* Total Consumption (RED) */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderTop: '3px solid #f59e0b', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem', 
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem', 
           display: 'flex', 
           justifyContent: 'space-between', 
           alignItems: 'center',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
         }}>
           <div>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Consumption</span>
-            <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#D97706', marginTop: '0.25rem' }}>
+            <span style={{ fontSize: '0.74rem', fontWeight: 600, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Consumption</span>
+            <div style={{ fontSize: '1.55rem', fontWeight: 800, color: RGB.red.base, marginTop: '0.25rem' }}>
               {stats?.totalImportUnits?.toLocaleString() || 0} <span style={{ fontSize: '0.85rem' }}>kWh</span>
             </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Cumulative Grid Imports</span>
+            <span style={{ fontSize: '0.72rem', color: RGB.slate[400] }}>Cumulative Grid Imports</span>
           </div>
-          <div style={{ width: '40px', height: '40px', borderRadius: '10px', backgroundColor: 'rgba(245, 158, 11, 0.12)', color: '#D97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ArrowDownCircle size={20} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '11px', backgroundColor: RGB.red.light, color: RGB.red.base, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ArrowDownCircle size={21} />
           </div>
         </div>
       </div>
 
-      {/* Customer Chart & Profile Layout */}
+      {/* Customer Chart & Profile Layout (RGB) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-        {/* Customer Chart */}
+        {/* Customer Chart (Green Exports, Red Imports) */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF',
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between'
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-              <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+              <TrendingUp size={18} style={{ color: RGB.blue.base }} />
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                 Solar Export vs Grid Consumption
               </h3>
             </div>
-            <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: 0 }}>
+            <p style={{ fontSize: '0.78rem', color: RGB.slate[500], margin: 0 }}>
               Trailing 6 months generation and consumption performance (kWh)
             </p>
           </div>
 
           {monthlyTrend.length === 0 ? (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '220px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '220px', color: RGB.slate[400], fontSize: '0.85rem' }}>
               No billing history available yet.
             </div>
           ) : (
@@ -2570,13 +2714,13 @@ const Dashboard = () => {
                     <div key={index} className="chart-bar-wrapper" style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: '4px' }}>
                       <div 
                         className="chart-bar" 
-                        style={{ height: `${Math.max(impPct, 4)}%`, width: '16px', background: 'linear-gradient(180deg, #f59e0b, rgba(245, 158, 11, 0.2))' }}
+                        style={{ height: `${Math.max(impPct, 4)}%`, width: '16px', background: RGB.red.base }}
                       >
                         <div className="chart-bar-tooltip" style={{ top: '-25px' }}>Grid Import: {item.imports.toLocaleString()} kWh</div>
                       </div>
                       <div 
                         className="chart-bar" 
-                        style={{ height: `${Math.max(expPct, 4)}%`, width: '16px', background: 'linear-gradient(180deg, #10b981, rgba(16, 185, 129, 0.2))' }}
+                        style={{ height: `${Math.max(expPct, 4)}%`, width: '16px', background: RGB.green.base }}
                       >
                         <div className="chart-bar-tooltip" style={{ top: '-25px' }}>Solar Export: {item.exports.toLocaleString()} kWh</div>
                       </div>
@@ -2589,12 +2733,12 @@ const Dashboard = () => {
               </div>
 
               <div style={{ display: 'flex', gap: '1.5rem', marginTop: '2.25rem', fontSize: '0.8rem', justifyContent: 'center' }}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ width: '8px', height: '8px', backgroundColor: '#f59e0b', borderRadius: '2px' }}></span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: RGB.slate[600] }}>
+                  <span style={{ width: '8px', height: '8px', backgroundColor: RGB.red.base, borderRadius: '2px' }}></span>
                   Grid Imports (Draw)
                 </span>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: 'var(--text-secondary)' }}>
-                  <span style={{ width: '8px', height: '8px', backgroundColor: '#10b981', borderRadius: '2px' }}></span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: RGB.slate[600] }}>
+                  <span style={{ width: '8px', height: '8px', backgroundColor: RGB.green.base, borderRadius: '2px' }}></span>
                   Solar Exports (Generation)
                 </span>
               </div>
@@ -2605,18 +2749,18 @@ const Dashboard = () => {
         {/* Connection Profile */}
         <div style={{ 
           background: '#FFFFFF', 
-          border: '1px solid #E5E8EF', 
-          borderRadius: '12px', 
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF',
+          border: `1px solid ${RGB.slate[200]}`, 
+          borderRadius: '14px', 
+          padding: '1.35rem 1.45rem',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem', paddingBottom: '0.75rem', borderBottom: '1px solid #E5E8EF' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem', paddingBottom: '0.75rem', borderBottom: `1px solid ${RGB.slate[200]}` }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Activity size={18} style={{ color: 'var(--primary)' }} />
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+              <Activity size={18} style={{ color: RGB.blue.base }} />
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
                 Connection Profile
               </h3>
             </div>
@@ -2627,70 +2771,70 @@ const Dashboard = () => {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <User size={16} style={{ color: 'var(--text-muted)' }} />
+              <User size={16} style={{ color: RGB.slate[400] }} />
               <div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Account Name</div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>{customerInfo?.customerName}</div>
+                <div style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>Account Name</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 600, color: RGB.slate[900] }}>{customerInfo?.customerName}</div>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <MapPin size={16} style={{ color: 'var(--text-muted)' }} />
+              <MapPin size={16} style={{ color: RGB.slate[400] }} />
               <div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Service Location</div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--text-primary)' }}>{customerInfo?.customerAddress || 'Ceylon Electricity Board, Grid'}</div>
+                <div style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>Service Location</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 500, color: RGB.slate[900] }}>{customerInfo?.customerAddress || 'Ceylon Electricity Board, Grid'}</div>
               </div>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <Phone size={16} style={{ color: 'var(--text-muted)' }} />
+              <Phone size={16} style={{ color: RGB.slate[400] }} />
               <div>
-                <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Contact Phone</div>
-                <div style={{ fontSize: '0.88rem', fontWeight: 500, color: 'var(--text-primary)' }}>{customerInfo?.mobileNo || '—'}</div>
+                <div style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>Contact Phone</div>
+                <div style={{ fontSize: '0.88rem', fontWeight: 500, color: RGB.slate[900] }}>{customerInfo?.mobileNo || '—'}</div>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid #E5E8EF', paddingTop: '0.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: `1px solid ${RGB.slate[200]}`, paddingTop: '0.85rem' }}>
               <div>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Panel Capacity</span>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)', marginTop: '0.15rem' }}>
+                <span style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>Panel Capacity</span>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: RGB.slate[900], marginTop: '0.15rem' }}>
                   {customerInfo?.panelCapacity ? `${customerInfo.panelCapacity} kW` : '—'}
                 </div>
               </div>
               <div>
-                <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>Agreement Date</span>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: 'var(--text-primary)', marginTop: '0.15rem' }}>
+                <span style={{ fontSize: '0.74rem', color: RGB.slate[500] }}>Agreement Date</span>
+                <div style={{ fontWeight: 700, fontSize: '0.92rem', color: RGB.slate[900], marginTop: '0.15rem' }}>
                   {customerInfo?.agreementDate ? new Date(customerInfo.agreementDate).toLocaleDateString('en-LK') : '—'}
                 </div>
               </div>
             </div>
 
             {customerInfo?.isComplete ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', borderTop: '1px solid #E5E8EF', paddingTop: '0.85rem', fontSize: '0.78rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.5rem', borderTop: `1px solid ${RGB.slate[200]}`, paddingTop: '0.85rem', fontSize: '0.78rem' }}>
                 <div>
-                  <span style={{ color: 'var(--text-secondary)' }}>Bank</span>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginTop: '0.15rem' }}>{customerInfo?.bankCode || '—'}</div>
+                  <span style={{ color: RGB.slate[500] }}>Bank</span>
+                  <div style={{ fontWeight: 600, color: RGB.slate[900], marginTop: '0.15rem' }}>{customerInfo?.bankCode || '—'}</div>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--text-secondary)' }}>Branch</span>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginTop: '0.15rem' }}>{customerInfo?.branchCode || '—'}</div>
+                  <span style={{ color: RGB.slate[500] }}>Branch</span>
+                  <div style={{ fontWeight: 600, color: RGB.slate[900], marginTop: '0.15rem' }}>{customerInfo?.branchCode || '—'}</div>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--text-secondary)' }}>Bank A/C</span>
-                  <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginTop: '0.15rem' }}>{customerInfo?.bankAccountNo || '—'}</div>
+                  <span style={{ color: RGB.slate[500] }}>Bank A/C</span>
+                  <div style={{ fontWeight: 600, color: RGB.slate[900], marginTop: '0.15rem' }}>{customerInfo?.bankAccountNo || '—'}</div>
                 </div>
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: '1px solid #E5E8EF', paddingTop: '0.85rem', fontSize: '0.78rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', borderTop: `1px solid ${RGB.slate[200]}`, paddingTop: '0.85rem', fontSize: '0.78rem' }}>
                 <div>
-                  <span style={{ color: 'var(--text-secondary)' }}>Outstanding Balance</span>
-                  <div style={{ fontWeight: 800, color: '#ef4444', marginTop: '0.15rem' }}>
+                  <span style={{ color: RGB.slate[500] }}>Outstanding Balance</span>
+                  <div style={{ fontWeight: 800, color: RGB.red.base, marginTop: '0.15rem' }}>
                     {customerInfo?.directory?.outstandingBalance != null ? formatLKR(customerInfo.directory.outstandingBalance) : '—'}
                   </div>
                 </div>
                 <div>
-                  <span style={{ color: 'var(--text-secondary)' }}>Settled Payment</span>
-                  <div style={{ fontWeight: 800, color: '#059669', marginTop: '0.15rem' }}>
+                  <span style={{ color: RGB.slate[500] }}>Settled Payment</span>
+                  <div style={{ fontWeight: 800, color: RGB.green.base, marginTop: '0.15rem' }}>
                     {customerInfo?.directory?.payment != null ? formatLKR(customerInfo.directory.payment) : (customerInfo?.directory?.paymentSettled != null ? formatLKR(customerInfo.directory.paymentSettled) : '—')}
                   </div>
                 </div>
@@ -2700,24 +2844,24 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Customer Statements Ledger Table */}
+      {/* Customer Statements Ledger Table (RGB) */}
       <div style={{ 
         background: '#FFFFFF', 
-        border: '1px solid #E5E8EF', 
-        borderRadius: '12px', 
-        padding: '1.25rem 1.4rem',
-        boxShadow: '0 1px 3px rgba(16,24,40,0.08), 0 0 0 1px #E5E8EF'
+        border: `1px solid ${RGB.slate[200]}`, 
+        borderRadius: '14px', 
+        padding: '1.35rem 1.45rem',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.05)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.15rem' }}>
-          <FileSpreadsheet size={18} style={{ color: 'var(--primary)' }} />
-          <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+          <FileSpreadsheet size={18} style={{ color: RGB.blue.base }} />
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0, color: RGB.slate[900] }}>
             Personal Monthly Statements Ledger
           </h3>
         </div>
 
         <div style={{ overflowX: 'auto' }}>
           {monthlyTrend.length === 0 ? (
-            <div style={{ padding: '2rem 0', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+            <div style={{ padding: '2rem 0', textAlign: 'center', color: RGB.slate[400], fontSize: '0.85rem' }}>
               No statements found for your account.
             </div>
           ) : (
@@ -2740,23 +2884,23 @@ const Dashboard = () => {
                       <td style={{ fontWeight: 600 }}>
                         {getMonthName(bill.month)} {bill.year}
                       </td>
-                      <td style={{ fontWeight: 600, color: 'var(--primary)', fontFamily: 'monospace' }}>{bill.refNo}</td>
+                      <td style={{ fontWeight: 600, color: RGB.blue.base, fontFamily: 'monospace' }}>{bill.refNo}</td>
                       <td>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#D97706' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: RGB.red.base }}>
                           <ArrowDownCircle size={13} />
                           {bill.imports.toLocaleString()}
                         </span>
                       </td>
                       <td>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: '#059669' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', color: RGB.green.base }}>
                           <ArrowUpCircle size={13} />
                           {bill.exports.toLocaleString()}
                         </span>
                       </td>
-                      <td style={{ fontWeight: 600, color: netUnits >= 0 ? '#34d399' : '#ef4444' }}>
+                      <td style={{ fontWeight: 600, color: netUnits >= 0 ? RGB.green.base : RGB.red.base }}>
                         {netUnits > 0 ? `+${netUnits.toLocaleString()}` : netUnits.toLocaleString()} kWh
                       </td>
-                      <td style={{ textAlign: 'right', fontWeight: 700, color: 'var(--primary)' }}>
+                      <td style={{ textAlign: 'right', fontWeight: 700, color: RGB.blue.base }}>
                         {formatLKR(bill.revenue)}
                       </td>
                     </tr>

@@ -39,6 +39,12 @@ public class AlertService {
     private static final List<String> MANAGED_ALERT_TYPES = List.of(
             "IMPOSSIBLE_VALUE", "DUPLICATE_BILL", "EXPORT_DROP", "IMPORT_SPIKE", "MISSING_BILL", "NET_IMPORT");
 
+    @org.springframework.scheduling.annotation.Async
+    @Transactional
+    public void generateAlertsForAccountsAsync(Set<String> accountNos) {
+        generateAlertsForAccounts(accountNos);
+    }
+
     /**
      * Incrementally runs the anomaly detection engine for a set of impacted customer accounts.
      * Uses in-memory Hash Maps and batch DB queries for high performance (O(1) lookups).

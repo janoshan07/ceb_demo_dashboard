@@ -474,10 +474,10 @@ public class StagingMigrationService {
                 batchId, approvedBy, billingInserted, newCustomers,
                 invalidCount, duplicateCount, skippedCount, finalStatus));
 
-        // Generate alerts for impacted accounts
+        // Generate alerts for impacted accounts asynchronously in background
         if (!impactedAccounts.isEmpty()) {
             try {
-                alertService.generateAlertsForAccounts(impactedAccounts);
+                alertService.generateAlertsForAccountsAsync(impactedAccounts);
             } catch (Exception e) {
                 System.err.println("Error generating alerts: " + e.getMessage());
             }
@@ -544,13 +544,19 @@ public class StagingMigrationService {
                 }
                 monthlyDirectorySnapshotRepository.save(snap);
                 // On final approval, sync the approved records into the Customer Directory so
-                // both directories carry the same customer information.
+                // both directories carry the same customer information (bypassed if profiles already migrated above).
                 if ("APPROVED".equals(newStatus)) {
-                    try {
-                        customerDirectorySyncService.syncSnapshot(snap);
-                    } catch (Exception e) {
-                        System.err.println("Customer Directory sync failed for snapshot "
-                                + snap.getId() + ": " + e.getMessage());
+                    boolean alreadyMigrated = history != null && (
+                            (history.getNewCustomers() != null && history.getNewCustomers() > 0)
+                            || (history.getBillingInserted() != null && history.getBillingInserted() > 0)
+                    );
+                    if (!alreadyMigrated) {
+                        try {
+                            customerDirectorySyncService.syncSnapshot(snap);
+                        } catch (Exception e) {
+                            System.err.println("Customer Directory sync failed for snapshot "
+                                    + snap.getId() + ": " + e.getMessage());
+                        }
                     }
                 }
             }

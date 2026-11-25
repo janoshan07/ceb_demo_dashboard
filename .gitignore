@@ -90,6 +90,8 @@ node_modules/
 dist/
 dist-ssr/
 build/
+dist-installer/
+**/dist-installer/
 .svelte-kit/
 .next/
 .nuxt/

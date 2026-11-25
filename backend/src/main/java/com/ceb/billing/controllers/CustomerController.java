@@ -1476,9 +1476,19 @@ public class CustomerController {
     @PreAuthorize("hasRole('OFFICER') or hasRole('ADMIN')")
     public ResponseEntity<?> getOfficerCustomerByAccountNo(@PathVariable String accountNo) {
         try {
-            Optional<Customer> customer = customerRepository.findById(Objects.requireNonNull(accountNo));
+            if (accountNo == null || accountNo.trim().isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            String cleanAcc = accountNo.trim();
+            Optional<Customer> customer = customerRepository.findById(cleanAcc);
             if (customer.isPresent()) {
                 return ResponseEntity.ok(toSafeDto(customer.get()));
+            }
+            // Fallback: check snapshot-mapped customers
+            for (Map<String, Object> rec : getAllMappedRecords()) {
+                if (cleanAcc.equalsIgnoreCase(str(rec, "accountNo"))) {
+                    return ResponseEntity.ok(rec);
+                }
             }
             return ResponseEntity.notFound().build();
         } catch (Exception ex) {
@@ -1491,26 +1501,11 @@ public class CustomerController {
     @PreAuthorize("hasRole('OFFICER') or hasRole('ADMIN')")
     public ResponseEntity<?> getOfficerCustomerBillingHistory(@PathVariable String accountNo) {
         try {
-            Optional<Customer> customer = customerRepository.findById(Objects.requireNonNull(accountNo));
-            if (customer.isEmpty()) {
-                return ResponseEntity.notFound().build();
+            if (accountNo == null || accountNo.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of("message", "Account number is required"));
             }
-            List<BillingRecord> history = billingRecordRepository.findByCustomerAccountNoOrderByFromDateDesc(accountNo);
-            List<BillingRecord> ngenHistory = new ArrayList<>();
-            for (BillingRecord br : history) {
-                if (br.getUploadHistoryId() == null || 
-                    br.getKwhImport() != null || 
-                    br.getKwhExport() != null || 
-                    br.getKwhSales() != null) {
-                    ngenHistory.add(br);
-                }
-            }
-            history = ngenHistory;
-            history = deduplicateTechnicalDuplicates(history);
-            List<Map<String, Object>> dtoList = new ArrayList<>();
-            for (BillingRecord br : history) {
-                dtoList.add(toBillingDto(br));
-            }
+            String cleanAcc = accountNo.trim();
+            List<Map<String, Object>> dtoList = getCustomerBillingHistoryRecords(cleanAcc);
             return ResponseEntity.ok(dtoList);
         } catch (Exception ex) {
             log.error("GET /api/officer/customers/" + accountNo + "/billing failed: " + ex.getMessage(), ex);
@@ -1784,23 +1779,352 @@ public class CustomerController {
                     .body(new MessageResponse("Access Denied: You can only view your own billing history."));
         }
 
-        Optional<Customer> customer = customerRepository.findById(Objects.requireNonNull(accountNo));
-        if (customer.isEmpty()) {
-            return ResponseEntity.notFound().build();
+        try {
+            List<Map<String, Object>> dtoList = getCustomerBillingHistoryRecords(accountNo);
+            return ResponseEntity.ok(dtoList);
+        } catch (Exception ex) {
+            log.error("GET /api/user/customers/" + accountNo + "/billing failed: " + ex.getMessage(), ex);
+            return ResponseEntity.internalServerError().body(Map.of("message", "Failed to load billing history: " + ex.getMessage()));
         }
-        List<BillingRecord> history = billingRecordRepository.findByCustomerAccountNoOrderByFromDateDesc(accountNo);
-        List<BillingRecord> ngenHistory = new ArrayList<>();
-        for (BillingRecord br : history) {
-            if (br.getUploadHistoryId() == null || 
-                br.getKwhImport() != null || 
-                br.getKwhExport() != null || 
-                br.getKwhSales() != null) {
-                ngenHistory.add(br);
+    }
+
+    private List<Map<String, Object>> getCustomerBillingHistoryRecords(String accountNo) {
+        if (accountNo == null || accountNo.trim().isEmpty()) {
+            return Collections.emptyList();
+        }
+        String cleanAcc = accountNo.trim();
+        List<Map<String, Object>> dtoList = new ArrayList<>();
+        Set<String> seenDbSignatures = new HashSet<>();
+
+        // 1. Database records from billingRecordRepository
+        try {
+            List<BillingRecord> history = billingRecordRepository.findByCustomerAccountNoOrderByFromDateDesc(cleanAcc);
+            List<BillingRecord> ngenHistory = new ArrayList<>();
+            for (BillingRecord br : history) {
+                if (br.getUploadHistoryId() == null || 
+                    br.getKwhImport() != null || 
+                    br.getKwhExport() != null || 
+                    br.getKwhSales() != null) {
+                    ngenHistory.add(br);
+                }
+            }
+            history = deduplicateTechnicalDuplicates(ngenHistory);
+            for (BillingRecord br : history) {
+                Map<String, Object> bDto = toBillingDto(br);
+                dtoList.add(bDto);
+                String mKey = str(bDto, "billingMonth");
+                String fDate = str(bDto, "fromDate", "prevReadingDate");
+                String tDate = str(bDto, "toDate", "currReadingDate");
+                String ref = str(bDto, "refNo");
+                String sig = (mKey != null ? mKey.trim().toLowerCase() : "") + "|" +
+                             (fDate != null ? fDate.trim() : "") + "|" +
+                             (tDate != null ? tDate.trim() : "") + "|" +
+                             (ref != null ? ref.trim().toLowerCase() : "");
+                seenDbSignatures.add(sig);
+            }
+        } catch (Exception ex) {
+            log.warn("Error fetching DB billing records for " + cleanAcc + ": " + ex.getMessage());
+        }
+
+        // 2. Snapshot records from MonthlyDirectorySnapshot (permanent monthly billing runs)
+        try {
+            List<com.ceb.billing.entities.MonthlyDirectorySnapshot> snapshots =
+                    monthlyDirectorySnapshotRepository != null ? monthlyDirectorySnapshotRepository.findAllByOrderByCreatedDateDesc() : Collections.emptyList();
+
+            for (com.ceb.billing.entities.MonthlyDirectorySnapshot snap : snapshots) {
+                if (snap == null) continue;
+                String json = snap.getFinalDataJson();
+                if (json == null || json.trim().isEmpty() || !json.contains(cleanAcc)) {
+                    continue;
+                }
+                List<Map<String, Object>> list = null;
+                if (snap.getId() != null && monthlyDirectoryHashService != null && monthlyDirectoryHashService.isCached(snap.getId())) {
+                    Map<String, Object> snapDto = monthlyDirectoryHashService.getSnapshot(snap.getId());
+                    if (snapDto != null && snapDto.get("records") instanceof List) {
+                        @SuppressWarnings("unchecked")
+                        List<Map<String, Object>> cachedList = (List<Map<String, Object>>) snapDto.get("records");
+                        list = cachedList;
+                    }
+                }
+                if (list == null) {
+                    list = objectMapper.readValue(json, new com.fasterxml.jackson.core.type.TypeReference<List<Map<String, Object>>>() {});
+                }
+                if (list == null) continue;
+
+                for (int i = 0; i < list.size(); i++) {
+                    Map<String, Object> rec = list.get(i);
+                    if (cleanAcc.equalsIgnoreCase(str(rec, "accountNo"))) {
+                        String bMonth = snap.getBillingMonth() != null ? snap.getBillingMonth() : str(rec, "billingMonth");
+                        String prevDate = str(rec, "prevReadingDate", "fromDate");
+                        String currDate = str(rec, "currReadingDate", "toDate");
+                        String refNo = str(rec, "refNo", "masterRefNo");
+
+                        // Only skip if the exact same month, reading dates, and ref number was already loaded from DB
+                        String sig = (bMonth != null ? bMonth.trim().toLowerCase() : "") + "|" +
+                                     (prevDate != null ? prevDate.trim() : "") + "|" +
+                                     (currDate != null ? currDate.trim() : "") + "|" +
+                                     (refNo != null ? refNo.trim().toLowerCase() : "");
+
+                        if (!sig.equals("|||") && seenDbSignatures.contains(sig)) {
+                            continue;
+                        }
+
+                        Map<String, Object> snapDto = mapSnapshotRecordToBillingDto(rec, snap, i, cleanAcc);
+                        dtoList.add(snapDto);
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Error extracting snapshot billing records for " + cleanAcc + ": " + ex.getMessage());
+        }
+
+        // 3. Cross-reference PaymentControlService dossier (for batch payment status and any extra months)
+        if (paymentControlService != null) {
+            try {
+                Map<String, Object> dossier = paymentControlService.getCustomerMonthWisePaymentDossier(cleanAcc);
+                if (dossier != null && dossier.get("months") instanceof List) {
+                    List<?> months = (List<?>) dossier.get("months");
+                    for (int mIdx = 0; mIdx < months.size(); mIdx++) {
+                        Object mObj = months.get(mIdx);
+                        if (mObj instanceof Map) {
+                            @SuppressWarnings("unchecked")
+                            Map<String, Object> m = (Map<String, Object>) mObj;
+                            String bMonth = str(m, "billingMonth");
+                            String pStatus = str(m, "paymentStatus");
+
+                            boolean matched = false;
+                            for (Map<String, Object> existing : dtoList) {
+                                String exMonth = str(existing, "billingMonth");
+                                if (exMonth != null && bMonth != null && exMonth.equalsIgnoreCase(bMonth.trim())) {
+                                    if (pStatus != null && !pStatus.isEmpty()) {
+                                        existing.put("status", pStatus);
+                                        existing.put("paymentStatus", pStatus);
+                                    }
+                                    if (m.get("batchInfo") != null) {
+                                        existing.put("batchInfo", m.get("batchInfo"));
+                                    }
+                                    matched = true;
+                                    break;
+                                }
+                            }
+
+                            if (!matched) {
+                                Object recObj = m.get("record");
+                                @SuppressWarnings("unchecked")
+                                Map<String, Object> rec = (recObj instanceof Map) ? (Map<String, Object>) recObj : new LinkedHashMap<>();
+                                Map<String, Object> synth = mapDossierMonthToBillingDto(m, rec, mIdx, cleanAcc);
+                                dtoList.add(synth);
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("Error cross-referencing dossier billing records for " + cleanAcc + ": " + ex.getMessage());
             }
         }
-        history = ngenHistory;
-        history = deduplicateTechnicalDuplicates(history);
-        return ResponseEntity.ok(history);
+
+        // 4. Sort newest first by reading/billing date or billingId
+        dtoList.sort((a, b) -> {
+            String dateA = str(a, "currReadingDate", "toDate", "fromDate", "prevReadingDate");
+            String dateB = str(b, "currReadingDate", "toDate", "fromDate", "prevReadingDate");
+            if (dateA != null && dateB != null) {
+                int c = dateB.compareTo(dateA);
+                if (c != 0) return c;
+            } else if (dateA != null) {
+                return -1;
+            } else if (dateB != null) {
+                return 1;
+            }
+            Long idA = a.get("billingId") instanceof Number ? ((Number) a.get("billingId")).longValue() : 0L;
+            Long idB = b.get("billingId") instanceof Number ? ((Number) b.get("billingId")).longValue() : 0L;
+            return Long.compare(idB, idA);
+        });
+
+        return dtoList;
+    }
+
+    private Map<String, Object> mapSnapshotRecordToBillingDto(Map<String, Object> rec,
+            com.ceb.billing.entities.MonthlyDirectorySnapshot snap, int recordIndex, String cleanAcc) {
+        Map<String, Object> dto = new LinkedHashMap<>();
+        try {
+            Long snapId = snap != null ? snap.getId() : 0L;
+            long syntheticId = snapId * 100000L + recordIndex;
+            dto.put("billingId", syntheticId);
+            dto.put("accountNo", cleanAcc);
+
+            String custName = str(rec, "customerName", "name", "masterName");
+            dto.put("customerName", custName);
+
+            String refNo = str(rec, "refNo", "masterRefNo");
+            dto.put("refNo", refNo);
+
+            String bMonth = snap != null && snap.getBillingMonth() != null ? snap.getBillingMonth()
+                    : str(rec, "billingMonth");
+            dto.put("billingMonth", bMonth);
+
+            String div = snap != null && snap.getDivision() != null ? snap.getDivision()
+                    : str(rec, "division", "snapshotDivision");
+            dto.put("division", div);
+
+            String prevDate = str(rec, "prevReadingDate", "fromDate");
+            String currDate = str(rec, "currReadingDate", "toDate");
+            dto.put("prevReadingDate", prevDate);
+            dto.put("currReadingDate", currDate);
+            dto.put("fromDate", prevDate != null ? prevDate : str(rec, "fromDate"));
+            dto.put("toDate", currDate != null ? currDate : str(rec, "toDate"));
+
+            Double kwhImp = dbl(rec, "kwhImport", "importUnits");
+            Double kwhExp = dbl(rec, "kwhExport", "exportUnits");
+            Double kwhSale = dbl(rec, "kwhSales", "netUnit");
+            dto.put("kwhImport", kwhImp);
+            dto.put("kwhExport", kwhExp);
+            dto.put("kwhSales", kwhSale);
+            dto.put("importUnits", kwhImp);
+            dto.put("exportUnits", kwhExp);
+            dto.put("netUnit", kwhSale);
+
+            Double uCost = dbl(rec, "unitCost", "unitRate", "masterUnitRate");
+            dto.put("unitCost", uCost);
+            dto.put("unitRate", uCost);
+
+            Double ePurchase = dbl(rec, "energyPurchase", "totalAmount");
+            dto.put("energyPurchase", ePurchase);
+            dto.put("totalAmount", ePurchase);
+
+            dto.put("billingMode", str(rec, "billingMode", "solarType", "masterNetType"));
+            dto.put("billCycle", str(rec, "billCycle"));
+
+            Double setOff = dbl(rec, "billSetOff");
+            Double retMoney = dbl(rec, "retentionMoney");
+            dto.put("billSetOff", setOff != null ? setOff : 0.0);
+            dto.put("retentionMoney", retMoney != null ? retMoney : 0.0);
+
+            Double settled = dbl(rec, "paymentSettled", "payment");
+            if (settled == null && ePurchase != null) {
+                double so = setOff != null ? setOff : 0.0;
+                settled = Math.max(0.0, ePurchase - so);
+            }
+            double settledVal = settled != null ? settled : 0.0;
+            double stampDuty = settledVal > 25000.0 ? 25.0 : 0.0;
+            double amountPayable = Math.max(0.0, settledVal - stampDuty);
+
+            dto.put("payment", settledVal);
+            dto.put("paymentSettled", settledVal);
+            dto.put("stampDuty", stampDuty);
+            dto.put("amountPayable", Math.round(amountPayable * 100.0) / 100.0);
+            dto.put("totalPayable", Math.round(amountPayable * 100.0) / 100.0);
+
+            Double outBal = dbl(rec, "outstandingBalance");
+            dto.put("outstandingBalance", outBal != null ? outBal : 0.0);
+
+            dto.put("status", str(rec, "status", "paymentStatus"));
+            dto.put("snapshotId", snapId);
+            dto.put("snapshotIndex", recordIndex);
+            dto.put("createdAt", snap != null && snap.getCreatedDate() != null ? snap.getCreatedDate().toString() : null);
+        } catch (Exception ex) {
+            log.warn("mapSnapshotRecordToBillingDto error: " + ex.getMessage());
+        }
+        return dto;
+    }
+
+    private Map<String, Object> mapDossierMonthToBillingDto(Map<String, Object> m, Map<String, Object> rec, int mIdx, String cleanAcc) {
+        Map<String, Object> dto = new LinkedHashMap<>();
+        try {
+            Long snapId = m.get("snapshotId") instanceof Number ? ((Number) m.get("snapshotId")).longValue() : (long) mIdx;
+            dto.put("billingId", snapId * 100000L + mIdx);
+            dto.put("accountNo", cleanAcc);
+            dto.put("customerName", str(rec, "customerName", "masterName", "name"));
+            dto.put("refNo", str(rec, "refNo", "masterRefNo"));
+
+            String bMonth = str(m, "billingMonth");
+            if (bMonth == null) bMonth = str(rec, "billingMonth");
+            dto.put("billingMonth", bMonth);
+
+            String div = str(m, "division");
+            if (div == null) div = str(rec, "division", "snapshotDivision");
+            dto.put("division", div);
+
+            String prevDate = str(rec, "prevReadingDate", "fromDate");
+            String currDate = str(rec, "currReadingDate", "toDate");
+            dto.put("prevReadingDate", prevDate);
+            dto.put("currReadingDate", currDate);
+            dto.put("fromDate", prevDate != null ? prevDate : str(rec, "fromDate"));
+            dto.put("toDate", currDate != null ? currDate : str(rec, "toDate"));
+
+            Double kwhImp = dbl(rec, "kwhImport", "importUnits");
+            Double kwhExp = dbl(rec, "kwhExport", "exportUnits");
+            Double kwhSale = dbl(rec, "kwhSales", "netUnit");
+            dto.put("kwhImport", kwhImp);
+            dto.put("kwhExport", kwhExp);
+            dto.put("kwhSales", kwhSale);
+            dto.put("importUnits", kwhImp);
+            dto.put("exportUnits", kwhExp);
+            dto.put("netUnit", kwhSale);
+
+            Double uCost = dbl(rec, "unitCost", "unitRate", "masterUnitRate");
+            dto.put("unitCost", uCost);
+            dto.put("unitRate", uCost);
+
+            Object finObj = m.get("financials");
+            Map<?, ?> fin = (finObj instanceof Map) ? (Map<?, ?>) finObj : Collections.emptyMap();
+
+            Double ePurchase = dbl(rec, "energyPurchase", "totalAmount");
+            if (ePurchase == null && fin.containsKey("grossAmount")) {
+                Object g = fin.get("grossAmount");
+                if (g instanceof Number) ePurchase = ((Number) g).doubleValue();
+            }
+            dto.put("energyPurchase", ePurchase);
+            dto.put("totalAmount", ePurchase);
+
+            dto.put("billingMode", str(rec, "billingMode", "solarType", "masterNetType"));
+            dto.put("billCycle", str(rec, "billCycle"));
+
+            Double setOff = dbl(rec, "billSetOff");
+            if (setOff == null && fin.containsKey("billSetOff")) {
+                Object so = fin.get("billSetOff");
+                if (so instanceof Number) setOff = ((Number) so).doubleValue();
+            }
+            Double retMoney = dbl(rec, "retentionMoney");
+            if (retMoney == null && fin.containsKey("retentionMoney")) {
+                Object rm = fin.get("retentionMoney");
+                if (rm instanceof Number) retMoney = ((Number) rm).doubleValue();
+            }
+            dto.put("billSetOff", setOff != null ? setOff : 0.0);
+            dto.put("retentionMoney", retMoney != null ? retMoney : 0.0);
+
+            Double settled = dbl(rec, "paymentSettled", "payment");
+            if (settled == null && fin.containsKey("currentPayment")) {
+                Object cp = fin.get("currentPayment");
+                if (cp instanceof Number) settled = ((Number) cp).doubleValue();
+            }
+            if (settled == null && ePurchase != null) {
+                double so = setOff != null ? setOff : 0.0;
+                settled = Math.max(0.0, ePurchase - so);
+            }
+            double settledVal = settled != null ? settled : 0.0;
+            double stampDuty = settledVal > 25000.0 ? 25.0 : 0.0;
+            double amountPayable = Math.max(0.0, settledVal - stampDuty);
+
+            dto.put("payment", settledVal);
+            dto.put("paymentSettled", settledVal);
+            dto.put("stampDuty", stampDuty);
+            dto.put("amountPayable", Math.round(amountPayable * 100.0) / 100.0);
+            dto.put("totalPayable", Math.round(amountPayable * 100.0) / 100.0);
+
+            Double outBal = dbl(rec, "outstandingBalance");
+            if (outBal == null && fin.containsKey("outstandingBalance")) {
+                Object ob = fin.get("outstandingBalance");
+                if (ob instanceof Number) outBal = ((Number) ob).doubleValue();
+            }
+            dto.put("outstandingBalance", outBal != null ? outBal : 0.0);
+
+            dto.put("status", str(m, "paymentStatus"));
+            dto.put("snapshotId", snapId);
+            dto.put("snapshotIndex", m.get("snapshotIndex"));
+        } catch (Exception ex) {
+            log.warn("mapDossierMonthToBillingDto error: " + ex.getMessage());
+        }
+        return dto;
     }
 
     private Map<String, Object> toBillingDto(BillingRecord br) {

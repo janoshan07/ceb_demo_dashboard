@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -32,7 +32,9 @@ import {
   X,
   Check,
   Wrench,
-  ArrowRight
+  ArrowRight,
+  RotateCcw,
+  MoreHorizontal
 } from 'lucide-react';
 
 const DIVISIONS = ['ALL', 'Ampara', 'Batticaloa', 'Trincomalee', 'Valaichenai', 'Kalmunai'];
@@ -40,6 +42,126 @@ const DIVISIONS = ['ALL', 'Ampara', 'Batticaloa', 'Trincomalee', 'Valaichenai', 
 const formatLKR = (val) => {
   if (val == null || isNaN(val)) return '—';
   return 'LKR ' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+
+const CustomSelect = ({ label, value, onChange, options, icon: Icon, activeColor = '#2563eb' }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const isFiltered = value !== 'ALL';
+  const selectedOption = options.find(o => o.value === value) || { label: value, value };
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', display: 'inline-block' }}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.35rem',
+          background: isFiltered ? 'rgba(59, 130, 246, 0.08)' : '#F8FAFC',
+          border: isFiltered
+            ? '1px solid rgba(59, 130, 246, 0.4)'
+            : (isOpen ? '1px solid #94A3B8' : '1px solid #E2E8F0'),
+          borderRadius: '7px',
+          padding: '0.24rem 0.55rem',
+          cursor: 'pointer',
+          outline: 'none',
+          boxShadow: isOpen ? '0 0 0 2px rgba(59, 130, 246, 0.15)' : 'none',
+          transition: 'all 0.15s ease',
+          userSelect: 'none'
+        }}
+      >
+        {Icon && <Icon size={14} style={{ color: isFiltered ? activeColor : '#0284c7' }} />}
+        {label && (
+          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: isFiltered ? activeColor : '#64748B' }}>
+            {label}:
+          </span>
+        )}
+        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isFiltered ? activeColor : '#1E293B', whiteSpace: 'nowrap' }}>
+          {selectedOption.label}
+        </span>
+        <ChevronDown
+          size={12}
+          style={{
+            color: isFiltered ? activeColor : '#64748B',
+            transform: isOpen ? 'rotate(180deg)' : 'none',
+            transition: 'transform 0.15s ease'
+          }}
+        />
+      </button>
+
+      {isOpen && (
+        <div style={{
+          position: 'absolute',
+          top: 'calc(100% + 4px)',
+          left: 0,
+          background: '#FFFFFF',
+          border: '1px solid #E2E8F0',
+          borderRadius: '8px',
+          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+          minWidth: '175px',
+          maxHeight: '260px',
+          overflowY: 'auto',
+          zIndex: 1100,
+          padding: '0.3rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '2px'
+        }}>
+          {options.map((opt) => {
+            const isSelected = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  onChange(opt.value);
+                  setIsOpen(false);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  padding: '0.4rem 0.65rem',
+                  background: isSelected ? 'rgba(59, 130, 246, 0.1)' : 'transparent',
+                  border: 'none',
+                  borderRadius: '5px',
+                  fontSize: '0.75rem',
+                  fontWeight: isSelected ? 700 : 500,
+                  color: isSelected ? '#2563eb' : '#1E293B',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'background 0.12s ease'
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = '#F1F5F9';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = 'transparent';
+                }}
+              >
+                <span>{opt.label}</span>
+                {isSelected && <Check size={13} style={{ color: '#2563eb', flexShrink: 0 }} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const PaymentControlCenter = () => {
@@ -90,11 +212,65 @@ const PaymentControlCenter = () => {
   const [historyItems, setHistoryItems] = useState([]);
   const [availableMonths, setAvailableMonths] = useState([]);
 
+  const monthOptions = useMemo(() => [
+    { value: 'ALL', label: 'All Approved Months' },
+    ...availableMonths.map(m => ({ value: m, label: m }))
+  ], [availableMonths]);
+
+  const paymentStatusOptions = useMemo(() => [
+    { value: 'ALL', label: 'All Statuses' },
+    { value: 'READY', label: 'READY' },
+    { value: 'ON_HOLD', label: 'ON HOLD' },
+    { value: 'REVIEW', label: 'REVIEW' },
+    { value: 'PAID', label: 'PAID' },
+    { value: 'PROCESSING', label: 'PROCESSING' },
+    { value: 'APPROVED', label: 'APPROVED' },
+    { value: 'REJECTED', label: 'REJECTED' }
+  ], []);
+
+  const validationOptions = useMemo(() => [
+    { value: 'ALL', label: 'All Validation' },
+    { value: 'VALID', label: 'VALID' },
+    { value: 'WARNING', label: 'WARNING' },
+    { value: 'ERROR', label: 'ERROR' }
+  ], []);
+
+  const holdReasonOptions = useMemo(() => [
+    { value: 'ALL', label: 'All Reasons' },
+    { value: 'Name Mismatch', label: 'Name Mismatch' },
+    { value: 'Missing Information', label: 'Missing Information' },
+    { value: 'Invalid Bank Details', label: 'Invalid Bank Details' },
+    { value: 'Unit Rate Mismatch', label: 'Unit Rate Mismatch' },
+    { value: 'Net Type Mismatch', label: 'Net Type Mismatch' },
+    { value: 'Payment Mismatch', label: 'Payment Mismatch' },
+    { value: 'Payment Hold Active', label: 'Payment Hold Active' },
+    { value: 'No Billing Data', label: 'No Billing Data' }
+  ], []);
+
+  const netTypeOptions = useMemo(() => [
+    { value: 'ALL', label: 'All Net Types' },
+    { value: 'Net Plus', label: 'Net Plus' },
+    { value: 'Net Plus Plus', label: 'Net Plus Plus' },
+    { value: 'Net Metering', label: 'Net Metering' },
+    { value: 'Net Accounting', label: 'Net Accounting' }
+  ], []);
+
   // ── UI / Selection State ───────────────────────────────────────────
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [selectedRecords, setSelectedRecords] = useState(new Set());
   const [expandedCustomers, setExpandedCustomers] = useState(new Set());
+  const [activeDropdownAccount, setActiveDropdownAccount] = useState(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.action-dropdown-container')) {
+        setActiveDropdownAccount(null);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
   const toggleExpandCustomer = (accNo) => {
     setExpandedCustomers(prev => {
@@ -927,63 +1103,62 @@ const PaymentControlCenter = () => {
       <div style={{
         background: '#FFFFFF',
         borderRadius: '12px',
-        padding: '1rem 1.25rem',
-        marginBottom: '1.5rem',
+        padding: '0.85rem 1.25rem',
+        marginBottom: '1.25rem',
         border: '1px solid var(--border-color)',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.85rem'
+        gap: '0.75rem'
       }}>
         {/* Upper Filter Row: Month, Division, Search */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
-          {/* Billing Month Selector */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Calendar size={17} style={{ color: '#38bdf8' }} />
-            <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Billing Month:</span>
-            <select
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            {/* Billing Month Selector */}
+            <CustomSelect
+              label="Month"
               value={billingPeriod}
-              onChange={(e) => { setBillingPeriod(e.target.value); setCurrentPage(0); }}
-              style={{
-                background: '#FFFFFF',
-                border: '1px solid var(--border-color)',
-                color: 'var(--text-primary)',
-                borderRadius: '6px',
-                padding: '0.45rem 0.85rem',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                outline: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              <option value="ALL">All Approved Months</option>
-              {availableMonths.map(m => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
+              onChange={(val) => { setBillingPeriod(val); setCurrentPage(0); }}
+              options={monthOptions}
+              icon={Calendar}
+            />
 
-          {/* Division Pills */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', overflowX: 'auto' }}>
-            <Building size={16} style={{ color: 'var(--text-secondary)', marginRight: '0.2rem' }} />
-            {DIVISIONS.map(div => (
-              <button
-                key={div}
-                onClick={() => { setDivision(div); setCurrentPage(0); }}
-                style={{
-                  background: division === div ? 'rgba(59, 130, 246, 0.2)' : 'transparent',
-                  border: division === div ? '1px solid var(--primary)' : '1px solid transparent',
-                  color: division === div ? '#60a5fa' : 'var(--text-secondary)',
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '6px',
-                  fontSize: '0.82rem',
-                  fontWeight: division === div ? 700 : 500,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {div}
-              </button>
-            ))}
+            {/* Division Segmented Control Pills */}
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: '#F1F5F9',
+              borderRadius: '8px',
+              padding: '3px',
+              gap: '2px',
+              border: '1px solid #E2E8F0'
+            }}>
+              <Building size={14} style={{ color: '#64748B', marginLeft: '0.35rem', marginRight: '0.2rem' }} />
+              {DIVISIONS.map(div => {
+                const isActive = division === div;
+                return (
+                  <button
+                    key={div}
+                    onClick={() => { setDivision(div); setCurrentPage(0); }}
+                    style={{
+                      background: isActive ? '#FFFFFF' : 'transparent',
+                      border: isActive ? '1px solid #E2E8F0' : '1px solid transparent',
+                      color: isActive ? '#2563eb' : '#64748B',
+                      boxShadow: isActive ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+                      padding: '0.25rem 0.65rem',
+                      borderRadius: '6px',
+                      fontSize: '0.78rem',
+                      fontWeight: isActive ? 700 : 500,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {div}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Search Box */}
@@ -994,21 +1169,23 @@ const PaymentControlCenter = () => {
               alignItems: 'center',
               background: '#FFFFFF',
               borderRadius: '8px',
-              padding: '0.45rem 0.85rem',
-              border: searchFocused ? '1px solid var(--primary)' : '1px solid var(--border)',
+              padding: '0.35rem 0.75rem',
+              border: searchFocused ? '1px solid var(--primary)' : '1px solid #CBD5E1',
               boxShadow: searchFocused
                 ? '0 0 0 3px rgba(37, 99, 235, 0.12)'
                 : 'none',
               minWidth: '280px',
+              height: '34px',
               transition: 'all 0.2s ease'
             }}
           >
             <Search
-              size={16}
+              size={14}
               className="pcc-search-icon"
               style={{
-                color: searchFocused ? 'var(--primary)' : 'var(--text-muted)',
-                marginRight: '0.5rem',
+                color: searchFocused ? 'var(--primary)' : '#94A3B8',
+                marginRight: '0.45rem',
+                flexShrink: 0,
                 transition: 'all 0.2s ease'
               }}
             />
@@ -1026,7 +1203,7 @@ const PaymentControlCenter = () => {
                 outline: 'none',
                 boxShadow: 'none',
                 color: 'var(--text-primary)',
-                fontSize: '0.85rem',
+                fontSize: '0.82rem',
                 width: '100%',
                 padding: 0
               }}
@@ -1035,8 +1212,9 @@ const PaymentControlCenter = () => {
               <X
                 size={14}
                 style={{
-                  color: 'var(--text-muted)',
+                  color: '#94A3B8',
                   cursor: 'pointer',
+                  flexShrink: 0,
                   transition: 'color 0.2s ease'
                 }}
                 onClick={() => setSearchQuery('')}
@@ -1050,124 +1228,99 @@ const PaymentControlCenter = () => {
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
-          gap: '1rem',
-          paddingTop: '0.75rem',
-          borderTop: '1px solid rgba(255, 255, 255, 0.05)'
+          justifyContent: 'space-between',
+          gap: '0.65rem',
+          paddingTop: '0.65rem',
+          borderTop: '1px solid #F1F5F9'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-            <Filter size={14} style={{ color: 'var(--text-secondary)' }} />
-            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Filters:</span>
-          </div>
+          {/* Left: Filter Pills */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748B', marginRight: '0.2rem' }}>
+              <Filter size={13} />
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.02em', textTransform: 'uppercase' }}>Filters</span>
+            </div>
 
-          {/* Payment Status Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Payment:</span>
-            <select
+            {/* Payment Status Filter */}
+            <CustomSelect
+              label="Payment"
               value={statusFilter}
-              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(0); }}
-              style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: '6px', padding: '0.35rem 0.65rem', fontSize: '0.8rem', outline: 'none', cursor: 'pointer' }}
-            >
-              <option value="ALL">All Payment Statuses</option>
-              <option value="READY">READY</option>
-              <option value="ON_HOLD">ON HOLD</option>
-              <option value="REVIEW">REVIEW</option>
-              <option value="PAID">PAID</option>
-              <option value="PROCESSING">PROCESSING</option>
-              <option value="APPROVED">APPROVED</option>
-              <option value="REJECTED">REJECTED</option>
-            </select>
-          </div>
+              onChange={(val) => { setStatusFilter(val); setCurrentPage(0); }}
+              options={paymentStatusOptions}
+            />
 
-          {/* Validation Status Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Validation:</span>
-            <select
+            {/* Validation Status Filter */}
+            <CustomSelect
+              label="Validation"
               value={validationFilter}
-              onChange={(e) => { setValidationFilter(e.target.value); setCurrentPage(0); }}
-              style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: '6px', padding: '0.35rem 0.65rem', fontSize: '0.8rem', outline: 'none', cursor: 'pointer' }}
-            >
-              <option value="ALL">All Validation Statuses</option>
-              <option value="VALID">VALID</option>
-              <option value="WARNING">WARNING</option>
-              <option value="ERROR">ERROR</option>
-            </select>
-          </div>
+              onChange={(val) => { setValidationFilter(val); setCurrentPage(0); }}
+              options={validationOptions}
+            />
 
-          {/* Hold Reason Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Hold Reason:</span>
-            <select
+            {/* Hold Reason Filter */}
+            <CustomSelect
+              label="Hold Reason"
               value={holdReasonFilter}
-              onChange={(e) => { setHoldReasonFilter(e.target.value); setCurrentPage(0); }}
-              style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: '6px', padding: '0.35rem 0.65rem', fontSize: '0.8rem', outline: 'none', cursor: 'pointer' }}
-            >
-              <option value="ALL">All Hold Reasons</option>
-              <option value="Name Mismatch">Name Mismatch</option>
-              <option value="Missing Information">Missing Information</option>
-              <option value="Invalid Bank Details">Invalid Bank Details</option>
-              <option value="Unit Rate Mismatch">Unit Rate Mismatch</option>
-              <option value="Net Type Mismatch">Net Type Mismatch</option>
-              <option value="Payment Mismatch">Payment Mismatch</option>
-              <option value="Payment Hold Active">Payment Hold Active</option>
-              <option value="No Billing Data">No Billing Data</option>
-            </select>
-          </div>
+              onChange={(val) => { setHoldReasonFilter(val); setCurrentPage(0); }}
+              options={holdReasonOptions}
+            />
 
-          {/* Net Type Filter */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Net Type:</span>
-            <select
+            {/* Net Type Filter */}
+            <CustomSelect
+              label="Net Type"
               value={netTypeFilter}
-              onChange={(e) => { setNetTypeFilter(e.target.value); setCurrentPage(0); }}
-              style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', color: 'var(--text-primary)', borderRadius: '6px', padding: '0.35rem 0.65rem', fontSize: '0.8rem', outline: 'none', cursor: 'pointer' }}
+              onChange={(val) => { setNetTypeFilter(val); setCurrentPage(0); }}
+              options={netTypeOptions}
+            />
+
+            {/* Multi-Payment Customers Filter Toggle */}
+            <button
+              onClick={() => { setMultiPaymentFilter(!multiPaymentFilter); setCurrentPage(0); }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                background: multiPaymentFilter ? 'rgba(99, 102, 241, 0.15)' : '#F8FAFC',
+                border: multiPaymentFilter ? '1px solid #6366f1' : '1px solid #E2E8F0',
+                color: multiPaymentFilter ? '#4f46e5' : '#475569',
+                padding: '0.25rem 0.65rem',
+                borderRadius: '6px',
+                fontSize: '0.76rem',
+                fontWeight: multiPaymentFilter ? 700 : 600,
+                cursor: 'pointer',
+                boxShadow: multiPaymentFilter ? '0 0 8px rgba(99, 102, 241, 0.2)' : 'none',
+                transition: 'all 0.15s ease',
+                whiteSpace: 'nowrap'
+              }}
+              title="Show only customers with multiple payment records (e.g. released hold payments + current cycle)"
             >
-              <option value="ALL">All Net Types</option>
-              <option value="Net Plus">Net Plus</option>
-              <option value="Net Plus Plus">Net Plus Plus</option>
-              <option value="Net Metering">Net Metering</option>
-              <option value="Net Accounting">Net Accounting</option>
-            </select>
+              <Layers size={13} style={{ color: multiPaymentFilter ? '#4f46e5' : '#64748B' }} />
+              <span>Multi-Payment ({summary.multiPaymentCustomersCount || 0})</span>
+              {multiPaymentFilter && <Check size={12} style={{ color: '#4f46e5' }} />}
+            </button>
           </div>
 
-          {/* Multi-Payment Customers Filter Toggle */}
-          <button
-            onClick={() => { setMultiPaymentFilter(!multiPaymentFilter); setCurrentPage(0); }}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              background: multiPaymentFilter ? 'rgba(99, 102, 241, 0.25)' : 'var(--bg-card)',
-              border: multiPaymentFilter ? '1.5px solid #818cf8' : '1px solid var(--border-color)',
-              color: multiPaymentFilter ? '#a5b4fc' : 'var(--text-secondary)',
-              padding: '0.35rem 0.75rem',
-              borderRadius: '6px',
-              fontSize: '0.8rem',
-              fontWeight: multiPaymentFilter ? 700 : 500,
-              cursor: 'pointer',
-              boxShadow: multiPaymentFilter ? '0 0 12px rgba(99, 102, 241, 0.35)' : 'none',
-              transition: 'all 0.2s ease'
-            }}
-            title="Show only customers with multiple payment records (e.g. released hold payments + current cycle)"
-          >
-            <Layers size={14} style={{ color: multiPaymentFilter ? '#818cf8' : 'var(--text-muted)' }} />
-            <span>Multi-Payment ({summary.multiPaymentCustomersCount || 0} Customers • {summary.multiPaymentCount || 0} Records)</span>
-            {multiPaymentFilter && <Check size={12} style={{ color: '#818cf8' }} />}
-          </button>
-
-          {/* Reset Filters button */}
+          {/* Right: Reset Filters button */}
           <button
             onClick={handleResetFilters}
             style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              fontSize: '0.78rem',
-              textDecoration: 'underline',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              background: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#F1F5F9' : 'transparent',
+              border: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '1px solid #CBD5E1' : '1px solid transparent',
+              color: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#1E293B' : '#94A3B8',
+              borderRadius: '6px',
+              padding: '0.25rem 0.55rem',
+              fontSize: '0.76rem',
+              fontWeight: 600,
               cursor: 'pointer',
-              marginLeft: 'auto'
+              transition: 'all 0.15s ease',
+              whiteSpace: 'nowrap'
             }}
+            title="Reset all filters and search"
           >
-            Reset All Filters
+            <RotateCcw size={12} />
+            <span>Reset Filters</span>
           </button>
         </div>
       </div>
@@ -1176,31 +1329,32 @@ const PaymentControlCenter = () => {
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: '0.5rem',
+        gap: '0.4rem',
         borderBottom: '1px solid var(--border-color)',
-        marginBottom: '1.5rem',
-        paddingBottom: '0.5rem',
+        marginBottom: '1rem',
+        paddingBottom: '0.35rem',
         overflowX: 'auto'
       }}>
         {/* Tab 1: ALL */}
         <button
           onClick={() => { setActiveTab('ALL'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'ALL' ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-            border: activeTab === 'ALL' ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
-            color: activeTab === 'ALL' ? '#60a5fa' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'ALL' ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+            border: activeTab === 'ALL' ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid transparent',
+            color: activeTab === 'ALL' ? '#2563eb' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <User size={15} />
+          <User size={14} />
           <span>All Records ({summary.totalCustomers || summary.customerCount || 0})</span>
         </button>
 
@@ -1208,21 +1362,22 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('READY'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'READY' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-            border: activeTab === 'READY' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
-            color: activeTab === 'READY' ? '#10b981' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'READY' ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
+            border: activeTab === 'READY' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid transparent',
+            color: activeTab === 'READY' ? '#059669' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <CheckCircle2 size={15} />
+          <CheckCircle2 size={14} />
           <span>Payment Ready ({summary.paymentReadyCount})</span>
         </button>
 
@@ -1230,21 +1385,22 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('ON_HOLD'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'ON_HOLD' ? 'rgba(245, 158, 11, 0.15)' : 'transparent',
-            border: activeTab === 'ON_HOLD' ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid transparent',
-            color: activeTab === 'ON_HOLD' ? '#f59e0b' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'ON_HOLD' ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
+            border: activeTab === 'ON_HOLD' ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid transparent',
+            color: activeTab === 'ON_HOLD' ? '#d97706' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <AlertTriangle size={15} />
+          <AlertTriangle size={14} />
           <span>On Hold ({summary.onHoldCount})</span>
         </button>
 
@@ -1252,21 +1408,22 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('REVIEW'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'REVIEW' ? 'rgba(168, 85, 247, 0.15)' : 'transparent',
-            border: activeTab === 'REVIEW' ? '1px solid rgba(168, 85, 247, 0.4)' : '1px solid transparent',
-            color: activeTab === 'REVIEW' ? '#c084fc' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'REVIEW' ? 'rgba(168, 85, 247, 0.12)' : 'transparent',
+            border: activeTab === 'REVIEW' ? '1px solid rgba(168, 85, 247, 0.35)' : '1px solid transparent',
+            color: activeTab === 'REVIEW' ? '#9333ea' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <Clock size={15} />
+          <Clock size={14} />
           <span>Requires Review ({summary.reviewCount})</span>
         </button>
 
@@ -1274,21 +1431,22 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('BATCHES'); setSelectedRecords(new Set()); }}
           style={{
-            background: activeTab === 'BATCHES' ? 'rgba(59, 130, 246, 0.15)' : 'transparent',
-            border: activeTab === 'BATCHES' ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid transparent',
-            color: activeTab === 'BATCHES' ? '#3b82f6' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'BATCHES' ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
+            border: activeTab === 'BATCHES' ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid transparent',
+            color: activeTab === 'BATCHES' ? '#2563eb' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <Layers size={15} />
+          <Layers size={14} />
           <span>Payment Batches ({batches.length})</span>
         </button>
 
@@ -1296,21 +1454,22 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('HISTORY'); setSelectedRecords(new Set()); }}
           style={{
-            background: activeTab === 'HISTORY' ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-            border: activeTab === 'HISTORY' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid transparent',
-            color: activeTab === 'HISTORY' ? '#10b981' : 'var(--text-secondary)',
-            padding: '0.65rem 1.25rem',
-            borderRadius: '8px',
-            fontSize: '0.88rem',
+            background: activeTab === 'HISTORY' ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
+            border: activeTab === 'HISTORY' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid transparent',
+            color: activeTab === 'HISTORY' ? '#059669' : 'var(--text-secondary)',
+            padding: '0.42rem 0.9rem',
+            borderRadius: '6px',
+            fontSize: '0.82rem',
             fontWeight: 700,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem',
-            transition: 'all 0.15s ease'
+            gap: '0.4rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
         >
-          <FileCheck2 size={15} />
+          <FileCheck2 size={14} />
           <span>Payment History</span>
         </button>
       </div>
@@ -1380,10 +1539,10 @@ const PaymentControlCenter = () => {
 
           {/* Table */}
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', textAlign: 'left' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.81rem', textAlign: 'left' }}>
               <thead>
-                <tr style={{ background: 'rgba(255, 255, 255, 0.02)', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.72rem', letterSpacing: '0.04em' }}>
-                  <th style={{ padding: '0.85rem 0.75rem', width: '38px' }}>
+                <tr style={{ background: '#F8FAFC', borderBottom: '1px solid var(--border-color)', color: 'var(--text-secondary)', textTransform: 'uppercase', fontSize: '0.70rem', letterSpacing: '0.04em' }}>
+                  <th style={{ padding: '0.45rem 0.4rem', width: '32px' }}>
                     <input
                       type="checkbox"
                       checked={
@@ -1399,17 +1558,17 @@ const PaymentControlCenter = () => {
                       style={{ cursor: 'pointer', accentColor: '#10b981' }}
                     />
                   </th>
-                  <th style={{ padding: '0.85rem 0.4rem', width: '32px' }}></th>
-                  <th style={{ padding: '0.85rem 0.75rem' }}>Account No</th>
-                  <th style={{ padding: '0.85rem 0.75rem' }}>Customer Name</th>
-                  <th style={{ padding: '0.85rem 0.75rem' }}>Net Type</th>
-                  <th style={{ padding: '0.85rem 0.75rem' }}>Obligations</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'center' }}>Customer Status</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>Total Pending</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>Ready Amount</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>On Hold Amount</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'right' }}>Total Payable</th>
-                  <th style={{ padding: '0.85rem 0.75rem', textAlign: 'center' }}>Actions</th>
+                  <th style={{ padding: '0.45rem 0.2rem', width: '26px' }}></th>
+                  <th style={{ padding: '0.45rem 0.5rem', width: '105px' }}>Account No</th>
+                  <th style={{ padding: '0.45rem 0.5rem', minWidth: '135px', maxWidth: '180px' }}>Customer Name</th>
+                  <th style={{ padding: '0.45rem 0.5rem', width: '95px' }}>Net Type</th>
+                  <th style={{ padding: '0.45rem 0.5rem', width: '125px' }}>Obligations</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'center', width: '125px' }}>Customer Status</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'right', width: '95px' }}>Total Pending</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'right', width: '95px' }}>Ready Amount</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'right', width: '90px' }}>On Hold</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'right', width: '95px' }}>Total Payable</th>
+                  <th style={{ padding: '0.45rem 0.5rem', textAlign: 'center', width: '85px' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -1466,7 +1625,7 @@ const PaymentControlCenter = () => {
                           }}
                         >
                           {/* Checkbox (Batch Selection across ready records) */}
-                          <td style={{ padding: '0.85rem 0.75rem' }}>
+                          <td style={{ padding: '0.38rem 0.4rem' }}>
                             <input
                               type="checkbox"
                               checked={isFullySelected}
@@ -1479,66 +1638,63 @@ const PaymentControlCenter = () => {
                           </td>
 
                           {/* Caret / Expand Toggle */}
-                          <td style={{ padding: '0.85rem 0.4rem', textAlign: 'center' }}>
+                          <td style={{ padding: '0.38rem 0.2rem', textAlign: 'center' }}>
                             <button
                               onClick={() => toggleExpandCustomer(row.accountNo)}
                               title={isExpanded ? 'Collapse payment obligations' : `Expand ${row.paymentRecordsCount || pList.length} payment obligation(s)`}
                               style={{
                                 background: 'transparent',
                                 border: 'none',
-                                color: isExpanded ? '#60a5fa' : 'var(--text-muted)',
+                                color: isExpanded ? '#2563eb' : 'var(--text-muted)',
                                 cursor: 'pointer',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                padding: '0.2rem',
+                                padding: '0.12rem',
                                 borderRadius: '4px'
                               }}
                             >
-                              {isExpanded ? <ChevronDown size={17} /> : <ChevronRight size={17} />}
+                              {isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                             </button>
                           </td>
 
                           {/* Account No */}
-                          <td style={{ padding: '0.85rem 0.75rem', fontFamily: 'monospace', fontWeight: 700 }}>
+                          <td style={{ padding: '0.38rem 0.5rem', fontFamily: 'monospace', fontWeight: 700, fontSize: '0.81rem' }}>
                             <span
                               onClick={() => navigate(`/customers?accountNo=${row.accountNo}&tab=payment`)}
                               title="Open Customer 360 in Directory"
-                              style={{ color: '#38bdf8', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '3px' }}
+                              style={{ color: '#0284c7', cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '3px' }}
                             >
                               {row.accountNo}
                             </span>
                           </td>
 
                           {/* Customer Name */}
-                          <td style={{ padding: '0.85rem 0.75rem', maxWidth: '230px' }}>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                              <span style={{ fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                {row.customerName || row.masterName || '—'}
-                              </span>
-                              {(row.paymentRecordsCount > 1 || pList.length > 1) && (
-                                <span style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '3px',
-                                  fontSize: '0.67rem',
-                                  color: '#a5b4fc',
-                                  fontWeight: 700
-                                }}>
-                                  <Layers size={10} /> {row.paymentRecordsCount || pList.length} Monthly Obligations
-                                </span>
-                              )}
+                          <td style={{ padding: '0.38rem 0.5rem', maxWidth: '180px' }}>
+                            <div
+                              style={{
+                                fontWeight: 600,
+                                color: 'var(--text-primary)',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                fontSize: '0.81rem'
+                              }}
+                              title={row.customerName || row.masterName || '—'}
+                            >
+                              {row.customerName || row.masterName || '—'}
                             </div>
                           </td>
 
                           {/* Net Type */}
-                          <td style={{ padding: '0.85rem 0.75rem', color: 'var(--text-secondary)' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', color: 'var(--text-secondary)' }}>
                             <span style={{
                               display: 'inline-block',
-                              padding: '0.18rem 0.45rem',
+                              padding: '0.12rem 0.4rem',
                               borderRadius: '4px',
-                              background: 'rgba(255,255,255,0.06)',
-                              fontSize: '0.74rem',
+                              background: '#F1F5F9',
+                              border: '1px solid #E2E8F0',
+                              fontSize: '0.71rem',
                               fontWeight: 500,
                               whiteSpace: 'nowrap'
                             }}>
@@ -1547,162 +1703,243 @@ const PaymentControlCenter = () => {
                           </td>
 
                           {/* Obligations count badge */}
-                          <td style={{ padding: '0.85rem 0.75rem' }}>
-                            <span
-                              onClick={() => toggleExpandCustomer(row.accountNo)}
-                              style={{
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.35rem',
-                                padding: '0.2rem 0.55rem',
-                                borderRadius: '6px',
-                                fontSize: '0.74rem',
-                                fontWeight: 700,
-                                background: 'rgba(99, 102, 241, 0.15)',
-                                color: '#a5b4fc',
-                                border: '1px solid rgba(99, 102, 241, 0.3)'
-                              }}
-                            >
-                              <Layers size={11} />
-                              <span>{row.paymentRecordsCount || pList.length} Records</span>
-                            </span>
-                            <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
-                              <span style={{ color: '#059669' }}>{row.readyRecordsCount ?? readyPayments.length} Ready</span> •{' '}
-                              <span style={{ color: '#D97706' }}>{row.onHoldRecordsCount ?? (pList.length - readyPayments.length)} Hold</span>
+                          <td style={{ padding: '0.38rem 0.5rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', whiteSpace: 'nowrap' }}>
+                              <span
+                                onClick={() => toggleExpandCustomer(row.accountNo)}
+                                title="Click to view all monthly obligations"
+                                style={{
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.2rem',
+                                  padding: '0.12rem 0.4rem',
+                                  borderRadius: '5px',
+                                  fontSize: '0.71rem',
+                                  fontWeight: 700,
+                                  background: 'rgba(99, 102, 241, 0.1)',
+                                  color: '#4f46e5',
+                                  border: '1px solid rgba(99, 102, 241, 0.25)'
+                                }}
+                              >
+                                <Layers size={10} />
+                                <span>{row.paymentRecordsCount || pList.length} Records</span>
+                              </span>
+                              <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
+                                <span style={{ color: '#059669', fontWeight: 600 }}>{row.readyRecordsCount ?? readyPayments.length} Ready</span>
+                              </span>
                             </div>
                           </td>
 
                           {/* Customer Payment Status */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'center' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'center' }}>
                             <span style={{
                               display: 'inline-flex',
                               alignItems: 'center',
-                              gap: '0.3rem',
-                              padding: '0.25rem 0.7rem',
+                              gap: '0.2rem',
+                              padding: '0.15rem 0.5rem',
                               borderRadius: '999px',
-                              fontSize: '0.72rem',
+                              fontSize: '0.68rem',
                               fontWeight: 800,
                               whiteSpace: 'nowrap',
                               background: isStatusReady
-                                ? 'rgba(16, 185, 129, 0.15)'
+                                ? 'rgba(16, 185, 129, 0.12)'
                                 : isStatusPartial
-                                  ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(99, 102, 241, 0.2))'
+                                  ? 'linear-gradient(135deg, rgba(245, 158, 11, 0.15), rgba(99, 102, 241, 0.15))'
                                   : isStatusPaid
-                                    ? 'rgba(16, 185, 129, 0.25)'
+                                    ? 'rgba(16, 185, 129, 0.2)'
                                     : isStatusProcessing
-                                      ? 'rgba(6, 182, 212, 0.15)'
-                                      : 'rgba(245, 158, 11, 0.15)',
+                                      ? 'rgba(6, 182, 212, 0.12)'
+                                      : 'rgba(245, 158, 11, 0.12)',
                               color: isStatusReady || isStatusPaid
-                                ? '#10b981'
+                                ? '#059669'
                                 : isStatusPartial
-                                  ? '#fbbf24'
+                                  ? '#d97706'
                                   : isStatusProcessing
-                                    ? '#38bdf8'
-                                    : '#f87171',
+                                    ? '#0284c7'
+                                    : '#dc2626',
                               border: `1px solid ${
                                 isStatusReady || isStatusPaid
-                                  ? 'rgba(16, 185, 129, 0.35)'
+                                  ? 'rgba(16, 185, 129, 0.3)'
                                   : isStatusPartial
-                                    ? 'rgba(245, 158, 11, 0.4)'
-                                    : 'rgba(245, 158, 11, 0.3)'
+                                    ? 'rgba(245, 158, 11, 0.35)'
+                                    : 'rgba(245, 158, 11, 0.25)'
                               }`
                             }}>
-                              {isStatusReady ? <CheckCircle2 size={12} /> : isStatusPartial ? <AlertTriangle size={12} /> : isStatusPaid ? <Check size={12} /> : <Lock size={12} />}
+                              {isStatusReady ? <CheckCircle2 size={10} /> : isStatusPartial ? <AlertTriangle size={10} /> : isStatusPaid ? <Check size={10} /> : <Lock size={10} />}
                               <span>{status}</span>
                             </span>
                           </td>
 
                           {/* Total Pending Amount */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 600, fontSize: '0.80rem', color: 'var(--text-primary)', whiteSpace: 'nowrap' }}>
                             {formatLKR(row.totalPendingAmount ?? row.totalPayableAmount ?? row.totalPayable)}
                           </td>
 
                           {/* Ready Amount */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: '#10b981', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, fontSize: '0.80rem', color: '#059669', whiteSpace: 'nowrap' }}>
                             {formatLKR(row.totalReadyAmount ?? row.readyAmount ?? (isStatusReady ? row.totalPayable : 0))}
                           </td>
 
                           {/* On Hold Amount */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: Number(row.totalOnHoldAmount ?? row.onHoldAmount) > 0 ? '#fbbf24' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, fontSize: '0.80rem', color: Number(row.totalOnHoldAmount ?? row.onHoldAmount) > 0 ? '#d97706' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                             {formatLKR(row.totalOnHoldAmount ?? row.onHoldAmount ?? (isStatusHold ? row.totalPayable : 0))}
                           </td>
 
                           {/* Total Payable */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#38bdf8', whiteSpace: 'nowrap' }}>
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, fontSize: '0.80rem', color: '#0284c7', whiteSpace: 'nowrap' }}>
                             {formatLKR(row.totalPayableAmount ?? row.totalPayable)}
                           </td>
 
-                          {/* Actions */}
-                          <td style={{ padding: '0.85rem 0.75rem', textAlign: 'center' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
-                              {/* Expand / Collapse records button */}
+                          {/* Actions Dropdown Button */}
+                          <td style={{ padding: '0.38rem 0.5rem', textAlign: 'center', whiteSpace: 'nowrap', position: 'relative' }}>
+                            <div className="action-dropdown-container" style={{ position: 'relative', display: 'inline-block' }}>
                               <button
-                                onClick={() => toggleExpandCustomer(row.accountNo)}
-                                title={isExpanded ? 'Collapse records sub-table' : 'Expand all payment obligations'}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setActiveDropdownAccount(activeDropdownAccount === row.accountNo ? null : row.accountNo);
+                                }}
+                                title="Open Actions menu"
                                 style={{
-                                  background: isExpanded ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255,255,255,0.06)',
-                                  border: isExpanded ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid var(--border-color)',
-                                  color: isExpanded ? '#60a5fa' : 'var(--text-primary)',
-                                  padding: '0.3rem 0.55rem',
-                                  borderRadius: '5px',
-                                  cursor: 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
-                                  gap: '0.25rem',
-                                  fontSize: '0.74rem',
-                                  fontWeight: 600
+                                  gap: '0.2rem',
+                                  background: activeDropdownAccount === row.accountNo ? '#E2E8F0' : '#FFFFFF',
+                                  border: '1px solid #CBD5E1',
+                                  borderRadius: '5px',
+                                  padding: '0.2rem 0.45rem',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 600,
+                                  color: '#1E293B',
+                                  cursor: 'pointer',
+                                  boxShadow: activeDropdownAccount === row.accountNo ? '0 0 0 2px rgba(59, 130, 246, 0.2)' : '0 1px 2px rgba(0,0,0,0.04)',
+                                  transition: 'all 0.15s ease'
                                 }}
                               >
-                                {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                                <span>{isExpanded ? 'Hide' : 'Records'}</span>
+                                <span>Actions</span>
+                                <ChevronDown
+                                  size={11}
+                                  style={{
+                                    transform: activeDropdownAccount === row.accountNo ? 'rotate(180deg)' : 'none',
+                                    transition: 'transform 0.15s ease',
+                                    color: '#64748B'
+                                  }}
+                                />
                               </button>
 
-                              {/* Customer-Level Release Payments button */}
-                              {(isStatusPartial || isStatusHold || (row.onHoldRecordsCount > 0)) && (
-                                <button
-                                  onClick={() => handleReleaseCustomerPayments(row.accountNo)}
-                                  title="Release all on-hold payments and re-evaluate accumulated records for this customer"
+                              {/* Dropdown Menu Popover */}
+                              {activeDropdownAccount === row.accountNo && (
+                                <div
+                                  onClick={(e) => e.stopPropagation()}
                                   style={{
-                                    background: 'rgba(16, 185, 129, 0.15)',
-                                    border: '1px solid rgba(16, 185, 129, 0.35)',
-                                    color: '#10b981',
-                                    padding: '0.3rem 0.55rem',
-                                    borderRadius: '5px',
-                                    cursor: 'pointer',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: '0.25rem',
-                                    fontSize: '0.74rem',
-                                    fontWeight: 700
+                                    position: 'absolute',
+                                    right: 0,
+                                    top: idx >= Math.max(0, customersData.content.length - 3) ? 'auto' : 'calc(100% + 4px)',
+                                    bottom: idx >= Math.max(0, customersData.content.length - 3) ? 'calc(100% + 4px)' : 'auto',
+                                    background: '#FFFFFF',
+                                    border: '1px solid #E2E8F0',
+                                    borderRadius: '8px',
+                                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
+                                    minWidth: '165px',
+                                    zIndex: 1000,
+                                    padding: '0.3rem',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '2px',
+                                    textAlign: 'left'
                                   }}
                                 >
-                                  <Unlock size={11} />
-                                  <span>Release</span>
-                                </button>
-                              )}
+                                  {/* Option 1: Expand/Collapse Obligations */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      toggleExpandCustomer(row.accountNo);
+                                      setActiveDropdownAccount(null);
+                                    }}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '0.45rem',
+                                      width: '100%',
+                                      padding: '0.4rem 0.6rem',
+                                      background: 'transparent',
+                                      border: 'none',
+                                      borderRadius: '5px',
+                                      fontSize: '0.73rem',
+                                      fontWeight: 500,
+                                      color: '#1E293B',
+                                      cursor: 'pointer',
+                                      textAlign: 'left'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = '#F1F5F9'}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                  >
+                                    <Layers size={13} style={{ color: '#6366f1' }} />
+                                    <span>{isExpanded ? 'Hide Obligations' : 'View Obligations'}</span>
+                                  </button>
 
-                              {/* View Customer 360 Dossier */}
-                              <button
-                                onClick={() => openCustomerDetails(row.accountNo, row.billingMonth, 'overview')}
-                                title="View Customer Dossier & History"
-                                style={{
-                                  background: 'rgba(255,255,255,0.06)',
-                                  border: '1px solid var(--border-color)',
-                                  color: 'var(--text-primary)',
-                                  padding: '0.3rem 0.55rem',
-                                  borderRadius: '5px',
-                                  cursor: 'pointer',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.25rem',
-                                  fontSize: '0.74rem',
-                                  fontWeight: 600
-                                }}
-                              >
-                                <Eye size={11} />
-                                <span>Dossier</span>
-                              </button>
+                                  {/* Option 2: Release Payments (if eligible) */}
+                                  {(isStatusPartial || isStatusHold || (row.onHoldRecordsCount > 0)) && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        handleReleaseCustomerPayments(row.accountNo);
+                                        setActiveDropdownAccount(null);
+                                      }}
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.45rem',
+                                        width: '100%',
+                                        padding: '0.4rem 0.6rem',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        borderRadius: '5px',
+                                        fontSize: '0.73rem',
+                                        fontWeight: 600,
+                                        color: '#059669',
+                                        cursor: 'pointer',
+                                        textAlign: 'left'
+                                      }}
+                                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(16, 185, 129, 0.08)'}
+                                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                      <Unlock size={13} style={{ color: '#059669' }} />
+                                      <span>Release Payments</span>
+                                    </button>
+                                  )}
+
+                                  {/* Option 3: Customer 360 Dossier */}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      openCustomerDetails(row.accountNo, row.billingMonth, 'overview');
+                                      setActiveDropdownAccount(null);
+                                    }}
+                                    style={{
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '0.45rem',
+                                      width: '100%',
+                                      padding: '0.4rem 0.6rem',
+                                      background: 'transparent',
+                                      border: 'none',
+                                      borderRadius: '5px',
+                                      fontSize: '0.73rem',
+                                      fontWeight: 500,
+                                      color: '#1E293B',
+                                      cursor: 'pointer',
+                                      textAlign: 'left'
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = '#F1F5F9'}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                  >
+                                    <Eye size={13} style={{ color: '#0284c7' }} />
+                                    <span>Customer 360 Dossier</span>
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -1710,42 +1947,42 @@ const PaymentControlCenter = () => {
                         {/* ── Expanded Nested Payment Obligations Sub-Table ─ */}
                         {isExpanded && (
                           <tr style={{ background: '#F8FAFC', borderBottom: '2px solid var(--border)' }}>
-                            <td colSpan={12} style={{ padding: '0.85rem 1.25rem 1.25rem 2.5rem' }}>
+                            <td colSpan={12} style={{ padding: '0.65rem 1rem 1rem 2rem' }}>
                               <div style={{ background: '#FFFFFF', borderRadius: '8px', border: '1px solid var(--border)', overflow: 'hidden', boxShadow: 'var(--shadow-sm)' }}>
-                                <div style={{ padding: '0.65rem 1rem', background: '#F1F5F9', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                    <Layers size={14} style={{ color: 'var(--primary)' }} />
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                                <div style={{ padding: '0.5rem 0.85rem', background: '#F1F5F9', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                                    <Layers size={13} style={{ color: 'var(--primary)' }} />
+                                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                                       Payment Obligations for Customer: <strong style={{ color: 'var(--primary)' }}>{row.accountNo}</strong> — {row.customerName || row.masterName}
                                     </span>
-                                    <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
                                       ({pList.length} historical & current payment obligations)
                                     </span>
                                   </div>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '0.76rem' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.74rem' }}>
                                     <span style={{ color: 'var(--text-muted)' }}>Total Pending: <strong style={{ color: 'var(--text-primary)' }}>{formatLKR(row.totalPendingAmount || row.totalPayableAmount)}</strong></span>
-                                    <span style={{ color: '#10b981' }}>Ready: <strong>{formatLKR(row.totalReadyAmount)}</strong></span>
+                                    <span style={{ color: '#059669' }}>Ready: <strong>{formatLKR(row.totalReadyAmount)}</strong></span>
                                     <span style={{ color: '#D97706' }}>On Hold: <strong>{formatLKR(row.totalOnHoldAmount)}</strong></span>
                                   </div>
                                 </div>
 
-                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.79rem', textAlign: 'left' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem', textAlign: 'left' }}>
                                   <thead>
-                                    <tr style={{ background: 'rgba(255,255,255,0.015)', borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                                      <th style={{ padding: '0.65rem 0.75rem', width: '36px' }}>[ ]</th>
-                                      <th style={{ padding: '0.65rem 0.75rem' }}>Obligation #</th>
-                                      <th style={{ padding: '0.65rem 0.75rem' }}>Billing Month</th>
-                                      <th style={{ padding: '0.65rem 0.75rem' }}>Billing Period</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Current Payment</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Bill Set-Off</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Retention</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Outstanding</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Payment Settled</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Stamp Duty</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'right' }}>Amount Payable</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>Record Status</th>
-                                      <th style={{ padding: '0.65rem 0.75rem' }}>Hold Status & Reason</th>
-                                      <th style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>Action</th>
+                                    <tr style={{ background: '#F8FAFC', borderBottom: '1px solid var(--border-color)', color: 'var(--text-muted)', fontSize: '0.69rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                      <th style={{ padding: '0.4rem 0.6rem', width: '36px' }}>[ ]</th>
+                                      <th style={{ padding: '0.4rem 0.6rem' }}>Obligation #</th>
+                                      <th style={{ padding: '0.4rem 0.6rem' }}>Billing Month</th>
+                                      <th style={{ padding: '0.4rem 0.6rem' }}>Billing Period</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Current Payment</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Bill Set-Off</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Retention</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Outstanding</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Payment Settled</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Stamp Duty</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Amount Payable</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'center' }}>Record Status</th>
+                                      <th style={{ padding: '0.4rem 0.6rem' }}>Hold Status & Reason</th>
+                                      <th style={{ padding: '0.4rem 0.6rem', textAlign: 'center' }}>Action</th>
                                     </tr>
                                   </thead>
                                   <tbody>
@@ -1759,12 +1996,12 @@ const PaymentControlCenter = () => {
                                         <tr
                                           key={pKey}
                                           style={{
-                                            borderBottom: pIdx < pList.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                                            borderBottom: pIdx < pList.length - 1 ? '1px solid #F1F5F9' : 'none',
                                             background: isPSelected ? 'rgba(16, 185, 129, 0.06)' : 'transparent'
                                           }}
                                         >
                                           {/* Individual Checkbox */}
-                                          <td style={{ padding: '0.65rem 0.75rem' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem' }}>
                                             <input
                                               type="checkbox"
                                               checked={isPSelected}
@@ -1776,74 +2013,74 @@ const PaymentControlCenter = () => {
                                           </td>
 
                                           {/* Obligation Number */}
-                                          <td style={{ padding: '0.65rem 0.75rem', fontWeight: 600, color: '#a5b4fc' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', fontWeight: 600, color: '#4f46e5' }}>
                                             Payment {pIdx + 1} of {pList.length}
                                           </td>
 
                                           {/* Billing Month */}
-                                          <td style={{ padding: '0.65rem 0.75rem', fontWeight: 700, color: '#38bdf8' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', fontWeight: 700, color: '#0284c7' }}>
                                             {p.billingMonth || '—'}
                                           </td>
 
                                           {/* Billing Period */}
-                                          <td style={{ padding: '0.65rem 0.75rem', color: 'var(--text-secondary)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', color: 'var(--text-secondary)' }}>
                                             {p.billingPeriod || p.billingMonth || '—'}
                                           </td>
 
                                           {/* Current Payment */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-primary)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-primary)' }}>
                                             {formatLKR(p.currentPayment)}
                                           </td>
 
                                           {/* Bill Set-Off */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
                                             {formatLKR(p.billSetOff)}
                                           </td>
 
                                           {/* Retention */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
                                             {formatLKR(p.retentionMoney)}
                                           </td>
 
                                           {/* Outstanding */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', color: Number(p.outstandingBalance) > 0 ? '#f87171' : 'var(--text-muted)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', color: Number(p.outstandingBalance) > 0 ? '#dc2626' : 'var(--text-muted)' }}>
                                             {formatLKR(p.outstandingBalance)}
                                           </td>
 
                                           {/* Payment Settled */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: 'var(--text-primary)' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: 'var(--text-primary)' }}>
                                             {formatLKR(p.totalPayable)}
                                           </td>
 
                                           {/* Stamp Duty */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#f87171' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#dc2626' }}>
                                             {formatLKR(p.stampDuty != null ? p.stampDuty : (Number(p.totalPayable) > 25000 ? 25 : 0))}
                                           </td>
 
                                           {/* Amount Payable */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#10b981' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#059669' }}>
                                             {formatLKR(p.amountPayable != null ? p.amountPayable : (Number(p.totalPayable) > 25000 ? Math.max(0, Number(p.totalPayable) - 25) : Number(p.totalPayable)))}
                                           </td>
 
                                           {/* Record Status Badge */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'center' }}>
                                             <span style={{
-                                              padding: '0.2rem 0.55rem',
+                                              padding: '0.15rem 0.45rem',
                                               borderRadius: '999px',
-                                              fontSize: '0.7rem',
+                                              fontSize: '0.68rem',
                                               fontWeight: 800,
                                               background: p.paymentStatus === 'READY'
-                                                ? 'rgba(16, 185, 129, 0.15)'
+                                                ? 'rgba(16, 185, 129, 0.12)'
                                                 : p.paymentStatus === 'PAID'
-                                                  ? 'rgba(16, 185, 129, 0.25)'
+                                                  ? 'rgba(16, 185, 129, 0.2)'
                                                   : p.paymentStatus === 'PROCESSING'
-                                                    ? 'rgba(6, 182, 212, 0.15)'
-                                                    : 'rgba(245, 158, 11, 0.15)',
+                                                    ? 'rgba(6, 182, 212, 0.12)'
+                                                    : 'rgba(245, 158, 11, 0.12)',
                                               color: p.paymentStatus === 'READY' || p.paymentStatus === 'PAID'
-                                                ? '#10b981'
+                                                ? '#059669'
                                                 : p.paymentStatus === 'PROCESSING'
-                                                  ? '#38bdf8'
-                                                  : '#fbbf24',
+                                                  ? '#0284c7'
+                                                  : '#d97706',
                                               border: `1px solid ${p.paymentStatus === 'READY' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(245, 158, 11, 0.3)'}`
                                             }}>
                                               {p.paymentStatus || 'ON_HOLD'}
@@ -1851,17 +2088,17 @@ const PaymentControlCenter = () => {
                                           </td>
 
                                           {/* Hold Status & Diagnostics */}
-                                          <td style={{ padding: '0.65rem 0.75rem', maxWidth: '240px' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', maxWidth: '240px' }}>
                                             {isPReady ? (
-                                              <span style={{ color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem' }}>
-                                                <CheckCircle2 size={12} /> Eligible for Payment
+                                              <span style={{ color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.72rem' }}>
+                                                <CheckCircle2 size={11} /> Eligible for Payment
                                               </span>
                                             ) : p.paymentStatus === 'PAID' ? (
-                                              <span style={{ color: '#10b981', fontWeight: 600, fontSize: '0.75rem' }}>Settled</span>
+                                              <span style={{ color: '#059669', fontWeight: 600, fontSize: '0.72rem' }}>Settled</span>
                                             ) : (
-                                              <div style={{ fontSize: '0.74rem' }}>
+                                              <div style={{ fontSize: '0.72rem' }}>
                                                 {p.mismatches && p.mismatches.length > 0 ? (
-                                                  <span style={{ color: '#f87171', fontWeight: 700 }}>
+                                                  <span style={{ color: '#dc2626', fontWeight: 700 }}>
                                                     Mismatch: {p.mismatches.map(m => m.field).join(', ')}
                                                   </span>
                                                 ) : p.missingFields && p.missingFields.length > 0 ? (
@@ -1878,24 +2115,24 @@ const PaymentControlCenter = () => {
                                           </td>
 
                                           {/* Action button */}
-                                          <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'center' }}>
                                             <button
                                               onClick={() => openCustomerDetails(row.accountNo, p.billingMonth, isPHold ? 'resolve' : 'overview', pKey)}
                                               style={{
-                                                background: isPHold ? 'rgba(245, 158, 11, 0.15)' : 'rgba(255, 255, 255, 0.06)',
+                                                background: isPHold ? 'rgba(245, 158, 11, 0.12)' : '#F8FAFC',
                                                 border: isPHold ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid var(--border-color)',
-                                                color: isPHold ? '#fbbf24' : 'var(--text-primary)',
-                                                padding: '0.25rem 0.55rem',
+                                                color: isPHold ? '#d97706' : 'var(--text-primary)',
+                                                padding: '0.18rem 0.45rem',
                                                 borderRadius: '4px',
-                                                fontSize: '0.72rem',
+                                                fontSize: '0.71rem',
                                                 fontWeight: 600,
                                                 cursor: 'pointer',
                                                 display: 'inline-flex',
                                                 alignItems: 'center',
-                                                gap: '0.25rem'
+                                                gap: '0.2rem'
                                               }}
                                             >
-                                              {isPHold ? <Wrench size={11} /> : <Eye size={11} />}
+                                              {isPHold ? <Wrench size={10} /> : <Eye size={10} />}
                                               <span>{isPHold ? 'Resolve' : 'Inspect'}</span>
                                             </button>
                                           </td>

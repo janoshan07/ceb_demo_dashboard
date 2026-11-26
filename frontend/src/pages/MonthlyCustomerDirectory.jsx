@@ -1065,102 +1065,187 @@ const MonthlyCustomerDirectory = () => {
   }) : null;
 
   const actionBtn = (color, bg, border) => ({
-    padding: '0.35rem 0.6rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color, borderRadius: 7,
-    fontSize: '0.72rem', cursor: 'pointer', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
-    boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+    padding: '0.42rem 0.75rem',
+    background: bg || '#FFFFFF',
+    border: `1px solid ${border || '#E2E8F0'}`,
+    color,
+    borderRadius: 8,
+    fontSize: '0.74rem',
+    cursor: 'pointer',
+    fontWeight: 600,
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '0.35rem',
+    boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+    transition: 'all 0.15s ease'
   });
 
   return (
-    <div style={{ padding: '2rem', maxWidth: 1200, margin: '0 auto' }}>
+    <div className="page-wrapper animate-fade-in" style={{ padding: '2rem 2.5rem 4rem 2.5rem', width: '100%', maxWidth: '1600px', margin: '0 auto' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1.25rem' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.6rem', color: '#0F172A' }}>
-            <div style={{ width: 38, height: 38, borderRadius: 10, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Archive size={20} color="#2563EB" />
+          <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#0F172A', letterSpacing: '-0.025em' }}>
+            <div style={{
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: '0 4px 12px rgba(37,99,235,0.25)'
+            }}>
+              <Archive size={22} color="#FFFFFF" />
             </div>
             Monthly Customer Directory
           </h1>
-          <p style={{ margin: '0.35rem 0 0 0', color: '#64748B', fontSize: '0.88rem' }}>
-            Billing organized by month — each Billing Month holds one approved dataset per Eastern Province division.
+          <p style={{ margin: '0.4rem 0 0 0', color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5 }}>
+            Centralized Eastern Province division billing datasets, verification pipelines, and dataset lifecycles.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {!selectedMonth && (
             <button onClick={() => { setPickYear(new Date().getFullYear()); setNewMonthOpen(true); }}
-              style={{ padding: '0.5rem 1.1rem', borderRadius: 10, fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer', background: '#2563EB', border: '1px solid #2563EB', color: 'white', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: '0 1px 2px rgba(37,99,235,0.2)' }}>
-              <Plus size={14} /> Start New Billing Month
+              style={{
+                padding: '0.6rem 1.25rem',
+                borderRadius: 10,
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                border: 'none',
+                color: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                boxShadow: '0 4px 12px rgba(37,99,235,0.25)',
+                transition: 'all 0.15s ease'
+              }}>
+              <Plus size={16} /> Start New Billing Month
             </button>
           )}
-          <button onClick={() => { monthsOverviewHashCache = null; loadList(true); }} style={{ padding: '0.5rem 1.1rem', borderRadius: 10, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
-            <RefreshCw size={14} /> Refresh
+          <button onClick={() => { monthsOverviewHashCache = null; loadList(true); }} style={{
+            padding: '0.6rem 1.2rem',
+            borderRadius: 10,
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            color: '#1E293B',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+            transition: 'all 0.15s ease'
+          }}>
+            <RefreshCw size={15} /> Refresh
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="card" style={{ padding: '3rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-          <Loader size={28} className="animate-spin" style={{ color: '#2563EB' }} />
-          <div style={{ marginTop: '0.75rem', fontWeight: 600 }}>Loading billing months…</div>
+        <div className="card" style={{ padding: '3.5rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px -2px rgba(15,23,42,0.05)' }}>
+          <Loader size={30} className="animate-spin" style={{ color: '#2563EB', margin: '0 auto' }} />
+          <div style={{ marginTop: '1rem', fontWeight: 700, color: '#0F172A', fontSize: '0.95rem' }}>Loading billing months…</div>
         </div>
       ) : !selectedMonth ? (
         <>
-          {/* ── Billing Months overview ── */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', padding: '0.85rem 1.1rem', marginBottom: '1rem', borderRadius: 12, background: '#EFF6FF', border: '1px solid #DBEAFE' }}>
-            <span style={{ color: '#1E3A8A', fontWeight: 700, fontSize: '0.82rem' }}>All Customers · All Approved Months</span>
-            <strong style={{ color: '#1D4ED8', fontFamily: 'monospace' }}>{monthsData?.allCustomersCount ?? 0}</strong>
+          {/* ── Billing Months overview banner ── */}
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            padding: '1rem 1.4rem',
+            marginBottom: '1.5rem',
+            borderRadius: 14,
+            background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
+            border: '1px solid #BFDBFE',
+            boxShadow: '0 2px 6px rgba(37,99,235,0.06)'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ width: 38, height: 38, borderRadius: 10, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 3px rgba(37,99,235,0.15)' }}>
+                <Users size={18} color="#2563EB" />
+              </div>
+              <div>
+                <div style={{ color: '#1E3A8A', fontWeight: 800, fontSize: '0.9rem' }}>Eastern Province Master Records</div>
+                <div style={{ color: '#3B82F6', fontSize: '0.75rem', fontWeight: 500 }}>All compiled solar customer accounts across verified Eastern Province divisions</div>
+              </div>
+            </div>
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#1D4ED8', fontFamily: 'monospace' }}>
+                {(monthsData?.allCustomersCount ?? 0).toLocaleString()}
+              </div>
+              <div style={{ fontSize: '0.68rem', color: '#1E40AF', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Total Active Customers
+              </div>
+            </div>
           </div>
+
           {months.length === 0 ? (
-            <div className="card" style={{ padding: '3rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0' }}>
-              <Calendar size={40} style={{ opacity: 0.4, marginBottom: '0.75rem', color: '#2563EB' }} />
-              <div style={{ fontWeight: 700, color: '#0F172A' }}>No billing months yet.</div>
-              <div style={{ fontSize: '0.82rem', color: '#64748B', marginTop: '0.35rem' }}>
-                Click “Start New Billing Month”, pick a month, then upload billing for each division.
+            <div className="card" style={{ padding: '3.5rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px -2px rgba(15,23,42,0.05)' }}>
+              <Calendar size={44} style={{ opacity: 0.4, margin: '0 auto 0.75rem', color: '#2563EB' }} />
+              <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>No billing months registered yet</div>
+              <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.4rem', maxWidth: '480px', margin: '0.4rem auto 0' }}>
+                Click “Start New Billing Month”, select your target month, then upload the approved datasets for each division.
               </div>
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(310px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.25rem' }}>
               {months.map(m => {
                 const total = m.divisionCount || divisionNames.length;
                 const pct = total > 0 ? Math.round((m.approvedCount / total) * 100) : 0;
                 return (
                   <button key={m.billingMonth} onClick={() => setSelectedMonth(m.billingMonth)}
                     style={{
-                      textAlign: 'left', cursor: 'pointer', padding: '1.2rem 1.3rem', borderRadius: 14,
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                      padding: '1.4rem',
+                      borderRadius: 16,
                       background: '#FFFFFF',
-                      border: m.completed ? '1px solid #10b981' : '1px solid #E2E8F0',
+                      border: m.completed ? '1px solid #BBF7D0' : '1px solid #E2E8F0',
                       borderLeft: m.completed ? '4px solid #10b981' : '1px solid #E2E8F0',
-                      boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-                      display: 'flex', flexDirection: 'column', gap: '0.85rem', color: 'inherit'
+                      boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '1rem',
+                      color: 'inherit',
+                      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
                     }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                        <div style={{ width: 36, height: 36, borderRadius: 10, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Calendar size={17} color="#2563EB" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                        <div style={{ width: 42, height: 42, borderRadius: 11, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Calendar size={20} color="#2563EB" />
                         </div>
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: '1.02rem', color: '#0F172A' }}>{m.billingMonth}</div>
-                          <div style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>{m.uploadedCount}/{total} divisions uploaded</div>
+                          <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0F172A', letterSpacing: '-0.01em' }}>{m.billingMonth}</div>
+                          <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>{m.uploadedCount}/{total} divisions uploaded</div>
                         </div>
                       </div>
                       {m.completed && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.22rem 0.6rem', borderRadius: 999, fontSize: '0.66rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0', whiteSpace: 'nowrap' }}>
-                          <CheckCircle size={11} /> Completed
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.65rem', borderRadius: 999, fontSize: '0.7rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0', whiteSpace: 'nowrap' }}>
+                          <CheckCircle size={12} /> Completed
                         </span>
                       )}
                     </div>
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', marginBottom: '0.3rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', marginBottom: '0.35rem' }}>
                         <span style={{ color: '#475569', fontWeight: 600 }}>{m.approvedCount}/{total} divisions completed</span>
-                        <span style={{ color: m.completed ? '#166534' : '#64748B', fontWeight: 700, fontFamily: 'monospace' }}>{pct}%</span>
+                        <span style={{ color: m.completed ? '#166534' : '#2563EB', fontWeight: 700, fontFamily: 'monospace' }}>{pct}%</span>
                       </div>
-                      <div style={{ height: 7, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
+                      <div style={{ height: 8, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
                         <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: m.completed ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#2563EB,#3B82F6)', transition: 'width 0.3s' }} />
                       </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#475569' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Users size={12} color="#2563EB" /> {m.uniqueCustomers ?? m.totalRecords ?? 0} customers</span>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: '#64748B' }}><Clock size={12} /> {m.lastUpdated || '—'}</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', paddingTop: '0.25rem', borderTop: '1px solid #F1F5F9' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
+                        <Users size={14} color="#2563EB" /> {(m.uniqueCustomers ?? m.totalRecords ?? 0).toLocaleString()} customers
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748B' }}>
+                        <Clock size={13} /> {m.lastUpdated || '—'}
+                      </span>
                     </div>
                   </button>
                 );
@@ -1201,101 +1286,426 @@ const MonthlyCustomerDirectory = () => {
         /* ── Division view for the selected Billing Month ── */
         <>
           <button onClick={() => setSelectedMonth(null)}
-            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', marginBottom: '1rem', borderRadius: 9, fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#0F172A', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
-            <ArrowLeft size={14} /> All Billing Months
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.5rem 1rem',
+              marginBottom: '1.25rem',
+              borderRadius: 10,
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              color: '#334155',
+              boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+              transition: 'all 0.15s ease'
+            }}>
+            <ArrowLeft size={15} /> All Billing Months
           </button>
 
           {/* Month header with overall progress */}
-          <div className="card" style={{ padding: '1.25rem 1.5rem', borderRadius: 16, marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <Calendar size={20} color="#2563EB" />
-                <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>{monthView.billingMonth}</span>
-                {monthView.completed && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.7rem', borderRadius: 999, fontSize: '0.7rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0' }}>
-                    <CheckCircle size={12} /> Month Completed
-                  </span>
-                )}
+          <div className="card" style={{
+            padding: '1.75rem 2rem',
+            borderRadius: 18,
+            marginBottom: '1.75rem',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '1.25rem'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+                <div style={{
+                  width: 50,
+                  height: 50,
+                  borderRadius: 12,
+                  background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
+                  border: '1px solid #BFDBFE',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 2px 6px rgba(37,99,235,0.1)'
+                }}>
+                  <Calendar size={24} color="#2563EB" />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
+                      {monthView.billingMonth}
+                    </h2>
+                    {monthView.completed ? (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.75rem', borderRadius: 999, fontSize: '0.74rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0' }}>
+                        <CheckCircle size={13} /> All 5 Divisions Completed
+                      </span>
+                    ) : (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.75rem', borderRadius: 999, fontSize: '0.74rem', fontWeight: 700, color: '#1D4ED8', background: '#EFF6FF', border: '1px solid #DBEAFE' }}>
+                        <Clock size={13} /> {monthView.approvedCount} of {monthView.divisionCount || divisionNames.length} Completed
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: '#64748B', marginTop: '0.25rem', fontWeight: 500 }}>
+                    Eastern Province Division Datasets & Solar Billing Pipeline
+                  </div>
+                </div>
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '0.35rem' }}>
-                {monthView.approvedCount}/{monthView.divisionCount || divisionNames.length} divisions completed · {monthView.uniqueCustomers ?? monthView.totalRecords ?? 0} unique customers
+
+              <div style={{ minWidth: 260, flex: '0 1 320px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', marginBottom: '0.45rem' }}>
+                  <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Province Progress</span>
+                  <span style={{ color: monthView.completed ? '#166534' : '#2563EB', fontWeight: 800, fontFamily: 'monospace', fontSize: '0.88rem' }}>
+                    {Math.round((monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100)}%
+                  </span>
+                </div>
+                <div style={{ height: 10, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+                  <div style={{
+                    width: `${(monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100}%`,
+                    height: '100%',
+                    borderRadius: 999,
+                    background: monthView.completed ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#2563EB,#06B6D4)',
+                    transition: 'width 0.4s ease'
+                  }} />
+                </div>
               </div>
             </div>
-            <div style={{ minWidth: 230, flex: '0 1 260px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', marginBottom: '0.3rem' }}>
-                <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Monthly Progress</span>
-                <span style={{ color: monthView.completed ? '#166534' : '#0F172A', fontWeight: 700, fontFamily: 'monospace' }}>
-                  {Math.round((monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100)}%
-                </span>
+
+            {/* Quick Metrics Strip inside the month header */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '1rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid #F1F5F9'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Layers size={18} color="#2563EB" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Completed Divisions</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
+                    {monthView.approvedCount} <span style={{ fontSize: '0.82rem', color: '#64748B', fontWeight: 600 }}>/ {monthView.divisionCount || divisionNames.length}</span>
+                  </div>
+                </div>
               </div>
-              <div style={{ height: 8, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
-                <div style={{ width: `${(monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100}%`, height: '100%', borderRadius: 999, background: monthView.completed ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#2563EB,#3B82F6)', transition: 'width 0.3s' }} />
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Users size={18} color="#059669" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Unique Customers</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace' }}>
+                    {(monthView.uniqueCustomers ?? monthView.totalRecords ?? 0).toLocaleString()}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Clock size={18} color="#D97706" />
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Latest Activity</div>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#334155' }}>
+                    {monthView.lastUpdated || 'No activity yet'}
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
           {/* 5 fixed Eastern Province division cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
             {(monthView.divisions || []).map(d => {
               const st = DIVISION_STATUS[d.status] || DIVISION_STATUS.NOT_UPLOADED;
               const hasData = d.snapshotId !== null && d.snapshotId !== undefined;
+              const isApproved = d.status === 'APPROVED';
+              const isPending = d.status === 'PENDING' || d.status === 'PENDING_APPROVAL';
               const uploadUrl = `/upload?month=${encodeURIComponent(monthView.billingMonth)}&division=${encodeURIComponent(d.division)}`;
               const item = { id: d.snapshotId, datasetName: d.datasetName || `${monthView.billingMonth} – ${d.division} Billing`, billingMonth: monthView.billingMonth, division: d.division };
+
               return (
-                <div key={d.division} style={{ border: `1px solid ${st.border}`, borderRadius: 14, background: '#FFFFFF', padding: '1.15rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-                      <div style={{ width: 34, height: 34, borderRadius: 9, background: st.bg, border: `1px solid ${st.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <MapPin size={16} color={st.color} />
+                <div
+                  key={d.division}
+                  style={{
+                    position: 'relative',
+                    borderRadius: 16,
+                    background: '#FFFFFF',
+                    border: isApproved ? '1px solid #BBF7D0' : isPending ? '1px solid #FDE68A' : '1px solid #E2E8F0',
+                    padding: '1.4rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '1rem',
+                    boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02)',
+                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                    overflow: 'hidden'
+                  }}
+                >
+                  {/* Modern top accent strip */}
+                  <div style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 4,
+                    background: isApproved
+                      ? 'linear-gradient(90deg, #10B981, #059669)'
+                      : isPending
+                        ? 'linear-gradient(90deg, #F59E0B, #D97706)'
+                        : '#E2E8F0'
+                  }} />
+
+                  {/* Header Row */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <div style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 11,
+                        background: isApproved ? '#ECFDF5' : isPending ? '#FFFBEB' : '#F8FAFC',
+                        border: `1px solid ${isApproved ? '#A7F3D0' : isPending ? '#FDE68A' : '#E2E8F0'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                      }}>
+                        <MapPin size={18} color={isApproved ? '#059669' : isPending ? '#D97706' : '#64748B'} />
                       </div>
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: '0.98rem', color: '#0F172A' }}>{d.division}</div>
-                        <div style={{ fontSize: '0.64rem', color: '#64748B', fontWeight: 600 }}>Eastern Province Division</div>
+                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A', letterSpacing: '-0.01em' }}>{d.division}</div>
+                        <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>Eastern Province Division</div>
                       </div>
                     </div>
-                    <span style={{ padding: '0.22rem 0.6rem', borderRadius: 999, fontSize: '0.64rem', fontWeight: 800, color: st.color, background: st.bg, border: `1px solid ${st.border}`, whiteSpace: 'nowrap' }}>{st.label}</span>
+                    <span style={{
+                      padding: '0.28rem 0.75rem',
+                      borderRadius: 999,
+                      fontSize: '0.7rem',
+                      fontWeight: 700,
+                      color: isApproved ? '#047857' : isPending ? '#B45309' : '#64748B',
+                      background: isApproved ? '#ECFDF5' : isPending ? '#FEF3C7' : '#F1F5F9',
+                      border: `1px solid ${isApproved ? '#A7F3D0' : isPending ? '#FDE68A' : '#E2E8F0'}`,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem',
+                      whiteSpace: 'nowrap'
+                    }}>
+                      {isApproved && <CheckCircle size={11} />}
+                      {isPending && <Clock size={11} />}
+                      {st.label}
+                    </span>
                   </div>
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', fontSize: '0.74rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748B' }}>Unique Customers</span>
-                      <span style={{ color: '#0F172A', fontWeight: 700, fontFamily: 'monospace' }}>{d.uniqueCustomers ?? d.totalRecords ?? 0}</span>
+                  {/* Micro Metric Stat Box */}
+                  <div style={{
+                    background: '#F8FAFC',
+                    borderRadius: 12,
+                    padding: '0.85rem 1rem',
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.75rem',
+                    border: '1px solid #F1F5F9'
+                  }}>
+                    <div>
+                      <div style={{ fontSize: '0.67rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Unique Customers</div>
+                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace', marginTop: '0.15rem' }}>
+                        {(d.uniqueCustomers ?? d.totalRecords ?? 0).toLocaleString()}
+                      </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ color: '#64748B' }}>Last Updated</span>
-                      <span style={{ color: '#475569', fontWeight: 600 }}>{d.lastUpdated || '—'}</span>
+                    <div>
+                      <div style={{ fontSize: '0.67rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Last Synced</div>
+                      <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', marginTop: '0.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.lastUpdated || 'No uploads yet'}>
+                        {d.lastUpdated || '—'}
+                      </div>
                     </div>
                   </div>
 
+                  {/* Progress Line */}
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.66rem', marginBottom: '0.3rem' }}>
-                      <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Progress</span>
-                      <span style={{ color: st.color, fontWeight: 700, fontFamily: 'monospace' }}>{st.progress}%</span>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.68rem', marginBottom: '0.35rem' }}>
+                      <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Readiness</span>
+                      <span style={{ color: isApproved ? '#059669' : isPending ? '#D97706' : '#64748B', fontWeight: 800, fontFamily: 'monospace' }}>
+                        {st.progress}%
+                      </span>
                     </div>
                     <div style={{ height: 6, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
-                      <div style={{ width: `${st.progress}%`, height: '100%', borderRadius: 999, background: st.color, transition: 'width 0.3s' }} />
+                      <div style={{
+                        width: `${st.progress}%`,
+                        height: '100%',
+                        borderRadius: 999,
+                        background: isApproved ? 'linear-gradient(90deg, #10B981, #059669)' : isPending ? 'linear-gradient(90deg, #F59E0B, #D97706)' : '#94A3B8',
+                        transition: 'width 0.3s ease'
+                      }} />
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginTop: 'auto' }}>
+                  {/* Action Buttons */}
+                  <div style={{ marginTop: 'auto', paddingTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {!hasData ? (
-                      <button onClick={() => navigate(uploadUrl)} title={`Upload billing for ${d.division}`} style={actionBtn('#2563EB', '#FFFFFF', '#E2E8F0')}>
-                        <CloudUpload size={12} /> Upload Billing
+                      <button
+                        onClick={() => navigate(uploadUrl)}
+                        title={`Upload billing data for ${d.division}`}
+                        style={{
+                          width: '100%',
+                          padding: '0.65rem 1rem',
+                          background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                          color: '#FFFFFF',
+                          border: 'none',
+                          borderRadius: 10,
+                          fontSize: '0.82rem',
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '0.5rem',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <CloudUpload size={15} /> Upload Billing Dataset
                       </button>
                     ) : (
                       <>
-                        {user?.role === 'ADMIN' && d.status === 'PENDING_APPROVAL' && (
-                          <button onClick={() => handleApproveSnapshot(item)} title="Approve dataset & sync customers to Customer Directory" style={actionBtn('#16A34A', '#FFFFFF', '#E2E8F0')}>
-                            <Check size={12} /> Approve
+                        <div style={{ display: 'flex', gap: '0.45rem', width: '100%' }}>
+                          <button
+                            onClick={() => handleOpen(item)}
+                            title="Open Customer Explorer"
+                            style={{
+                              flex: 1,
+                              padding: '0.55rem 0.85rem',
+                              background: '#2563EB',
+                              color: '#FFFFFF',
+                              border: 'none',
+                              borderRadius: 8,
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.45rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 3px rgba(37,99,235,0.2)',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            <FolderOpen size={14} /> Open Explorer
                           </button>
-                        )}
-                        <button onClick={() => handleOpen(item)} title="Open / View" style={actionBtn('#2563EB', '#FFFFFF', '#E2E8F0')}><FolderOpen size={12} /> Open</button>
-                        <button onClick={() => handleDownload(item)} disabled={downloadingId === item.id} title="Download Excel" style={actionBtn('#16A34A', '#FFFFFF', '#E2E8F0')}>
-                          {downloadingId === item.id ? <Loader size={12} className="animate-spin" /> : <Download size={12} />} Excel
-                        </button>
-                        <button onClick={() => openRename(item)} title="Rename Dataset" style={actionBtn('#D97706', '#FFFFFF', '#E2E8F0')}><Pencil size={12} /> Rename</button>
-                        <button onClick={() => navigate(uploadUrl)} title="Re-upload (replaces this division's dataset)" style={actionBtn('#2563EB', '#FFFFFF', '#E2E8F0')}><CloudUpload size={12} /> Re-upload</button>
-                        <button onClick={() => handleDelete(item)} title="Delete Dataset" style={actionBtn('#DC2626', '#FFFFFF', '#E2E8F0')}><Trash2 size={12} /> Delete</button>
+                          {user?.role === 'ADMIN' && d.status === 'PENDING_APPROVAL' && (
+                            <button
+                              onClick={() => handleApproveSnapshot(item)}
+                              title="Approve dataset and sync to directory"
+                              style={{
+                                padding: '0.55rem 0.85rem',
+                                background: '#16A34A',
+                                color: '#FFFFFF',
+                                border: 'none',
+                                borderRadius: 8,
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '0.4rem',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              <Check size={14} /> Approve
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Secondary utility actions */}
+                        <div style={{ display: 'flex', gap: '0.35rem', width: '100%' }}>
+                          <button
+                            onClick={() => handleDownload(item)}
+                            disabled={downloadingId === item.id}
+                            title="Export Excel"
+                            style={{
+                              flex: 1,
+                              padding: '0.4rem 0.5rem',
+                              background: '#FFFFFF',
+                              border: '1px solid #E2E8F0',
+                              borderRadius: 7,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              color: '#059669',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.3rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}
+                          >
+                            {downloadingId === item.id ? <Loader size={12} className="animate-spin" /> : <Download size={13} />} Excel
+                          </button>
+                          <button
+                            onClick={() => navigate(uploadUrl)}
+                            title="Re-upload replacement dataset"
+                            style={{
+                              flex: 1,
+                              padding: '0.4rem 0.5rem',
+                              background: '#FFFFFF',
+                              border: '1px solid #E2E8F0',
+                              borderRadius: 7,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              color: '#2563EB',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.3rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}
+                          >
+                            <CloudUpload size={13} /> Re-upload
+                          </button>
+                          <button
+                            onClick={() => openRename(item)}
+                            title="Rename Dataset"
+                            style={{
+                              padding: '0.4rem 0.55rem',
+                              background: '#FFFFFF',
+                              border: '1px solid #E2E8F0',
+                              borderRadius: 7,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              color: '#D97706',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.3rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}
+                          >
+                            <Pencil size={13} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(item)}
+                            title="Delete Dataset"
+                            style={{
+                              padding: '0.4rem 0.55rem',
+                              background: '#FFFFFF',
+                              border: '1px solid #FEE2E2',
+                              borderRadius: 7,
+                              fontSize: '0.72rem',
+                              fontWeight: 600,
+                              color: '#DC2626',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
                       </>
                     )}
                   </div>
@@ -1306,25 +1716,25 @@ const MonthlyCustomerDirectory = () => {
 
           {/* Datasets in this month whose division isn't one of the 5 fixed slots */}
           {(monthView.otherDatasets || []).length > 0 && (
-            <div className="card" style={{ marginTop: '1.25rem', padding: '1.25rem 1.5rem', borderRadius: 16, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-              <div style={{ fontSize: '0.8rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.9rem' }}>
+            <div className="card" style={{ marginTop: '1.5rem', padding: '1.4rem 1.75rem', borderRadius: 16, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px -2px rgba(15,23,42,0.05)' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#334155', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '1rem' }}>
                 Other Datasets in {monthView.billingMonth}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                 {monthView.otherDatasets.map(item => (
-                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.65rem 0.85rem', borderRadius: 10, border: '1px solid #E2E8F0', background: '#F8FAFC', flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
-                      <FolderOpen size={15} color="#2563EB" />
-                      <span style={{ fontWeight: 600, fontSize: '0.82rem', color: '#0F172A' }}>{item.datasetName}</span>
-                      <span style={{ fontSize: '0.7rem', color: '#64748B', fontFamily: 'monospace' }}>{item.uniqueCustomers ?? item.totalRecords ?? 0} customers</span>
+                  <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', borderRadius: 12, border: '1px solid #E2E8F0', background: '#F8FAFC', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: 0 }}>
+                      <FolderOpen size={16} color="#2563EB" />
+                      <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0F172A' }}>{item.datasetName}</span>
+                      <span style={{ fontSize: '0.72rem', color: '#64748B', fontFamily: 'monospace' }}>{(item.uniqueCustomers ?? item.totalRecords ?? 0).toLocaleString()} customers</span>
                       <StatusBadge status={item.status} />
                     </div>
-                    <div style={{ display: 'inline-flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                      <button onClick={() => handleOpen(item)} title="Open / View" style={actionBtn('#2563EB', '#FFFFFF', '#E2E8F0')}><FolderOpen size={12} /> Open</button>
+                    <div style={{ display: 'inline-flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <button onClick={() => handleOpen(item)} title="Open / View" style={actionBtn('#2563EB', '#FFFFFF', '#E2E8F0')}><FolderOpen size={13} /> Open</button>
                       <button onClick={() => handleDownload(item)} disabled={downloadingId === item.id} title="Download Excel" style={actionBtn('#16A34A', '#FFFFFF', '#E2E8F0')}>
-                        {downloadingId === item.id ? <Loader size={12} className="animate-spin" /> : <Download size={12} />} Excel
+                        {downloadingId === item.id ? <Loader size={12} className="animate-spin" /> : <Download size={13} />} Excel
                       </button>
-                      <button onClick={() => handleDelete(item)} title="Delete Dataset" style={actionBtn('#DC2626', '#FFFFFF', '#E2E8F0')}><Trash2 size={12} /> Delete</button>
+                      <button onClick={() => handleDelete(item)} title="Delete Dataset" style={actionBtn('#DC2626', '#FFFFFF', '#E2E8F0')}><Trash2 size={13} /> Delete</button>
                     </div>
                   </div>
                 ))}

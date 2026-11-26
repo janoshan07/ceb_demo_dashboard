@@ -1942,9 +1942,13 @@ public class PaymentControlService {
             snapshots = getSnapshots(null, null);
         }
 
+        boolean found = false;
+        PaymentEligibilityResult lastElig = null;
+
         for (MonthlyDirectorySnapshot snap : snapshots) {
             if (snap.getFinalDataJson() != null) {
                 List<Map<String, Object>> list = objectMapper.readValue(snap.getFinalDataJson(), LIST_MAP_TYPE);
+                boolean snapModified = false;
                 for (int i = 0; i < list.size(); i++) {
                     Map<String, Object> rec = list.get(i);
                     if (cleanAcc.equalsIgnoreCase(strVal(rec.get("accountNo")))) {
@@ -1961,31 +1965,44 @@ public class PaymentControlService {
                         rec.put("paymentStatus", elig.getPaymentStatus());
                         rec.put("isEligible", elig.isEligible());
                         list.set(i, rec);
+                        snapModified = true;
+                        found = true;
+                        lastElig = elig;
 
-                        snap.setFinalDataJson(objectMapper.writeValueAsString(list));
-                        monthlyDirectorySnapshotRepository.save(snap);
-
-                        if (auditLogService != null) {
-                            try {
-                                auditLogService.log(hold ? "PAYMENT_HOLD_APPLIED" : "PAYMENT_HOLD_RELEASED",
-                                        "User " + username + (hold ? " placed hold on " : " released hold for ")
-                                                + cleanAcc + ". Reason: " + reason);
-                            } catch (Exception ex) {
-                                log.warning("Failed to log audit action: " + ex.getMessage());
-                            }
+                        if (billingPeriod != null && !"ALL".equalsIgnoreCase(billingPeriod)) {
+                            break;
                         }
-
-                        Map<String, Object> resp = new LinkedHashMap<>();
-                        resp.put("success", true);
-                        resp.put("accountNo", cleanAcc);
-                        resp.put("paymentStatus", elig.getPaymentStatus());
-                        resp.put("isEligible", elig.isEligible());
-                        resp.put("holdReasons",
-                                elig.getHoldReasons() != null ? elig.getHoldReasons() : Collections.emptyList());
-                        return resp;
+                    }
+                }
+                if (snapModified) {
+                    snap.setFinalDataJson(objectMapper.writeValueAsString(list));
+                    monthlyDirectorySnapshotRepository.save(snap);
+                    if (billingPeriod != null && !"ALL".equalsIgnoreCase(billingPeriod)) {
+                        break;
                     }
                 }
             }
+        }
+
+        if (found) {
+            if (auditLogService != null) {
+                try {
+                    auditLogService.log(hold ? "PAYMENT_HOLD_APPLIED" : "PAYMENT_HOLD_RELEASED",
+                            "User " + username + (hold ? " placed hold on " : " released hold for ")
+                                    + cleanAcc + ". Reason: " + reason);
+                } catch (Exception ex) {
+                    log.warning("Failed to log audit action: " + ex.getMessage());
+                }
+            }
+
+            Map<String, Object> resp = new LinkedHashMap<>();
+            resp.put("success", true);
+            resp.put("accountNo", cleanAcc);
+            resp.put("paymentStatus", lastElig != null ? lastElig.getPaymentStatus() : (hold ? "ON_HOLD" : "READY"));
+            resp.put("isEligible", lastElig != null ? lastElig.isEligible() : !hold);
+            resp.put("holdReasons",
+                    lastElig != null && lastElig.getHoldReasons() != null ? lastElig.getHoldReasons() : Collections.emptyList());
+            return resp;
         }
         throw new IllegalArgumentException("Customer record not found for account: " + cleanAcc);
     }

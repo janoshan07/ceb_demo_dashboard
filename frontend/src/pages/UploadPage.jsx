@@ -143,7 +143,7 @@ const WizardStepBar = ({ currentStep, steps, sessionStage, onStepClick, isStepAc
   const completedUpTo = stageIdx <= 4 ? stageIdx : stageIdx === 5 ? 4 : stageIdx <= 7 ? 5 : 6;
 
   return (
-    <div className="upload-wizard-stepper" style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: '2.25rem', padding: '0 0.5rem' }}>
+    <div className="upload-wizard-stepper" style={{ display: 'flex', alignItems: 'center', gap: 0, marginBottom: '2.5rem', padding: '0 0.5rem' }}>
       {steps.map((step, i) => {
         const stepNum = i + 1;
         const isActive = currentStep === stepNum;
@@ -159,36 +159,35 @@ const WizardStepBar = ({ currentStep, steps, sessionStage, onStepClick, isStepAc
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
-                flex: 1,
-                minWidth: 0,
+                flex: '0 0 auto',
                 cursor: isAccessible ? 'pointer' : 'not-allowed',
                 opacity: 1,
                 transition: 'all 0.3s ease'
               }}
             >
               <div style={{
-                width: 48, height: 48, borderRadius: '50%',
-                background: isDone ? '#DCFCE7' : isActive ? 'var(--primary)' : '#F1F5F9',
+                width: 50, height: 50, borderRadius: '50%',
+                background: isDone ? '#DCFCE7' : isActive ? 'var(--primary)' : '#F8FAFC',
                 border: isActive ? '2px solid #1D4ED8' : isDone ? '1.5px solid #86EFAC' : '1.5px solid #CBD5E1',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 color: isDone ? '#047857' : isActive ? '#FFFFFF' : '#64748B',
-                fontWeight: 700, fontSize: '1.05rem',
-                boxShadow: isActive ? '0 0 0 4px rgba(37,99,235,0.12)' : 'none',
+                fontWeight: 800, fontSize: '1.05rem',
+                boxShadow: isActive ? '0 0 0 5px rgba(37,99,235,0.14)' : 'none',
                 transition: 'all 0.3s ease'
               }}>
                 {isDone ? <Check size={22} /> : stepNum}
               </div>
               <div style={{
-                marginTop: '0.6rem', fontSize: '0.75rem', fontWeight: isActive ? 700 : 500, textAlign: 'center',
-                color: isActive ? '#1D4ED8' : isDone ? '#047857' : '#475569',
-                maxWidth: 90, letterSpacing: '-0.1px'
+                marginTop: '0.65rem', fontSize: '0.78rem', fontWeight: isActive ? 800 : 600, textAlign: 'center',
+                color: isActive ? '#1D4ED8' : isDone ? '#047857' : '#64748B',
+                whiteSpace: 'nowrap', letterSpacing: '-0.1px'
               }}>{step.label}</div>
             </div>
             {i < steps.length - 1 && (
               <div className="upload-wizard-connector" style={{
-                height: 2, flex: 2, maxWidth: 100,
+                height: 2, flex: 1,
                 background: isDone ? '#10B981' : isActive ? 'linear-gradient(90deg, #2563EB, #BFDBFE)' : '#E2E8F0',
-                marginTop: -22, transition: 'all 0.4s ease'
+                marginTop: -24, marginInline: '0.75rem', transition: 'all 0.4s ease'
               }} />
             )}
           </React.Fragment>
@@ -221,14 +220,14 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
         onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}
         style={{
           border: `2px dashed ${dragging ? '#2563EB' : file ? '#10b981' : '#CBD5E1'}`,
-          borderRadius: 16, padding: '3.2rem 2rem', textAlign: 'center',
+          borderRadius: 16, padding: '3.5rem 2rem', textAlign: 'center',
           cursor: disabled ? 'not-allowed' : 'pointer',
           background: dragging
             ? '#EFF6FF'
             : file
-              ? 'rgba(16,185,129,0.04)'
-              : '#FFFFFF',
-          boxShadow: dragging ? '0 0 20px rgba(37,99,235,0.1)' : '0 1px 4px rgba(0,0,0,0.04)',
+              ? '#F0FDF4'
+              : '#F8FAFC',
+          boxShadow: dragging ? '0 0 20px rgba(37,99,235,0.1)' : '0 1px 4px rgba(0,0,0,0.03)',
           transition: 'all 0.25s ease', opacity: disabled ? 0.5 : 1
         }}
       >
@@ -236,36 +235,36 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
           onChange={e => e.target.files[0] && onFileSelected(e.target.files[0])} />
         {file ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: 'rgba(16,185,129,0.15)', boxShadow: '0 0 20px rgba(16,185,129,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FileSpreadsheet size={30} color="#10b981" />
+            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#DCFCE7', border: '1px solid #BBF7D0', boxShadow: '0 4px 14px rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <FileSpreadsheet size={30} color="#166534" />
             </div>
-            <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '1.05rem' }}>{file.name}</div>
-            <div style={{ fontSize: '0.82rem', color: '#475569' }}>{(file.size / 1024).toFixed(1)} KB · Click to change file</div>
+            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>{file.name}</div>
+            <div style={{ fontSize: '0.84rem', color: '#64748B' }}>{(file.size / 1024).toFixed(1)} KB · Click or drag to change file</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{
-              width: 60, height: 60, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-              boxShadow: '0 0 22px rgba(99, 102, 241, 0.45)',
+              width: 64, height: 64, borderRadius: '50%',
+              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+              boxShadow: '0 4px 16px rgba(37, 99, 235, 0.35)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              marginBottom: '0.25rem'
+              marginBottom: '0.35rem'
             }}>
-              <CloudUpload size={28} color="white" />
+              <CloudUpload size={30} color="white" />
             </div>
-            <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '1.15rem', letterSpacing: '-0.3px' }}>
+            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>
               Drag & drop your Excel file here
             </div>
-            <div style={{ fontSize: '0.88rem', color: '#64748B' }}>
-              or click to <span style={{ color: '#2563EB', fontWeight: 600, textDecoration: 'underline' }}>browse</span>
+            <div style={{ fontSize: '0.9rem', color: '#64748B' }}>
+              or click to <span style={{ color: '#2563EB', fontWeight: 700, textDecoration: 'underline' }}>browse file</span>
             </div>
-            <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: 500 }}>
-              Supports <strong style={{ color: '#475569' }}>.xlsx / .xls</strong>
+            <div style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>
+              Supports <strong style={{ color: '#334155' }}>.xlsx / .xls</strong>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem', fontSize: '0.76rem', color: '#10b981', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', padding: '0.35rem 0.85rem', borderRadius: 20 }}>
-              <CheckCircle size={13} color="#10b981" />
-              <span>Your files are secure and encrypted</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem', fontSize: '0.76rem', color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0', padding: '0.35rem 0.85rem', borderRadius: 20, fontWeight: 600 }}>
+              <CheckCircle size={13} color="#166534" />
+              <span>Verified encrypted CEB import pipeline</span>
             </div>
           </div>
         )}
@@ -4530,20 +4529,20 @@ const UploadPage = () => {
   const renderStep1 = () => (
     <div>
       {/* Step 1 Info Box with Column Pills & Download Template */}
-      <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: 12, padding: '1.25rem 1.5rem', marginBottom: '1.5rem', boxShadow: 'var(--shadow-sm)' }}>
+      <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 14, padding: '1.25rem 1.5rem', marginBottom: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start', flex: 1 }}>
-            <div style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(37, 99, 235, 0.08)', border: '1px solid rgba(37, 99, 235, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Info size={18} color="var(--primary)" />
+          <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', flex: 1 }}>
+            <div style={{ width: 40, height: 40, borderRadius: 10, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Info size={20} color="#2563EB" />
             </div>
             <div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>Step 1 — Master Data Upload</div>
-              <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '0.2rem' }}>
-                Upload the customer master data Excel sheet. Required columns:
+              <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.01em' }}>Step 1 — Master Data Upload</div>
+              <div style={{ fontSize: '0.84rem', color: '#64748B', marginTop: '0.25rem' }}>
+                Upload the customer master data Excel sheet. Required columns (16):
               </div>
 
               {/* Column Pills */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.75rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.85rem' }}>
                 {[
                   'Account No', 'Customer Name', 'Address', 'Ref. No.', 'Cost Code',
                   'Mobile Number', 'Panel Capacity', 'Capacity', 'Agreement Date',
@@ -4551,9 +4550,10 @@ const UploadPage = () => {
                   'Fix/Variable', 'Exp'
                 ].map(col => (
                   <span key={col} style={{
-                    padding: '0.22rem 0.65rem', borderRadius: 16,
-                    background: 'rgba(99, 102, 241, 0.12)', border: '1px solid rgba(99, 102, 241, 0.25)',
-                    color: '#a5b4fc', fontSize: '0.74rem', fontWeight: 600
+                    padding: '0.25rem 0.7rem', borderRadius: 20,
+                    background: '#FFFFFF', border: '1px solid #E2E8F0',
+                    color: '#334155', fontSize: '0.74rem', fontWeight: 600,
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
                   }}>
                     {col}
                   </span>
@@ -4567,13 +4567,14 @@ const UploadPage = () => {
               showToast('Master Data Template download started...', 'info');
             }}
             style={{
-              padding: '0.5rem 1rem', borderRadius: 10,
-              background: 'rgba(99, 102, 241, 0.1)', border: '1px solid rgba(99, 102, 241, 0.3)',
-              color: '#818cf8', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: '0.4rem', transition: 'all 0.2s ease'
+              padding: '0.55rem 1.15rem', borderRadius: 10,
+              background: '#EFF6FF', border: '1px solid #BFDBFE',
+              color: '#2563EB', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: '0.45rem', transition: 'all 0.15s ease',
+              boxShadow: '0 1px 2px rgba(37,99,235,0.08)'
             }}
           >
-            <Download size={14} /> Download Template
+            <Download size={15} /> Download Template
           </button>
         </div>
       </div>
@@ -4658,11 +4659,11 @@ const UploadPage = () => {
         </div>
       )}
 
-      <div style={{ background: 'rgba(16,185,129,0.04)', border: '1px solid rgba(99,102,241,0.15)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-          <Info size={16} color="#818cf8" style={{ marginTop: 2, flexShrink: 0 }} />
-          <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.7 }}>
-            <strong style={{ color: '#0F172A' }}>CEB Assist Sheet</strong>
+      <div style={{ background: '#EFF6FF', border: '1px solid #DBEAFE', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+          <Info size={18} color="#2563EB" style={{ marginTop: 2, flexShrink: 0 }} />
+          <div style={{ fontSize: '0.84rem', color: '#1E3A8A', lineHeight: 1.6 }}>
+            <strong style={{ color: '#1E40AF', fontSize: '0.9rem' }}>CEB Assist Sheet</strong>
             <br />
             This sheet adds <strong>Previous Reading Date</strong> and <strong>Current Reading Date</strong> to each customer record, matched by Account No.
           </div>
@@ -4733,15 +4734,15 @@ const UploadPage = () => {
         </div>
       )}
 
-      <div style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.15)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-          <Info size={16} color="#f59e0b" style={{ marginTop: 2, flexShrink: 0 }} />
-          <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.7 }}>
-            <strong style={{ color: '#0F172A' }}>NGEN Sheet</strong>
+      <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+          <Info size={18} color="#D97706" style={{ marginTop: 2, flexShrink: 0 }} />
+          <div style={{ fontSize: '0.84rem', color: '#92400E', lineHeight: 1.6 }}>
+            <strong style={{ color: '#78350F', fontSize: '0.9rem' }}>NGEN Sheet</strong>
             <br />
-            Required columns (11): <span style={{ color: '#f59e0b' }}>Account No, Net Type, kWh Import, kWh Export, kWh Unit Sales, Unit Rate, Retention Money, Bill Outstanding Set Off, kWh Sales Amount, Payment Settled, Outstanding Balance</span>
+            Required columns (11): <span style={{ fontWeight: 600 }}>Account No, Net Type, kWh Import, kWh Export, kWh Unit Sales, Unit Rate, Retention Money, Bill Outstanding Set Off, kWh Sales Amount, Payment Settled, Outstanding Balance</span>
             <br />
-            Values are read <em>directly from the uploaded Excel file</em> and displayed exactly as they appear — no recalculation is performed.
+            Values are read <em>directly from the uploaded Excel file</em> and displayed exactly as they appear.
           </div>
         </div>
       </div>
@@ -4817,15 +4818,15 @@ const UploadPage = () => {
         </div>
       )}
 
-      <div style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.15)', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'flex-start' }}>
-          <Info size={16} color="#f59e0b" style={{ marginTop: 2, flexShrink: 0 }} />
-          <div style={{ fontSize: '0.82rem', color: '#475569', lineHeight: 1.7 }}>
-            <strong style={{ color: 'white' }}>NPAY Sheet Upload</strong>
+      <div style={{ background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 12, padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+          <Info size={18} color="#D97706" style={{ marginTop: 2, flexShrink: 0 }} />
+          <div style={{ fontSize: '0.84rem', color: '#92400E', lineHeight: 1.6 }}>
+            <strong style={{ color: '#78350F', fontSize: '0.9rem' }}>NPAY Sheet Upload</strong>
             <br />
-            Required columns: <span style={{ color: '#f59e0b' }}>Account No, Net Type, Name, Energy Purchase, Bill Set Off, Retention Money, Payment</span>.
+            Required columns (7): <span style={{ fontWeight: 600 }}>Account No, Net Type, Name, Energy Purchase, Bill Set Off, Retention Money, Payment</span>.
             <br />
-            Values are read <em>directly from the uploaded Excel file</em> and displayed exactly as they appear — no recalculation is performed and no comparison is made with Master Data, CEB Assist, or NGEN.
+            Values are read <em>directly from the uploaded Excel file</em> and displayed exactly as they appear.
           </div>
         </div>
       </div>
@@ -6937,77 +6938,83 @@ const UploadPage = () => {
   //  MAIN RENDER
   // ════════════════════════════════════════════════════════════════════════
   return (
-    <div className="upload-workflow-page" style={{ width: '100%', boxSizing: 'border-box', padding: '2rem', maxWidth: 1100, margin: '0 auto' }}>
-      {/* Top Breadcrumb Header Bar matching Image 2 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.88rem', color: '#94a3b8' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#cbd5e1' }}>
-            <Upload size={15} color="#818cf8" />
-            <span>Upload Data</span>
+    <div className="upload-workflow-page page-wrapper animate-fade-in" style={{ width: '100%', boxSizing: 'border-box', padding: '2rem 2.5rem 4rem 2.5rem', maxWidth: 1600, margin: '0 auto' }}>
+      {/* Top Breadcrumb Header Bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <button onClick={() => navigate('/monthly-directory')} title="Back to Monthly Directory" style={{
+            padding: '0.45rem 0.95rem', borderRadius: 9, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
+            background: '#FFFFFF', border: '1px solid #E2E8F0',
+            color: '#334155', display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+            transition: 'all 0.15s ease'
+          }}>
+            <ArrowLeft size={14} /> Directory
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', color: '#64748B' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#2563EB', fontWeight: 600 }}>
+              <Upload size={16} />
+              <span>Upload Data</span>
+            </div>
+            <span style={{ color: '#CBD5E1' }}>›</span>
+            <span style={{ color: '#0F172A', fontWeight: 700 }}>
+              {session?.sessionId ? `Multi-File Import (Session ${session.sessionId})` : 'Multi-File Import (Session 150)'}
+            </span>
+            {billingContext?.month && (
+              <span style={{
+                background: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+                padding: '0.2rem 0.65rem',
+                borderRadius: 6,
+                fontSize: '0.75rem',
+                fontWeight: 700,
+                marginLeft: '0.4rem'
+              }}>
+                {billingContext.month} {billingContext.division ? `• ${billingContext.division}` : ''}
+              </span>
+            )}
           </div>
-          <span style={{ color: '#64748b' }}>›</span>
-          <span style={{ color: 'white', fontWeight: 600 }}>
-            {session?.sessionId ? `Multi-File Import (Session ${session.sessionId})` : 'Multi-File Import (Session 150)'}
-          </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-          <button onClick={() => navigate('/monthly-directory')} title="Back to Monthly Directory" style={{
-            padding: '0.45rem 0.95rem', borderRadius: 10, fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
-            background: '#F8FAFC', border: '1px solid var(--border-color)',
-            color: '#cbd5e1', display: 'flex', alignItems: 'center', gap: '0.4rem'
-          }}>
-            <ArrowLeft size={13} /> Directory
-          </button>
-
-          {/* Theme toggle */}
-          <button title="Toggle Theme" style={{ background: '#F1F5F9', border: '1px solid rgba(255,255,255,0.1)', width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#cbd5e1' }}>
-            <Sun size={17} />
-          </button>
-
-          {/* Notification Bell */}
-          <div style={{ position: 'relative' }}>
-            <button title="Notifications" style={{ background: '#F1F5F9', border: '1px solid rgba(255,255,255,0.1)', width: 36, height: 36, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#cbd5e1' }}>
-              <Bell size={17} />
-            </button>
-            <span style={{ position: 'absolute', top: -3, right: -3, width: 18, height: 18, borderRadius: '50%', background: '#6366f1', color: 'white', fontSize: '0.68rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>3</span>
-          </div>
-
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {/* User Avatar Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#F8FAFC', border: '1px solid rgba(255,255,255,0.08)', padding: '0.3rem 0.75rem', borderRadius: 30 }}>
-            <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', fontSize: '0.78rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#FFFFFF', border: '1px solid #E2E8F0', padding: '0.35rem 0.85rem', borderRadius: 30, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
+            <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #2563EB, #1D4ED8)', color: 'white', fontSize: '0.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               AD
             </div>
             <div style={{ fontSize: '0.78rem' }}>
-              <div style={{ fontWeight: 700, color: 'white', lineHeight: 1.2 }}>{user?.username || 'admin'}</div>
-              <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>{user?.role || 'Administrator'}</div>
+              <div style={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>{user?.username || 'admin'}</div>
+              <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{user?.role || 'Administrator'}</div>
             </div>
           </div>
         </div>
       </div>
 
       {activeView === 'history' ? renderHistory() : activeView === 'staged-review' ? renderStagedReview() : (
-        <div className="card" style={{ padding: '2rem', borderRadius: 16, background: '#FFFFFF', border: '1px solid var(--border)', boxShadow: 'var(--shadow-sm)' }}>
+        <div className="card" style={{ padding: '2.25rem 2.5rem', borderRadius: 18, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.05)' }}>
           {/* Rejection Alert Banner */}
           {latestRejected && wizardStep === 1 && !session && (
             <div style={{
               background: '#FEF2F2',
-              border: '1px solid #FCA5A5', borderRadius: 12,
+              border: '1px solid #FECACA', borderRadius: 14,
               padding: '1.25rem 1.5rem', marginBottom: '1.75rem',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem'
+              display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem',
+              boxShadow: '0 2px 6px rgba(220,38,38,0.05)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#FEE2E2', border: '1px solid #FCA5A5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <div style={{ width: 44, height: 44, borderRadius: 12, background: '#FEE2E2', border: '1px solid #FCA5A5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <AlertTriangle size={22} color="#DC2626" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 700, color: '#991B1B', fontSize: '1rem', letterSpacing: '-0.2px' }}>
+                  <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '1.02rem', letterSpacing: '-0.01em' }}>
                     Import Batch Rejected by Admin
                   </div>
-                  <div style={{ fontSize: '0.82rem', color: '#B91C1C', marginTop: '0.2rem' }}>
-                    Batch: <strong>{latestRejected.filename || 'Multi-File Import (Session 150)'}</strong> was rejected.
+                  <div style={{ fontSize: '0.84rem', color: '#B91C1C', marginTop: '0.2rem' }}>
+                    Batch: <strong style={{ color: '#7F1D1D' }}>{latestRejected.filename || 'Multi-File Import (Session 150)'}</strong> was rejected.
                   </div>
-                  <div style={{ fontSize: '0.78rem', color: '#7F1D1D', marginTop: '0.25rem' }}>
+                  <div style={{ fontSize: '0.8rem', color: '#7F1D1D', marginTop: '0.25rem' }}>
                     Please correct the issues in your Excel sheets and start a new import session below.
                   </div>
                 </div>
@@ -7018,13 +7025,14 @@ const UploadPage = () => {
                   showToast(latestRejected.rejectionReason ? `Rejection details: ${latestRejected.rejectionReason}` : 'Batch was rejected during review by Administrator.', 'warning');
                 }}
                 style={{
-                  padding: '0.5rem 1rem', borderRadius: 8,
-                  background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)',
-                  color: '#f87171', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '0.4rem', transition: 'all 0.2s ease'
+                  padding: '0.55rem 1.15rem', borderRadius: 8,
+                  background: '#DC2626', border: 'none',
+                  color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '0.45rem', transition: 'all 0.15s ease',
+                  boxShadow: '0 2px 4px rgba(220,38,38,0.2)'
                 }}
               >
-                View Rejection Details <ExternalLink size={13} />
+                View Rejection Details <ExternalLink size={14} />
               </button>
             </div>
           )}

@@ -443,6 +443,42 @@ const PaymentControlCenter = () => {
     setCurrentPage(0);
   };
 
+  // Helper to generate pagination page numbers layout
+  const getPageNumbers = () => {
+    const totalPages = customersData.totalPages || 1;
+    const pageNumbers = [];
+    if (totalPages <= 7) {
+      for (let i = 0; i < totalPages; i++) {
+        pageNumbers.push(i);
+      }
+    } else {
+      pageNumbers.push(0);
+      let start = Math.max(1, currentPage - 1);
+      let end = Math.min(totalPages - 2, currentPage + 1);
+
+      if (currentPage <= 2) {
+        end = 3;
+      } else if (currentPage >= totalPages - 3) {
+        start = totalPages - 4;
+      }
+
+      if (start > 1) {
+        pageNumbers.push('ellipsis-left');
+      }
+
+      for (let i = start; i <= end; i++) {
+        pageNumbers.push(i);
+      }
+
+      if (end < totalPages - 2) {
+        pageNumbers.push('ellipsis-right');
+      }
+
+      pageNumbers.push(totalPages - 1);
+    }
+    return pageNumbers;
+  };
+
   // ── Selection for Batch (Only READY records permitted) ─────────────
   const toggleSelectRecord = (recordKey, isEligible, accNo) => {
     if (!isEligible) {
@@ -785,7 +821,7 @@ const PaymentControlCenter = () => {
   }, [customersData.content, selectedRecords]);
 
   return (
-    <div className="page-wrapper" style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '1.75rem 2rem' }}>
+    <div className="page-wrapper" style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '1.75rem 2rem 3.5rem 2rem' }}>
       {/* ── HEADER ───────────────────────────────────────────────────── */}
       <div style={{ marginBottom: '1.75rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
         <div>
@@ -1476,7 +1512,7 @@ const PaymentControlCenter = () => {
 
       {/* ── 4. MAIN DATA TABLE (ALL, READY, ON_HOLD, REVIEW) ──────────── */}
       {activeTab !== 'BATCHES' && activeTab !== 'HISTORY' && (
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden', marginBottom: '3rem' }}>
           {/* Table Header Controls */}
           <div style={{
             padding: '0.85rem 1.25rem',
@@ -1879,7 +1915,39 @@ const PaymentControlCenter = () => {
                                     <span>{isExpanded ? 'Hide Obligations' : 'View Obligations'}</span>
                                   </button>
 
-                                  {/* Option 2: Release Payments (if eligible) */}
+                                  {/* Option 2: Hold Account (Admin or Officer - only if not already on hold and has ready records) */}
+                                  {!isStatusPaid && !isStatusHold && hasReady && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveDropdownAccount(null);
+                                        handleToggleHold(row.accountNo, false, row.billingMonth);
+                                      }}
+                                      title="Place this account on payment hold"
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        gap: '0.45rem',
+                                        width: '100%',
+                                        padding: '0.4rem 0.6rem',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        borderRadius: '5px',
+                                        fontSize: '0.73rem',
+                                        fontWeight: 600,
+                                        color: '#DC2626',
+                                        cursor: 'pointer',
+                                        textAlign: 'left'
+                                      }}
+                                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)'}
+                                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                                    >
+                                      <Lock size={13} style={{ color: '#DC2626' }} />
+                                      <span>Hold Account</span>
+                                    </button>
+                                  )}
+
+                                  {/* Option 3: Release Payments (if on hold / partial) */}
                                   {(isStatusPartial || isStatusHold || (row.onHoldRecordsCount > 0)) && (
                                     <button
                                       type="button"
@@ -2115,26 +2183,51 @@ const PaymentControlCenter = () => {
                                           </td>
 
                                           {/* Action button */}
-                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'center' }}>
-                                            <button
-                                              onClick={() => openCustomerDetails(row.accountNo, p.billingMonth, isPHold ? 'resolve' : 'overview', pKey)}
-                                              style={{
-                                                background: isPHold ? 'rgba(245, 158, 11, 0.12)' : '#F8FAFC',
-                                                border: isPHold ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid var(--border-color)',
-                                                color: isPHold ? '#d97706' : 'var(--text-primary)',
-                                                padding: '0.18rem 0.45rem',
-                                                borderRadius: '4px',
-                                                fontSize: '0.71rem',
-                                                fontWeight: 600,
-                                                cursor: 'pointer',
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '0.2rem'
-                                              }}
-                                            >
-                                              {isPHold ? <Wrench size={10} /> : <Eye size={10} />}
-                                              <span>{isPHold ? 'Resolve' : 'Inspect'}</span>
-                                            </button>
+                                          <td style={{ padding: '0.38rem 0.6rem', textAlign: 'center', whiteSpace: 'nowrap' }}>
+                                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                                              <button
+                                                onClick={() => openCustomerDetails(row.accountNo, p.billingMonth, isPHold ? 'resolve' : 'overview', pKey)}
+                                                style={{
+                                                  background: isPHold ? 'rgba(245, 158, 11, 0.12)' : '#F8FAFC',
+                                                  border: isPHold ? '1px solid rgba(245, 158, 11, 0.3)' : '1px solid var(--border-color)',
+                                                  color: isPHold ? '#d97706' : 'var(--text-primary)',
+                                                  padding: '0.18rem 0.45rem',
+                                                  borderRadius: '4px',
+                                                  fontSize: '0.71rem',
+                                                  fontWeight: 600,
+                                                  cursor: 'pointer',
+                                                  display: 'inline-flex',
+                                                  alignItems: 'center',
+                                                  gap: '0.2rem'
+                                                }}
+                                              >
+                                                {isPHold ? <Wrench size={10} /> : <Eye size={10} />}
+                                                <span>{isPHold ? 'Resolve' : 'Inspect'}</span>
+                                              </button>
+
+                                              {isPReady && (
+                                                <button
+                                                  onClick={() => handleToggleHold(row.accountNo, false, p.billingMonth, pKey)}
+                                                  title={`Hold payment obligation for ${p.billingMonth || 'month'}`}
+                                                  style={{
+                                                    background: 'rgba(239, 68, 68, 0.08)',
+                                                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                                                    color: '#dc2626',
+                                                    padding: '0.18rem 0.45rem',
+                                                    borderRadius: '4px',
+                                                    fontSize: '0.71rem',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '0.2rem'
+                                                  }}
+                                                >
+                                                  <Lock size={10} />
+                                                  <span>Hold</span>
+                                                </button>
+                                              )}
+                                            </div>
                                           </td>
                                         </tr>
                                       );
@@ -2161,41 +2254,97 @@ const PaymentControlCenter = () => {
             justifyContent: 'space-between',
             alignItems: 'center',
             fontSize: '0.82rem',
-            color: 'var(--text-secondary)'
+            color: 'var(--text-secondary)',
+            flexWrap: 'wrap',
+            gap: '1rem'
           }}>
-            <div>
-              Page <strong style={{ color: 'var(--text-primary)' }}>{currentPage + 1}</strong> of {customersData.totalPages || 1}
+            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              Showing {customersData.content.length > 0 ? (currentPage * pageSize + 1) : 0} to{' '}
+              {Math.min((currentPage + 1) * pageSize, customersData.totalElements)} of {customersData.totalElements.toLocaleString()} customers
+              {customersData.totalPages > 1 && (
+                <span style={{ marginLeft: '0.5rem', color: 'var(--text-muted)' }}>
+                  (Page {currentPage + 1} of {customersData.totalPages})
+                </span>
+              )}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-              <button
-                disabled={currentPage === 0}
-                onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+            {(customersData.totalPages || 1) > 1 ? (
+              <div className="pagination" style={{ margin: 0 }}>
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(p => Math.max(0, p - 1))}
+                  disabled={currentPage === 0 || loading}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+
+                {getPageNumbers().map((item, idx) => {
+                  if (item === 'ellipsis-left' || item === 'ellipsis-right') {
+                    return (
+                      <span
+                        key={`ellipsis-${idx}`}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          padding: '0 0.5rem',
+                          color: 'var(--text-secondary)',
+                          fontSize: '0.9rem',
+                          fontWeight: 600
+                        }}
+                      >
+                        ...
+                      </span>
+                    );
+                  }
+
+                  const pageNum = item;
+                  return (
+                    <button
+                      key={pageNum}
+                      className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(pageNum)}
+                      disabled={loading}
+                    >
+                      {pageNum + 1}
+                    </button>
+                  );
+                })}
+
+                <button
+                  className="pagination-btn"
+                  onClick={() => setCurrentPage(p => Math.min(p + 1, (customersData.totalPages || 1) - 1))}
+                  disabled={currentPage >= (customersData.totalPages - 1) || loading}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            ) : <div />}
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Rows per page:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(0);
+                }}
                 style={{
+                  appearance: 'auto',
+                  padding: '0.25rem 0.5rem',
+                  fontSize: '0.8rem',
                   background: '#FFFFFF',
-                  border: '1px solid var(--border-color)',
-                  color: currentPage === 0 ? 'var(--text-muted)' : 'var(--text-primary)',
-                  padding: '0.35rem 0.65rem',
+                  color: '#0F172A',
+                  border: '1px solid #E2E8F0',
                   borderRadius: '6px',
-                  cursor: currentPage === 0 ? 'not-allowed' : 'pointer'
+                  cursor: 'pointer',
+                  boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
                 }}
               >
-                <ChevronLeft size={16} />
-              </button>
-              <button
-                disabled={currentPage >= (customersData.totalPages - 1)}
-                onClick={() => setCurrentPage(p => p + 1)}
-                style={{
-                  background: '#FFFFFF',
-                  border: '1px solid var(--border-color)',
-                  color: currentPage >= (customersData.totalPages - 1) ? 'var(--text-muted)' : 'var(--text-primary)',
-                  padding: '0.35rem 0.65rem',
-                  borderRadius: '6px',
-                  cursor: currentPage >= (customersData.totalPages - 1) ? 'not-allowed' : 'pointer'
-                }}
-              >
-                <ChevronRight size={16} />
-              </button>
+                {[10, 15, 25, 50].map((sz) => (
+                  <option key={sz} value={sz}>{sz}</option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

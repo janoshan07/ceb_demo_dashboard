@@ -1326,7 +1326,7 @@ const CustomerDetails = () => {
   };
 
   return (
-    <div className="page-wrapper animate-fade-in" style={{ backgroundColor: '#F8FAFC', minHeight: '100%' }}>
+    <div className="page-wrapper animate-fade-in" style={{ backgroundColor: '#F8FAFC', minHeight: '100%', paddingBottom: '3.5rem' }}>
       <button onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '0.85rem', marginBottom: '0.75rem', fontWeight: 500, padding: 0 }}>
         <ArrowLeft size={14} /> Back to Dashboard
       </button>
@@ -1964,7 +1964,7 @@ const CustomerDetails = () => {
 
       {/* Customer List Display: Unified vs Grouped View */}
       {viewMode === 'SINGLE' ? (
-        <div className="card" style={{ borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+        <div className="card" style={{ borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden', marginBottom: '3rem' }}>
           <div className="table-container">
             {loading ? (
               <table className="custom-table" style={{ opacity: 0.8 }}>
@@ -2428,6 +2428,103 @@ const CustomerDetails = () => {
               document.body
             )}
           </div>
+
+          {/* Integrated Card Pagination Footer */}
+          {completenessFilter !== 'MISSING' && (
+            <div style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '0.85rem 1.25rem',
+              borderTop: '1px solid #E2E8F0',
+              background: '#FFFFFF',
+              flexWrap: 'wrap',
+              gap: '1rem'
+            }}>
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                Showing {totalElements === 0 ? 0 : currentPage * pageSize + 1} to {Math.min((currentPage + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} customers
+              </div>
+              
+              {totalPages > 1 ? (
+                <div className="pagination" style={{ margin: 0 }}>
+                  <button 
+                    className="pagination-btn" 
+                    onClick={() => setCurrentPage(prev => Math.max(prev - 1, 0))}
+                    disabled={currentPage === 0 || loading}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  
+                  {getPageNumbers().map((item, idx) => {
+                    if (item === 'ellipsis-left' || item === 'ellipsis-right') {
+                      return (
+                        <span 
+                          key={`ellipsis-${idx}`} 
+                          style={{ 
+                            display: 'inline-flex', 
+                            alignItems: 'center', 
+                            justifyContent: 'center', 
+                            padding: '0 0.5rem', 
+                            color: 'var(--text-secondary)',
+                            fontSize: '0.9rem',
+                            fontWeight: 600
+                          }}
+                        >
+                          ...
+                        </span>
+                      );
+                    }
+                    
+                    const pageNum = item;
+                    return (
+                      <button
+                        key={pageNum}
+                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
+                        onClick={() => setCurrentPage(pageNum)}
+                        disabled={loading}
+                      >
+                        {pageNum + 1}
+                      </button>
+                    );
+                  })}
+                  
+                  <button 
+                    className="pagination-btn" 
+                    onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages - 1))}
+                    disabled={currentPage >= totalPages - 1 || loading}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              ) : <div />}
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Rows per page:</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(0);
+                  }}
+                  style={{
+                    appearance: 'auto',
+                    padding: '0.25rem 0.5rem',
+                    fontSize: '0.8rem',
+                    background: '#FFFFFF',
+                    color: '#0F172A',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '6px',
+                    cursor: 'pointer',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.04)'
+                  }}
+                >
+                  {[5, 10, 20, 50].map((sz) => (
+                    <option key={sz} value={sz}>{sz}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
         </div>
       ) : customers.length === 0 ? (
         <div className="card" style={{ padding: '3.5rem 1.5rem', textAlign: 'center', color: '#64748B', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
@@ -2676,9 +2773,22 @@ const CustomerDetails = () => {
         </div>
       )}
 
-        {/* Pagination controls */}
-        {completenessFilter !== 'MISSING' && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
+        {/* Pagination controls for Grouped View */}
+        {viewMode !== 'SINGLE' && completenessFilter !== 'MISSING' && (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: '1.5rem',
+            marginBottom: '3rem',
+            padding: '0.85rem 1.25rem',
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: '12px',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          }}>
             <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
               Showing {totalElements === 0 ? 0 : currentPage * pageSize + 1} to {Math.min((currentPage + 1) * pageSize, totalElements)} of {totalElements.toLocaleString()} customers
             </div>

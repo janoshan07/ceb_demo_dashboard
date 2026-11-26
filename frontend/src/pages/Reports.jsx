@@ -33,7 +33,7 @@ const Reports = () => {
   const { authFetch } = useAuth();
   
   // States
-  const [reportType, setReportType] = useState('MONTHLY_REVENUE');
+  const [reportType, setReportType] = useState('PAYMENT_READY');
   const [billingMonth, setBillingMonth] = useState('ALL');
   const [availableMonths, setAvailableMonths] = useState(['July 2026', 'August 2026']);
   const [branchCode, setBranchCode] = useState('');

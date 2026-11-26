@@ -2054,12 +2054,12 @@ const PaymentControlCenter = () => {
 
                                           {/* Stamp Duty */}
                                           <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#dc2626' }}>
-                                            {formatLKR(p.stampDuty != null ? p.stampDuty : (Number(p.totalPayable) > 25000 ? 25 : 0))}
+                                            {formatLKR(p.stampDuty != null ? p.stampDuty : (Number(p.totalPayable) >= 25000 ? 25 : 0))}
                                           </td>
 
                                           {/* Amount Payable */}
                                           <td style={{ padding: '0.38rem 0.6rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#059669' }}>
-                                            {formatLKR(p.amountPayable != null ? p.amountPayable : (Number(p.totalPayable) > 25000 ? Math.max(0, Number(p.totalPayable) - 25) : Number(p.totalPayable)))}
+                                            {formatLKR(p.amountPayable != null ? p.amountPayable : (Number(p.totalPayable) >= 25000 ? Math.max(0, Number(p.totalPayable) - 25) : Number(p.totalPayable)))}
                                           </td>
 
                                           {/* Record Status Badge */}
@@ -2510,10 +2510,10 @@ const PaymentControlCenter = () => {
                         {formatLKR(item.totalPayable)}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#f87171' }}>
-                        {formatLKR(item.stampDuty != null ? item.stampDuty : (Number(item.totalPayable) > 25000 ? 25 : 0))}
+                        {formatLKR(item.stampDuty != null ? item.stampDuty : (Number(item.totalPayable) >= 25000 ? 25 : 0))}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: '#10b981' }}>
-                        {formatLKR(item.amountPayable != null ? item.amountPayable : (Number(item.totalPayable) > 25000 ? Math.max(0, Number(item.totalPayable) - 25) : Number(item.totalPayable)))}
+                        {formatLKR(item.amountPayable != null ? item.amountPayable : (Number(item.totalPayable) >= 25000 ? Math.max(0, Number(item.totalPayable) - 25) : Number(item.totalPayable)))}
                       </td>
                       <td style={{ padding: '0.85rem 1rem', textAlign: 'center' }}>
                         <span style={{ padding: '0.2rem 0.55rem', borderRadius: '4px', background: 'rgba(16, 185, 129, 0.2)', color: '#10b981', fontWeight: 800, fontSize: '0.74rem' }}>
@@ -3505,10 +3505,10 @@ const PaymentControlCenter = () => {
                         {formatLKR(item.totalPayable)}
                       </td>
                       <td style={{ padding: '0.65rem 0.85rem', textAlign: 'right', fontFamily: 'monospace', color: '#f87171', fontWeight: 700 }}>
-                        {formatLKR(item.stampDuty != null ? item.stampDuty : (Number(item.totalPayable) > 25000 ? 25 : 0))}
+                        {formatLKR(item.stampDuty != null ? item.stampDuty : (Number(item.totalPayable) >= 25000 ? 25 : 0))}
                       </td>
                       <td style={{ padding: '0.65rem 0.85rem', textAlign: 'right', fontFamily: 'monospace', color: '#10b981', fontWeight: 700 }}>
-                        {formatLKR(item.amountPayable != null ? item.amountPayable : (Number(item.totalPayable) > 25000 ? Math.max(0, Number(item.totalPayable) - 25) : Number(item.totalPayable)))}
+                        {formatLKR(item.amountPayable != null ? item.amountPayable : (Number(item.totalPayable) >= 25000 ? Math.max(0, Number(item.totalPayable) - 25) : Number(item.totalPayable)))}
                       </td>
                       <td style={{ padding: '0.65rem 0.85rem', textAlign: 'center' }}>
                         <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', fontSize: '0.74rem', fontWeight: 600 }}>

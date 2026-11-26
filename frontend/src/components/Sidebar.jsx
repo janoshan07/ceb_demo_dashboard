@@ -7,7 +7,6 @@ import {
   ShieldCheck, 
   CreditCard, 
   BarChart3, 
-  Settings, 
   LogOut, 
   ChevronLeft, 
   ChevronRight
@@ -119,17 +118,6 @@ const Sidebar = () => {
             {isCollapsed && <div className="sidebar-group-divider" />}
             <ul className="sidebar-menu">
               <NavItem to="/reports" icon={BarChart3} label="Reports" />
-            </ul>
-          </div>
-        )}
-
-        {/* SYSTEM (admin only) */}
-        {user.role === 'ADMIN' && (
-          <div className="sidebar-group">
-            {!isCollapsed && <div className="sidebar-group-header">System</div>}
-            {isCollapsed && <div className="sidebar-group-divider" />}
-            <ul className="sidebar-menu">
-              <NavItem to="/admin" icon={Settings} label="Settings" />
             </ul>
           </div>
         )}

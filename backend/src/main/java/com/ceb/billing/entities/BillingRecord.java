@@ -119,7 +119,7 @@ public class BillingRecord {
             settled = Math.max(0.0, this.energyPurchase - setOff);
         }
         if (settled != null) {
-            this.stampDuty = settled > 25000.0 ? 25.0 : 0.0;
+            this.stampDuty = settled >= 25000.0 ? 25.0 : 0.0;
             this.amountPayable = Math.max(0.0, settled - this.stampDuty);
         } else {
             this.stampDuty = 0.0;
@@ -314,7 +314,7 @@ public class BillingRecord {
             double setOff = this.billSetOff != null ? this.billSetOff : 0.0;
             settled = Math.max(0.0, this.energyPurchase - setOff);
         }
-        return (settled != null && settled > 25000.0) ? 25.0 : 0.0;
+        return (settled != null && settled >= 25000.0) ? 25.0 : 0.0;
     }
 
     public void setStampDuty(Double stampDuty) {
@@ -329,7 +329,7 @@ public class BillingRecord {
             settled = Math.max(0.0, this.energyPurchase - setOff);
         }
         if (settled == null) return 0.0;
-        return settled > 25000.0 ? Math.max(0.0, settled - 25.0) : settled;
+        return settled >= 25000.0 ? Math.max(0.0, settled - 25.0) : settled;
     }
 
     public void setAmountPayable(Double amountPayable) {

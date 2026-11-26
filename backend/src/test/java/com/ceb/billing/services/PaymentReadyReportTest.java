@@ -102,7 +102,7 @@ public class PaymentReadyReportTest {
         double current = (double) rec.getOrDefault("salesAmount", 0.0);
         double setOff = (double) rec.getOrDefault("billSetOff", 0.0);
         double settled = Math.max(0.0, current - setOff);
-        double stamp = settled > 25000.0 ? 25.0 : 0.0;
+        double stamp = settled >= 25000.0 ? 25.0 : 0.0;
         double payable = Math.max(0.0, settled - stamp);
 
         Map<String, Double> fin = new LinkedHashMap<>();

@@ -325,7 +325,7 @@ public class PaymentControlService {
         }
 
         double settledAmount = totalPayable != null ? totalPayable : 0.0;
-        double stampDuty = settledAmount > 25000.0 ? 25.0 : 0.0;
+        double stampDuty = settledAmount >= 25000.0 ? 25.0 : 0.0;
         double amountPayable = Math.max(0.0, settledAmount - stampDuty);
 
         fin.put("currentPayment", Math.round(currentPayment * 100.0) / 100.0);

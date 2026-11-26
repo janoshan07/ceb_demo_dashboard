@@ -3561,7 +3561,7 @@ const UploadPage = () => {
     const warnDup = (mainDataset?.warningCount || 0) + (mainDataset?.duplicateCount || 0);
     if (warnDup > 0 || rejectedCount > 0) {
       const rejNote = rejectedCount > 0
-        ? `${rejectedCount} incomplete record(s) (missing billing generation or payment records) have been automatically moved to the Rejected list and will NOT be imported. `
+        ? `${rejectedCount} rejected record(s) (missing billing records or zero payment amount) have been automatically moved to the Rejected list and will NOT be imported. `
         : '';
       const warnNote = warnDup > 0
         ? `${warnDup} merged record(s) still have warnings (field mismatches or missing values) or duplicate Account Numbers carried from NGEN/NPAY. These do not block approval and remain reviewable during Master Data comparison. `
@@ -5115,7 +5115,7 @@ const UploadPage = () => {
         {(rejectedCount || 0) > 0 && (
           <div style={{ background: 'rgba(244,63,94,0.08)', border: '1px solid rgba(244,63,94,0.25)', borderRadius: 10, padding: '0.7rem 1rem', marginBottom: '1rem', display: 'flex', gap: '0.6rem', alignItems: 'flex-start', fontSize: '0.78rem', color: '#475569' }}>
             <XCircle size={15} color="#f43f5e" style={{ marginTop: 1, flexShrink: 0 }} />
-            <div><strong style={{ color: '#f43f5e' }}>{rejectedCount} incomplete record(s) auto-removed.</strong> Account Numbers missing billing records (both NGEN generation and NPAY payment) are moved to the <strong>Rejected</strong> list and excluded from the Main Dataset. They are shown here for review only and are not imported. Duplicate records are not affected.</div>
+            <div><strong style={{ color: '#f43f5e' }}>{rejectedCount} rejected record(s) excluded.</strong> Accounts missing billing records or having a payment amount of 0.00 are moved to the <strong>Rejected</strong> list and excluded from the Main Dataset. They are shown here for review only and are not imported. Duplicate records are not affected.</div>
           </div>
         )}
 
@@ -5177,7 +5177,7 @@ const UploadPage = () => {
           <div style={{ background: '#FFF1F2', border: '1px solid #FECDD3', borderRadius: 8, padding: '0.65rem 0.9rem', marginBottom: '1rem', display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.78rem', color: '#9F1239' }}>
             <XCircle size={15} style={{ flexShrink: 0, marginTop: 2, color: '#E11D48' }} />
             <div>
-              <strong>Rejected Records Notice ({rejectedCount} accounts):</strong> These accounts were present in the CEB Assist upload (meter reading records) but have no solar generation record in NGEN and/or payment settlement record in NPAY. They are safely excluded from the final billing dataset and will NOT be committed into monthly directory snapshots.
+              <strong>Rejected Records Notice ({rejectedCount} accounts):</strong> These accounts either have no solar generation record in NGEN and/or payment settlement record in NPAY, or have a payment amount equal to 0.00. They are safely excluded from the final billing dataset and will NOT be committed into monthly directory snapshots.
             </div>
           </div>
         )}

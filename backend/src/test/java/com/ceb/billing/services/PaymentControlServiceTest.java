@@ -113,7 +113,7 @@ public class PaymentControlServiceTest {
 
         assertEquals(30000.0, fin.get("currentPayment"));
         assertEquals(5000.0, fin.get("billSetOff"));
-        assertEquals(25000.0, fin.get("totalPayable"));
+        assertEquals(24975.0, fin.get("totalPayable"));
         assertEquals(12000.0, fin.get("outstandingBalance"));
     }
 
@@ -234,16 +234,16 @@ public class PaymentControlServiceTest {
     }
 
     @Test
-    public void testN_StampDuty_Exactly25000_ZeroStampDuty() {
+    public void testN_StampDuty_Exactly25000_AppliesRs25Deduction() {
         Map<String, Object> rec = createValidCustomerRecord();
         rec.put("paymentSettled", 25000.0);
 
         Map<String, Double> fin = service.extractFinancials(rec);
 
         assertEquals(25000.0, fin.get("paymentSettled"));
-        assertEquals(0.0, fin.get("stampDuty"));
-        assertEquals(25000.0, fin.get("amountPayable"));
-        assertEquals(25000.0, fin.get("totalPayable"));
+        assertEquals(25.0, fin.get("stampDuty"));
+        assertEquals(24975.0, fin.get("amountPayable"));
+        assertEquals(24975.0, fin.get("totalPayable"));
     }
 
     @Test

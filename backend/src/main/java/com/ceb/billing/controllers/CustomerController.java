@@ -2005,7 +2005,7 @@ public class CustomerController {
                 settled = Math.max(0.0, ePurchase - so);
             }
             double settledVal = settled != null ? settled : 0.0;
-            double stampDuty = settledVal > 25000.0 ? 25.0 : 0.0;
+            double stampDuty = settledVal >= 25000.0 ? 25.0 : 0.0;
             double amountPayable = Math.max(0.0, settledVal - stampDuty);
 
             dto.put("payment", settledVal);
@@ -2102,7 +2102,7 @@ public class CustomerController {
                 settled = Math.max(0.0, ePurchase - so);
             }
             double settledVal = settled != null ? settled : 0.0;
-            double stampDuty = settledVal > 25000.0 ? 25.0 : 0.0;
+            double stampDuty = settledVal >= 25000.0 ? 25.0 : 0.0;
             double amountPayable = Math.max(0.0, settledVal - stampDuty);
 
             dto.put("payment", settledVal);
@@ -2159,7 +2159,7 @@ public class CustomerController {
                 settled = Math.max(0.0, br.getEnergyPurchase() - setOff);
             }
             double settledVal = settled != null ? settled : 0.0;
-            double stampDuty = settledVal > 25000.0 ? 25.0 : 0.0;
+            double stampDuty = settledVal >= 25000.0 ? 25.0 : 0.0;
             double amountPayable = Math.max(0.0, settledVal - stampDuty);
 
             dto.put("paymentSettled",   br.getPaymentSettled() != null ? br.getPaymentSettled() : settledVal);

@@ -3387,6 +3387,15 @@ public class MultiFileImportService {
                     }
                 }
 
+                // ── 9b. Exclude zero payment records (payment == 0.00) from settlement ──
+                Double paymentVal = parseDouble(row.get("payment"));
+                boolean isZeroPayment = paymentVal != null && Math.abs(paymentVal) <= 1e-4;
+                if (!incomplete && isZeroPayment) {
+                    incomplete = true;
+                    row.put("rejected", true);
+                    row.put("rejectionReason", "Payment amount is 0.00 — zero payment excluded from settlement");
+                }
+
                 // ── 10. Status precedence: REJECTED > ERROR > WARNING > MULTIPLE_PAYMENT > VALID ──
                 String status;
                 if (incomplete) status = "REJECTED";
@@ -3480,6 +3489,9 @@ public class MultiFileImportService {
                 finalRow.putAll(corr);
             }
             revalidateMergedRow(finalRow);
+            if (Boolean.TRUE.equals(finalRow.get("rejected")) || "REJECTED".equalsIgnoreCase(strVal(finalRow.get("status")))) {
+                continue;
+            }
             correctedDataset.add(finalRow);
         }
 
@@ -3521,13 +3533,35 @@ public class MultiFileImportService {
         }
 
         // Revalidate the merged primary rows (kept in MAIN_DATA_CACHE, used downstream).
-        MAIN_DATA_CACHE.put(sessionId, applyCorrectionsAndRevalidate(mainDataset, corrections));
+        List<Map<String, Object>> revalidatedMain = applyCorrectionsAndRevalidate(mainDataset, corrections);
+        // Revalidate the review-only rejected (incomplete merge / zero payment) rows separately (kept in MAIN_REJECTED_CACHE).
+        List<Map<String, Object>> rejected = MAIN_REJECTED_CACHE.getOrDefault(sessionId, new ArrayList<>());
+        List<Map<String, Object>> revalidatedRejected = applyCorrectionsAndRevalidate(rejected, corrections);
+
+        List<Map<String, Object>> newMain = new ArrayList<>();
+        List<Map<String, Object>> finalRejected = new ArrayList<>();
+
+        for (Map<String, Object> r : revalidatedMain) {
+            if (Boolean.TRUE.equals(r.get("rejected")) || "REJECTED".equalsIgnoreCase(strVal(r.get("status")))) {
+                finalRejected.add(r);
+            } else {
+                newMain.add(r);
+            }
+        }
+        for (Map<String, Object> r : revalidatedRejected) {
+            if (Boolean.TRUE.equals(r.get("rejected")) || "REJECTED".equalsIgnoreCase(strVal(r.get("status")))) {
+                finalRejected.add(r);
+            } else {
+                newMain.add(r);
+            }
+        }
+
+        MAIN_DATA_CACHE.put(sessionId, newMain);
+        MAIN_REJECTED_CACHE.put(sessionId, finalRejected);
+
         // Revalidate the display-only duplicate rows separately (kept in MAIN_DUP_CACHE).
         List<Map<String, Object>> dups = MAIN_DUP_CACHE.getOrDefault(sessionId, new ArrayList<>());
         MAIN_DUP_CACHE.put(sessionId, applyCorrectionsAndRevalidate(dups, corrections));
-        // Revalidate the review-only rejected (incomplete merge) rows separately (kept in MAIN_REJECTED_CACHE).
-        List<Map<String, Object>> rejected = MAIN_REJECTED_CACHE.getOrDefault(sessionId, new ArrayList<>());
-        MAIN_REJECTED_CACHE.put(sessionId, applyCorrectionsAndRevalidate(rejected, corrections));
 
         return getMainDatasetWithDuplicates(sessionId);
     }
@@ -4789,11 +4823,24 @@ public class MultiFileImportService {
 
         if (accountNo == null || accountNo.trim().isEmpty()) errors.add("Account No is missing");
 
-        // Incomplete merges: only records missing BOTH NGEN and NPAY are auto-rejected
-        boolean incomplete = !hasNgen && !hasNpay;
+        // Incomplete merges / Zero payment: records missing billing data or with payment == 0 are auto-rejected
+        Double paymentVal = parseDouble(row.get("payment"));
+        boolean isZeroPayment = paymentVal != null && Math.abs(paymentVal) <= 1e-4;
+
+        boolean incomplete = (!hasNgen && !hasNpay) || (hasCeb && (!hasNgen || !hasNpay)) || isZeroPayment;
         if (incomplete) {
             row.put("rejected", true);
-            row.put("rejectionReason", "Incomplete merge — missing both NGEN generation and NPAY payment records");
+            if (!hasNgen && !hasNpay) {
+                row.put("rejectionReason", "Incomplete merge — missing both NGEN generation and NPAY payment records");
+            } else if (hasCeb && !hasNgen) {
+                row.put("rejectionReason", "Missing in NGEN");
+            } else if (hasCeb && !hasNpay) {
+                row.put("rejectionReason", "Missing in NPAY");
+            } else if (isZeroPayment) {
+                row.put("rejectionReason", "Payment amount is 0.00 — zero payment excluded from settlement");
+            } else {
+                row.put("rejectionReason", "Incomplete merge");
+            }
         } else {
             row.remove("rejected");
             row.remove("rejectionReason");

@@ -431,7 +431,7 @@ const CustomerDetails = () => {
             retentionMoney: fin.retentionMoney != null ? fin.retentionMoney : r.retentionMoney,
             paymentSettled: settled,
             payment: settled,
-            stampDuty: fin.stampDuty != null ? fin.stampDuty : (settled > 25000 ? 25 : 0),
+            stampDuty: fin.stampDuty != null ? fin.stampDuty : (settled >= 25000 ? 25 : 0),
             amountPayable: fin.totalPayable != null ? fin.totalPayable : settled,
             totalPayable: fin.totalPayable != null ? fin.totalPayable : settled,
             outstandingBalance: fin.outstandingBalance != null ? fin.outstandingBalance : r.outstandingBalance,
@@ -3978,8 +3978,8 @@ const CustomerDetails = () => {
                               const status = getBillPaymentStatus(bill);
                               const settledAmt = bill.paymentSettled != null ? bill.paymentSettled : bill.payment;
                               const numSettled = Number(settledAmt || 0);
-                              const stampDutyAmt = bill.stampDuty != null ? Number(bill.stampDuty) : (numSettled > 25000 ? 25 : 0);
-                              const amountPayable = bill.amountPayable != null ? Number(bill.amountPayable) : (bill.totalPayable != null ? Number(bill.totalPayable) : (numSettled > 25000 ? Math.max(0, numSettled - 25) : numSettled));
+                              const stampDutyAmt = bill.stampDuty != null ? Number(bill.stampDuty) : (numSettled >= 25000 ? 25 : 0);
+                              const amountPayable = bill.amountPayable != null ? Number(bill.amountPayable) : (bill.totalPayable != null ? Number(bill.totalPayable) : (numSettled >= 25000 ? Math.max(0, numSettled - 25) : numSettled));
                               const outstandingAmt = Number(bill.outstandingBalance || 0);
                               const grossSalesAmt = bill.energyPurchase != null ? bill.energyPurchase : bill.totalAmount;
                               const isMultiObligation = grp.bills.length > 1;
@@ -4279,8 +4279,8 @@ const CustomerDetails = () => {
                             const isMulti = (monthCounts[m] || 0) > 1;
                             const settledAmt = bill.paymentSettled != null ? bill.paymentSettled : bill.payment;
                             const numSettled = Number(settledAmt || 0);
-                            const stampDutyAmt = bill.stampDuty != null ? Number(bill.stampDuty) : (numSettled > 25000 ? 25 : 0);
-                            const amountPayable = bill.amountPayable != null ? Number(bill.amountPayable) : (bill.totalPayable != null ? Number(bill.totalPayable) : (numSettled > 25000 ? Math.max(0, numSettled - 25) : numSettled));
+                            const stampDutyAmt = bill.stampDuty != null ? Number(bill.stampDuty) : (numSettled >= 25000 ? 25 : 0);
+                            const amountPayable = bill.amountPayable != null ? Number(bill.amountPayable) : (bill.totalPayable != null ? Number(bill.totalPayable) : (numSettled >= 25000 ? Math.max(0, numSettled - 25) : numSettled));
                             const outstandingAmt = Number(bill.outstandingBalance || 0);
 
                             return (

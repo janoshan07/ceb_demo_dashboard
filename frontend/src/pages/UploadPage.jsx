@@ -2251,6 +2251,8 @@ const UploadPage = () => {
   const [editMainRateValue, setEditMainRateValue] = useState('');
   const [editMasterNameValue, setEditMasterNameValue] = useState('');
   const [editUploadedNameValue, setEditUploadedNameValue] = useState('');
+  const [editMasterNetTypeValue, setEditMasterNetTypeValue] = useState('');
+  const [editMainNetTypeValue, setEditMainNetTypeValue] = useState('');
   const [editMasterActive, setEditMasterActive] = useState(false);
   const [editUploadedActive, setEditUploadedActive] = useState(false);
   const [editMismatchSaving, setEditMismatchSaving] = useState(false);
@@ -3950,7 +3952,15 @@ const UploadPage = () => {
   const handleEditMismatch = async (field, accountNo, newValue) => {
     const sessionId = session?.sessionId;
     if (!sessionId) return;
-    const flagKeyByField = { name: 'nameMatch', unitRate: 'unitRateMatch', masterUnitRate: 'unitRateMatch', netType: 'netTypeMatch' };
+    const flagKeyByField = {
+      name: 'nameMatch',
+      unitRate: 'unitRateMatch',
+      masterUnitRate: 'unitRateMatch',
+      bothUnitRates: 'unitRateMatch',
+      netType: 'netTypeMatch',
+      bothNetTypes: 'netTypeMatch',
+      masterNetType: 'netTypeMatch'
+    };
     const flagKey = flagKeyByField[field];
     if (!flagKey) return;
     try {
@@ -4058,6 +4068,62 @@ const UploadPage = () => {
       setEditMainRateValue('');
       showToast(
         (data.resolved || newFlag === 'MATCH') ? '✅ Unit Rate mismatch resolved — record marked Valid.' : '✏️ Unit Rates updated — still a mismatch, kept in review.',
+        (data.resolved || newFlag === 'MATCH') ? 'success' : 'info'
+      );
+    } catch (e) {
+      showToast('Edit failed: ' + e.message, 'error');
+    } finally {
+      setEditMismatchSaving(false);
+    }
+  };
+
+  const handleEditBothNetTypes = async (accountNo, masterValue, mainValue) => {
+    const sessionId = session?.sessionId;
+    if (!sessionId) return;
+    try {
+      setEditMismatchSaving(true);
+      const fd = new FormData();
+      fd.append('accountNo', String(accountNo));
+      fd.append('field', 'bothNetTypes');
+      fd.append('newValue', `${masterValue ?? ''}|${mainValue ?? ''}`);
+      const res = await authFetch(`/api/officer/import/${sessionId}/edit-mismatch-field`, { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) { showToast(data.message || 'Edit failed.', 'error'); return; }
+      const acc = String(accountNo).trim();
+      const newFlag = data.flag;
+
+      const vs = data.validationSummary || data || {};
+      setMasterComparison({
+        rows: data.rows || [],
+        totalRecords: vs.totalRecords ?? 0,
+        uniqueCustomers: vs.uniqueCustomers ?? 0,
+        validCount: vs.validCount ?? 0,
+        errorCount: vs.errorCount ?? 0,
+        warningCount: vs.warningCount ?? 0,
+        duplicateCount: vs.duplicateCount ?? 0,
+        newCustomersCount: vs.newCustomersCount ?? 0,
+        existingCustomersCount: vs.existingCustomersCount ?? 0,
+        missingDetailsCount: vs.missingDetailsCount ?? 0,
+        noBillingDataCount: vs.noBillingDataCount ?? 0,
+        nameMismatchCount: vs.nameMismatchCount ?? 0,
+        unitRateMismatchCount: vs.unitRateMismatchCount ?? 0,
+        netTypeMismatchCount: vs.netTypeMismatchCount ?? 0,
+        agreementExpiredCount: vs.agreementExpiredCount ?? 0,
+        agreementExpiringSoonCount: vs.agreementExpiringSoonCount ?? 0,
+        matchedCount: vs.matchedCount ?? 0,
+        mismatchCount: vs.mismatchCount ?? 0,
+        notFoundCount: vs.notFoundCount ?? 0
+      });
+
+      if (data.resolved || newFlag === 'MATCH') {
+        setNetTypeMismatchSelected(prev => prev.filter(x => String(x).trim() !== acc));
+      }
+
+      setEditingMismatch(null);
+      setEditMasterNetTypeValue('');
+      setEditMainNetTypeValue('');
+      showToast(
+        (data.resolved || newFlag === 'MATCH') ? '✅ Net Type mismatch resolved — record marked Valid.' : '✏️ Net Types updated — still a mismatch, kept in review.',
         (data.resolved || newFlag === 'MATCH') ? 'success' : 'info'
       );
     } catch (e) {
@@ -5363,7 +5429,7 @@ const UploadPage = () => {
         </div>
       );
     }
-    const { rows, totalRecords, errorCount, warningCount, validCount, newCustomersCount, noBillingDataCount, duplicateCount, multiplePaymentCount: backendMultiCount, nameMismatchCount, unitRateMismatchCount, netTypeMismatchCount, matchedCount, mismatchCount, notFoundCount } = masterComparison;
+    const { rows, totalRecords, errorCount, warningCount, validCount, newCustomersCount, noBillingDataCount, duplicateCount, multiplePaymentCount: backendMultiCount, nameMismatchCount, unitRateMismatchCount, netTypeMismatchCount, matchedCount, mismatchCount, notFoundCount, rejectedCount: backendRejectedCount } = masterComparison;
     const hasErrors = (errorCount || 0) > 0;
     const isNewCust = r => r.masterDataFound === false || r.isNewCustomer === true;
     const isPaymentHold = r => r.paymentHold === true;
@@ -5375,6 +5441,8 @@ const UploadPage = () => {
     const isDup = r => !isMultiplePayment(r) && (r.status === 'DUPLICATE' || r.hasDuplicateSources === true || r.isDuplicateEntry === true);
     const multiplePaymentCount = backendMultiCount ?? (rows || []).filter(isMultiplePayment).length;
     const actualDupCount = duplicateCount ?? (rows || []).filter(isDup).length;
+    const actualRejectedCount = backendRejectedCount ?? (rows || []).filter(isRejected).length;
+    const activeRecordsCount = (rows || []).filter(r => !isRejected(r)).length;
 
     const searchedRows = (rows || []).filter(r => {
       if (!comparisonSearchText || comparisonSearchText.trim() === '') return true;
@@ -5419,11 +5487,11 @@ const UploadPage = () => {
     const agreementExpiringCount = masterComparison.agreementExpiringSoonCount ?? agreementRows.filter(r => r.agreementStatus === 'EXPIRING_SOON').length;
     const agreementActiveCount = agreementRows.filter(r => r.agreementStatus === 'ACTIVE').length;
     const filteredRows = searchedRows.filter(r => {
-      if (masterComparisonFilter === 'ALL') return true;
+      if (masterComparisonFilter === 'ALL') return !isRejected(r);
       if (masterComparisonFilter === 'VALID') return r.status === 'VALID' || isMultiplePayment(r);
       if (masterComparisonFilter === 'MULTIPLE_PAYMENT') return isMultiplePayment(r);
       if (masterComparisonFilter === 'NO_BILLING_DATA') return isNoBill(r);
-      if (masterComparisonFilter === 'REJECTED') return r.status === 'REJECTED';
+      if (masterComparisonFilter === 'REJECTED') return isRejected(r);
       if (masterComparisonFilter === 'DUPLICATE') return isDup(r);
       if (masterComparisonFilter === 'NAME_MISMATCH') return r.nameMatch === 'MISMATCH';
       if (masterComparisonFilter === 'UNIT_RATE_MISMATCH') return r.unitRateMatch === 'MISMATCH';
@@ -5467,7 +5535,7 @@ const UploadPage = () => {
           value={comparisonSearchText}
           onChange={setComparisonSearchText}
           count={searchedRows.length}
-          totalCount={totalRecords}
+          totalCount={activeRecordsCount || totalRecords || 0}
           onToggleFilters={() => setShowComparisonFilters(!showComparisonFilters)}
           showFilters={showComparisonFilters}
         />
@@ -5476,11 +5544,11 @@ const UploadPage = () => {
         {showComparisonFilters && (
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', flexWrap: 'wrap' }}>
             {[
-              { key: 'ALL', label: 'All Records', count: totalRecords || 0, color: '#475569' },
+              { key: 'ALL', label: 'All Records', count: activeRecordsCount || totalRecords || 0, color: '#475569' },
               { key: 'VALID', label: 'Valid', count: validCount || 0, color: '#10b981' },
               { key: 'MULTIPLE_PAYMENT', label: 'Multiple Payments', count: multiplePaymentCount || 0, color: '#818cf8' },
               { key: 'NO_BILLING_DATA', label: 'Outstanding Customers', count: noBillingDataCount || 0, color: '#38bdf8' },
-              { key: 'REJECTED', label: 'Rejected', count: (rows || []).filter(r => r.status === 'REJECTED').length, color: '#f43f5e' },
+              { key: 'REJECTED', label: 'Rejected', count: actualRejectedCount, color: '#f43f5e' },
               { key: 'DUPLICATE', label: 'Duplicate Records', count: actualDupCount || 0, color: '#ec4899' },
               { key: 'NAME_MISMATCH', label: 'Name Mismatch Review', count: nameMismatchCount || 0, color: '#fb7185' },
               { key: 'UNIT_RATE_MISMATCH', label: 'Unit Rate Mismatch Review', count: unitRateMismatchCount || 0, color: '#D97706' },
@@ -5955,19 +6023,40 @@ const UploadPage = () => {
                                 </td>
                                 <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, whiteSpace: 'nowrap' }}>{row.refNo || '—'}</td>
                                 <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace', fontWeight: 600, whiteSpace: 'nowrap' }}>{row.accountNo || '—'}</td>
-                                <td style={{ padding: '0.5rem 0.75rem' }}>{row.masterNetType || '—'}</td>
                                 <td style={{ padding: '0.5rem 0.75rem' }}>
                                   {isEditing ? (
                                     <select
-                                      value={editMismatchValue}
+                                      value={editMasterNetTypeValue}
                                       autoFocus
-                                      onChange={e => setEditMismatchValue(e.target.value)}
-                                      onKeyDown={e => { if (e.key === 'Enter') handleEditMismatch('netType', acc, editMismatchValue); if (e.key === 'Escape') { setEditingMismatch(null); setEditMismatchValue(''); } }}
-                                      style={{ width: '160px', padding: '0.3rem 0.5rem', borderRadius: 6, border: '1px solid rgba(16,185,129,0.5)', background: '#1a1c23', color: 'white', fontSize: '0.78rem', cursor: 'pointer' }}
+                                      onChange={e => setEditMasterNetTypeValue(e.target.value)}
+                                      onKeyDown={e => {
+                                        if (e.key === 'Enter') handleEditBothNetTypes(acc, editMasterNetTypeValue, editMainNetTypeValue);
+                                        if (e.key === 'Escape') { setEditingMismatch(null); setEditMasterNetTypeValue(''); setEditMainNetTypeValue(''); }
+                                      }}
+                                      style={{ minWidth: '145px', padding: '0.35rem 0.55rem', borderRadius: 8, border: '1.5px solid #10b981', background: '#FFFFFF', color: '#1E293B', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', outline: 'none', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
                                     >
                                       <option value="Net Accounting">Net Accounting</option>
                                       <option value="Net Plus">Net Plus</option>
                                       <option value="Net Plus Plus">Net Plus Plus</option>
+                                      <option value="Net Metering">Net Metering</option>
+                                    </select>
+                                  ) : (row.masterNetType || '—')}
+                                </td>
+                                <td style={{ padding: '0.5rem 0.75rem' }}>
+                                  {isEditing ? (
+                                    <select
+                                      value={editMainNetTypeValue}
+                                      onChange={e => setEditMainNetTypeValue(e.target.value)}
+                                      onKeyDown={e => {
+                                        if (e.key === 'Enter') handleEditBothNetTypes(acc, editMasterNetTypeValue, editMainNetTypeValue);
+                                        if (e.key === 'Escape') { setEditingMismatch(null); setEditMasterNetTypeValue(''); setEditMainNetTypeValue(''); }
+                                      }}
+                                      style={{ minWidth: '145px', padding: '0.35rem 0.55rem', borderRadius: 8, border: '1.5px solid #10b981', background: '#FFFFFF', color: '#1E293B', fontSize: '0.78rem', fontWeight: 600, cursor: 'pointer', outline: 'none', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}
+                                    >
+                                      <option value="Net Accounting">Net Accounting</option>
+                                      <option value="Net Plus">Net Plus</option>
+                                      <option value="Net Plus Plus">Net Plus Plus</option>
+                                      <option value="Net Metering">Net Metering</option>
                                     </select>
                                   ) : (row.mainNetType || '—')}
                                 </td>
@@ -5977,11 +6066,11 @@ const UploadPage = () => {
                                 <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>
                                   {isEditing ? (
                                     <div style={{ display: 'inline-flex', gap: '0.3rem' }}>
-                                      <button type="button" onClick={() => handleEditMismatch('netType', acc, editMismatchValue)} disabled={editMismatchSaving}
+                                      <button type="button" onClick={() => handleEditBothNetTypes(acc, editMasterNetTypeValue, editMainNetTypeValue)} disabled={editMismatchSaving}
                                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.3rem 0.7rem', borderRadius: 8, cursor: editMismatchSaving ? 'not-allowed' : 'pointer', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)', color: '#10b981', opacity: editMismatchSaving ? 0.6 : 1 }}>
                                         {editMismatchSaving ? <Loader size={12} className="animate-spin" /> : <Save size={12} />} Save
                                       </button>
-                                      <button type="button" onClick={() => { setEditingMismatch(null); setEditMismatchValue(''); }} disabled={editMismatchSaving}
+                                      <button type="button" onClick={() => { setEditingMismatch(null); setEditMasterNetTypeValue(''); setEditMainNetTypeValue(''); }} disabled={editMismatchSaving}
                                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.3rem 0.7rem', borderRadius: 8, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, background: '#F1F5F9', border: '1px solid var(--border-color)', color: '#475569' }}>
                                         Cancel
                                       </button>
@@ -5993,16 +6082,20 @@ const UploadPage = () => {
                                         <CheckCircle size={12} /> Approve Net Type
                                       </button>
                                       <button type="button" onClick={() => {
-                                        const cur = (row.mainNetType || '').trim();
-                                        let init = cur;
-                                        if (!['Net Accounting', 'Net Plus', 'Net Plus Plus'].includes(cur)) {
-                                          if (cur.toLowerCase().includes('accounting')) init = 'Net Accounting';
-                                          else if (cur.toLowerCase().includes('plus plus')) init = 'Net Plus Plus';
-                                          else if (cur.toLowerCase().includes('plus')) init = 'Net Plus';
-                                          else init = 'Net Accounting';
-                                        }
+                                        const normalizeOpt = (cur) => {
+                                          const s = (cur || '').trim();
+                                          const lower = s.toLowerCase().replace(/[^a-z0-9]/g, '');
+                                          if (lower.includes('plusplus')) return 'Net Plus Plus';
+                                          if (lower.includes('plus')) return 'Net Plus';
+                                          if (lower.includes('metering')) return 'Net Metering';
+                                          if (lower.includes('accounting')) return 'Net Accounting';
+                                          return s || 'Net Accounting';
+                                        };
+                                        const masterInit = normalizeOpt(row.masterNetType);
+                                        const mainInit = normalizeOpt(row.mainNetType);
                                         setEditingMismatch({ field: 'netType', accountNo: acc });
-                                        setEditMismatchValue(init);
+                                        setEditMasterNetTypeValue(masterInit);
+                                        setEditMainNetTypeValue(mainInit);
                                       }}
                                         style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.3rem 0.7rem', borderRadius: 8, cursor: 'pointer', fontSize: '0.72rem', fontWeight: 700, background: 'rgba(59,130,246,0.12)', border: '1px solid rgba(59,130,246,0.3)', color: '#3b82f6' }}>
                                         <Pencil size={12} /> Edit Net Type

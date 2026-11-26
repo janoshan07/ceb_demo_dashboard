@@ -42,6 +42,7 @@ public class MultiFileImportService {
     @Autowired private StagingChangeLogRepository stagingChangeLogRepository;
     @Autowired(required = false) @org.springframework.context.annotation.Lazy private CustomerHashIndexService customerHashIndexService;
     @Autowired(required = false) private org.springframework.context.ApplicationEventPublisher eventPublisher;
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
     // Fast in-memory preview cache for all import steps keyed by file MD5 / sessionId / filename
     private static final Map<String, List<Map<String, Object>>> MASTER_PREVIEW_ROWS_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -3786,13 +3787,7 @@ public class MultiFileImportService {
             return enriched;
         }).collect(java.util.stream.Collectors.toList());
 
-        // ── Preserve EVERY approved Master Data record ──────────────────────
-        //    The loop above walks the Main Data Set, so a Master Data account with no matching
-        //    Main row would otherwise be dropped from Step 6. Here we add those Master Data
-        //    records back as base rows, keeping every Master Data column exactly as stored, and
-        //    mark the imported (Main Data Set) fields as missing ("—"/null). No comparison,
-        //    merge, validation or approval logic for the existing rows is changed.
-        int masterOnlyCount = 0;
+        // ── Preserve Master Data records without billing as REJECTED for review ──────
         int nextRowNum = 0;
         for (Map<String, Object> e : enrichedList) {
             Object rn = e.get("rowNum");
@@ -3802,17 +3797,13 @@ public class MultiFileImportService {
             String mAcc = m.get("accountNo") != null ? m.get("accountNo").toString().trim() : null;
             if (mAcc == null || mAcc.isEmpty() || matchedMasterAccounts.contains(mAcc)) continue;
 
-            // Base row = the Master Data record itself, preserving every Master column as stored.
             Map<String, Object> enriched = new LinkedHashMap<>(m);
             enriched.put("accountNo", mAcc);
             enriched.put("rowNum", ++nextRowNum);
             enriched.put("masterDataFound", true);
-            // Display-only in Step 6: this Master Data account has no billing to import, so it is
-            // excluded from the final billing insertion (its customer profile is still saved).
             enriched.put("masterOnly", true);
             enriched.put("noBillingData", true);
 
-            // Imported Main Data Set fields have no matching account — mark them as missing.
             enriched.put("prevReadingDate", "—");
             enriched.put("currReadingDate", "—");
             enriched.put("kwhImport", null);
@@ -3835,7 +3826,6 @@ public class MultiFileImportService {
             enriched.put("rejected", true);
             enriched.put("rejectionReason", "Rejected / No Billing Data");
             enrichedList.add(enriched);
-            masterOnlyCount++;
         }
 
         // ── Preserve the approved Master Data ordering ──────────────────────
@@ -4050,20 +4040,10 @@ public class MultiFileImportService {
             }
         }
 
-        int totalUpload = rows.size();
-        int cebAssistUploadCount = 0;
-        if (sessionId != null) {
-            try {
-                ImportSession session = sessionRepository.findById(sessionId).orElse(null);
-                if (session != null && session.getCebAssistCount() != null && session.getCebAssistCount() > 0) {
-                    cebAssistUploadCount = session.getCebAssistCount();
-                    totalUpload = cebAssistUploadCount;
-                }
-            } catch (Exception ignored) {}
-        }
+        int totalActive = Math.max(0, rows.size() - rejectedCount);
 
         Map<String, Object> m = new LinkedHashMap<>();
-        m.put("totalRecords", totalUpload);
+        m.put("totalRecords", totalActive);
         m.put("uniqueCustomers", uniqueAccountNos.size());
         m.put("validCount", validCount);
         m.put("errorCount", errorCount);
@@ -4083,8 +4063,7 @@ public class MultiFileImportService {
         m.put("mismatchCount", mismatchCount);
         m.put("notFoundCount", notFoundCount);
         m.put("masterOnlyCount", masterOnlyCount);
-        int finalRejectedCount = cebAssistUploadCount > 0 ? Math.max(0, cebAssistUploadCount - (validCount + warningCount)) : rejectedCount;
-        m.put("rejectedCount", finalRejectedCount);
+        m.put("rejectedCount", rejectedCount);
 
         return m;
     }
@@ -4415,15 +4394,55 @@ public class MultiFileImportService {
                 auditAction = "UNIT_RATE_MISMATCH_EDITED";
                 break;
             }
+            case "bothNetTypes":
+            case "netTypes":
+            case "masterNetType":
             case "netType": {
-                Object oldObj = target.get("mainNetType");
-                oldValue = oldObj != null ? oldObj.toString() : "";
-                target.put("mainNetType", newValue);
-                target.put("ngenNetType", newValue);
-                String masterNet = target.get("masterNetType") != null ? target.get("masterNetType").toString() : null;
-                if (masterNet != null && newValue != null && !newValue.trim().isEmpty()) {
-                    String normMaster = ExcelValidationService.normalizeSolarType(masterNet);
-                    String normMain = ExcelValidationService.normalizeSolarType(newValue);
+                Object oldMaster = target.get("masterNetType");
+                Object oldMain = target.get("mainNetType");
+                oldValue = "master: " + (oldMaster != null ? oldMaster : "") + ", main: " + (oldMain != null ? oldMain : "");
+
+                String newMasterNet = null;
+                String newMainNet = null;
+
+                if (newValue != null && newValue.contains("|")) {
+                    String[] parts = newValue.split("\\|", -1);
+                    if (parts.length > 0 && !parts[0].trim().isEmpty()) newMasterNet = parts[0].trim();
+                    if (parts.length > 1 && !parts[1].trim().isEmpty()) newMainNet = parts[1].trim();
+                } else if ("masterNetType".equals(fld)) {
+                    if (newValue != null && !newValue.trim().isEmpty()) newMasterNet = newValue.trim();
+                } else {
+                    if (newValue != null && !newValue.trim().isEmpty()) newMainNet = newValue.trim();
+                }
+
+                if (newMasterNet != null) {
+                    target.put("masterNetType", newMasterNet);
+                    target.put("solarType", newMasterNet);
+
+                    // Also update the master data in MASTER_DATA_CACHE!
+                    List<Map<String, Object>> masterStaged = loadMasterDataFromStaging(sessionId);
+                    for (Map<String, Object> mc : masterStaged) {
+                        String acc = mc.get("accountNo") != null ? mc.get("accountNo").toString().trim() : null;
+                        if (acctKey.equals(acc)) {
+                            mc.put("solarType", newMasterNet);
+                            break;
+                        }
+                    }
+                    MASTER_DATA_CACHE.put(sessionId, masterStaged);
+                }
+
+                if (newMainNet != null) {
+                    target.put("mainNetType", newMainNet);
+                    target.put("ngenNetType", newMainNet);
+                    target.put("npayNetType", newMainNet);
+                }
+
+                String currentMaster = target.get("masterNetType") != null ? target.get("masterNetType").toString() : null;
+                String currentMain = target.get("mainNetType") != null ? target.get("mainNetType").toString() : null;
+
+                if (currentMaster != null && currentMain != null) {
+                    String normMaster = ExcelValidationService.normalizeSolarType(currentMaster);
+                    String normMain = ExcelValidationService.normalizeSolarType(currentMain);
                     boolean match = normMaster != null && normMain != null && normMaster.equals(normMain);
                     target.put("netTypeMatch", match ? "MATCH" : "MISMATCH");
                     resolved = match;
@@ -5147,15 +5166,19 @@ public class MultiFileImportService {
      */
     private List<BillingUploadStaging> batchSaveStaging(List<BillingUploadStaging> items) {
         if (items == null || items.isEmpty()) return Collections.emptyList();
-        List<BillingUploadStaging> result = new ArrayList<>(items.size());
-        int chunkSize = 500;
-        for (int i = 0; i < items.size(); i += chunkSize) {
-            int end = Math.min(i + chunkSize, items.size());
-            List<BillingUploadStaging> chunk = items.subList(i, end);
-            result.addAll(billingUploadStagingRepository.saveAll(chunk));
-            billingUploadStagingRepository.flush();
-        }
-        return result;
+        String sql = "INSERT INTO billing_upload_staging (upload_batch_id, raw_json, validation_status, validation_errors, row_type, created_at) "
+                   + "VALUES (?, ?, ?, ?, ?, ?)";
+        int batchSize = 1000;
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(java.time.LocalDateTime.now());
+        jdbcTemplate.batchUpdate(sql, items, batchSize, (ps, item) -> {
+            ps.setLong(1, item.getUploadBatchId());
+            ps.setString(2, item.getRawJson());
+            ps.setString(3, item.getValidationStatus() != null ? item.getValidationStatus() : "VALID");
+            ps.setString(4, item.getValidationErrors());
+            ps.setString(5, item.getRowType() != null ? item.getRowType() : "BILLING");
+            ps.setTimestamp(6, item.getCreatedAt() != null ? java.sql.Timestamp.valueOf(item.getCreatedAt()) : now);
+        });
+        return items;
     }
 
     private String[] stagedValidation(Map<String, Object> row, ObjectMapper mapper) {
@@ -5337,13 +5360,12 @@ public class MultiFileImportService {
                 if (isDeleted) continue;
 
                 boolean isMasterOnlyRejected = acc != null && !validMasterAccounts.contains(acc.trim());
+                if (isMasterOnlyRejected) continue;
+
                 String[] validation = stagedValidation(mc, mapper);
                 String valStatus = validation[0];
                 String valReason = validation[1];
-                if (isMasterOnlyRejected) {
-                    valStatus = "REJECTED";
-                    valReason = "Rejected / No Billing Data";
-                } else if ("INVALID".equals(valStatus)) {
+                if ("INVALID".equals(valStatus)) {
                     stagedErrorRows++;
                 }
 
@@ -5385,27 +5407,33 @@ public class MultiFileImportService {
                 billingRowsWithStaging.add(row);
             }
 
-            List<BillingUploadStaging> savedBillingStagings = batchSaveStaging(billingStagings);
+            batchSaveStaging(billingStagings);
             List<StagingChangeLog> changeLogsToSave = new ArrayList<>();
-            for (int i = 0; i < billingRowsWithStaging.size(); i++) {
-                Map<String, Object> row = billingRowsWithStaging.get(i);
-                Map<String, Object> original = correctionOriginals.get(row);
-                if (original != null) {
-                    try {
-                        BillingUploadStaging savedStaging = savedBillingStagings.get(i);
-                        StagingChangeLog changeLog = new StagingChangeLog(
-                                uploadId,
-                                savedStaging.getStagingId(),
-                                "BILLING",
-                                "EDIT",
-                                mapper.writeValueAsString(original),
-                                mapper.writeValueAsString(row),
-                                username
-                        );
-                        changeLog.setStatus("APPROVED");
-                        changeLogsToSave.add(changeLog);
-                    } catch (Exception e) {
-                        e.printStackTrace();
+            if (!correctionOriginals.isEmpty()) {
+                List<Long> savedIds = jdbcTemplate.queryForList(
+                        "SELECT staging_id FROM billing_upload_staging WHERE upload_batch_id = ? AND row_type = 'BILLING' ORDER BY staging_id ASC",
+                        Long.class, uploadId
+                );
+                for (int i = 0; i < billingRowsWithStaging.size(); i++) {
+                    Map<String, Object> row = billingRowsWithStaging.get(i);
+                    Map<String, Object> original = correctionOriginals.get(row);
+                    if (original != null && i < savedIds.size()) {
+                        try {
+                            Long stagingId = savedIds.get(i);
+                            StagingChangeLog changeLog = new StagingChangeLog(
+                                    uploadId,
+                                    stagingId,
+                                    "BILLING",
+                                    "EDIT",
+                                    mapper.writeValueAsString(original),
+                                    mapper.writeValueAsString(row),
+                                    username
+                            );
+                            changeLog.setStatus("APPROVED");
+                            changeLogsToSave.add(changeLog);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
                     }
                 }
             }

@@ -444,13 +444,13 @@ const Reports = () => {
           gap: 0.75rem;
           padding: 0.7rem 0.85rem;
           border: none;
-          border-radius: 8px;
+          border-radius: 12px;
           background-color: transparent;
           color: #475569;
           cursor: pointer;
           font-weight: 500;
           text-align: left;
-          transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
           width: 100%;
           position: relative;
         }
@@ -461,41 +461,40 @@ const Reports = () => {
         }
         .reports-sidebar-btn.active {
           background-color: #eff6ff;
-          color: #1d4ed8;
+          color: #007aff;
           font-weight: 700;
-          box-shadow: inset 3px 0 0 #2563eb;
         }
 
         .report-filter-input {
           width: 100%;
-          height: 40px;
-          border-radius: 8px;
+          height: 42px;
+          border-radius: 9999px;
           border: 1px solid #cbd5e1;
           background-color: #ffffff;
-          padding: 0 0.85rem;
+          padding: 0 1rem;
           font-size: 0.85rem;
           color: #0f172a;
           transition: all 0.15s ease;
           outline: none;
         }
         .report-filter-input:focus {
-          border-color: #2563eb;
-          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+          border-color: #007aff;
+          box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.12);
         }
 
         .modern-metric-card {
           background: #ffffff;
-          border: 1px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 1.15rem 1.25rem;
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-          transition: all 0.2s ease;
+          border: 1px solid rgba(226, 232, 240, 0.75);
+          border-radius: 20px;
+          padding: 1.25rem 1.4rem;
+          box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+          transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
           position: relative;
           overflow: hidden;
         }
         .modern-metric-card:hover {
           transform: translateY(-2px);
-          box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.08);
+          box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.08);
         }
       `}</style>
 
@@ -507,20 +506,20 @@ const Reports = () => {
           display: 'inline-flex',
           alignItems: 'center',
           gap: '0.45rem',
-          padding: '0.4rem 0.85rem',
-          borderRadius: '8px',
-          border: '1px solid #e2e8f0',
+          padding: '0.5rem 1.25rem',
+          borderRadius: '9999px',
+          border: '1px solid rgba(226, 232, 240, 0.8)',
           backgroundColor: '#ffffff',
-          color: '#475569',
-          fontSize: '0.82rem',
+          color: '#0f172a',
+          fontSize: '0.84rem',
           fontWeight: 600,
           cursor: 'pointer',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
           transition: 'all 0.15s ease',
-          marginBottom: '1rem'
+          marginBottom: '1.25rem'
         }}
       >
-        <ArrowLeft size={14} />
+        <ArrowLeft size={15} style={{ color: '#007aff' }} />
         <span>Back to Dashboard</span>
       </button>
 
@@ -535,119 +534,119 @@ const Reports = () => {
         paddingBottom: '0.5rem'
       }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.25rem' }}>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', margin: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
+            <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.03em', margin: 0 }}>
               Advanced Report Center
             </h1>
             <span style={{
               display: 'inline-flex',
               alignItems: 'center',
               gap: '4px',
-              padding: '2px 8px',
-              borderRadius: '6px',
+              padding: '3px 10px',
+              borderRadius: '9999px',
               fontSize: '0.72rem',
               fontWeight: 700,
-              backgroundColor: '#eff6ff',
-              color: '#2563eb',
-              border: '1px solid #bfdbfe',
-              letterSpacing: '0.02em'
+              backgroundColor: 'rgba(0, 122, 255, 0.1)',
+              color: '#007aff',
+              border: '1px solid rgba(0, 122, 255, 0.25)',
+              letterSpacing: '0.04em'
             }}>
               ENTERPRISE REPORTING
             </span>
           </div>
-          <p style={{ fontSize: '0.86rem', color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, fontWeight: 500 }}>
             Formulate financial ledgers, audit grid performance, and trace anomaly logs across all Eastern Province divisions.
           </p>
         </div>
 
         {reportType !== 'PAYMENT_READY' && (
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }} className="no-print">
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }} className="no-print">
             <button
               className="btn btn-secondary"
               style={{
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                padding: '0.55rem 1.25rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
+                gap: '0.5rem',
                 backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
               }}
               onClick={exportToExcel}
               disabled={isExporting || isPrinting || reportData.length === 0}
               title="Download Excel Spreadsheet (.xls)"
             >
-              {isExporting ? <RefreshCw size={14} className="animate-spin text-success" /> : <Download size={14} className="text-success" />}
+              {isExporting ? <RefreshCw size={14} className="animate-spin text-success" /> : <Download size={14} style={{ color: '#34c759' }} />}
               <span>Export Excel</span>
             </button>
 
             <button
               className="btn btn-secondary"
               style={{
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                padding: '0.55rem 1.25rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
+                gap: '0.5rem',
                 backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
               }}
               onClick={exportToCSV}
               disabled={isExporting || isPrinting || reportData.length === 0}
               title="Download CSV file"
             >
-              {isExporting ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} />}
+              {isExporting ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} style={{ color: '#007aff' }} />}
               <span>Export CSV</span>
             </button>
 
             <button
               className="btn btn-secondary"
               style={{
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                padding: '0.55rem 1.25rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
+                gap: '0.5rem',
                 backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
               }}
               onClick={handlePrint}
               disabled={isPrinting || isExporting || reportData.length === 0}
               title="Export report as formatted PDF"
             >
-              <Download size={14} className="text-primary" />
+              <Download size={14} style={{ color: '#5856d6' }} />
               <span>Export PDF</span>
             </button>
 
             <button
               className="btn btn-primary"
               style={{
-                padding: '0.5rem 1.15rem',
-                fontSize: '0.85rem',
-                fontWeight: 600,
+                padding: '0.55rem 1.35rem',
+                fontSize: '0.84rem',
+                fontWeight: 700,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
-                backgroundColor: '#2563eb',
+                gap: '0.5rem',
+                backgroundColor: '#007aff',
                 color: '#ffffff',
                 border: 'none',
-                borderRadius: '8px',
-                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)',
+                borderRadius: '9999px',
+                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
                 cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
               }}
               onClick={handlePrint}
@@ -667,10 +666,10 @@ const Reports = () => {
           className="reports-sidebar no-print" 
           style={{ 
             background: '#ffffff',
-            border: '1px solid #e2e8f0',
-            borderRadius: '12px',
-            padding: '1rem',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)',
+            border: '1px solid rgba(226, 232, 240, 0.75)',
+            borderRadius: '24px',
+            padding: '1.25rem',
+            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
             display: 'flex', 
             flexDirection: 'column', 
             gap: '0.35rem' 
@@ -762,10 +761,10 @@ const Reports = () => {
             className="no-print" 
             style={{ 
               background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '12px',
-              padding: '1.25rem 1.5rem',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
+              border: '1px solid rgba(226, 232, 240, 0.75)',
+              borderRadius: '24px',
+              padding: '1.4rem 1.6rem',
+              boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'flex-end' }}>
@@ -807,18 +806,18 @@ const Reports = () => {
                 onClick={fetchReport}
                 disabled={loading}
                 style={{ 
-                  height: 40, 
-                  padding: '0 1.35rem', 
+                  height: 42, 
+                  padding: '0 1.6rem', 
                   display: 'flex', 
                   alignItems: 'center', 
-                  gap: '0.45rem', 
-                  fontSize: '0.85rem',
-                  fontWeight: 600,
-                  backgroundColor: '#2563eb',
+                  gap: '0.5rem', 
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  backgroundColor: '#007aff',
                   color: '#ffffff',
                   border: 'none',
-                  borderRadius: '8px',
-                  boxShadow: '0 1px 2px rgba(37, 99, 235, 0.2)',
+                  borderRadius: '9999px',
+                  boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
                   cursor: loading ? 'not-allowed' : 'pointer',
                   opacity: loading ? 0.7 : 1,
                   transition: 'all 0.15s ease'
@@ -834,71 +833,71 @@ const Reports = () => {
           {stats && (
             <div className="metrics-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: 0 }}>
               {stats.totalRevenue > 0 && (
-                <div className="modern-metric-card" style={{ borderTop: '3px solid #2563eb' }}>
+                <div className="modern-metric-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                         Report Aggregate Balance
                       </span>
-                      <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
                         {formatLKR(stats.totalRevenue)}
                       </span>
                     </div>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <DollarSign size={18} />
+                    <div style={{ width: '42px', height: '42px', borderRadius: '14px', backgroundColor: 'rgba(0, 122, 255, 0.1)', color: '#007aff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <DollarSign size={20} />
                     </div>
                   </div>
                 </div>
               )}
 
               {stats.totalImports > 0 && (
-                <div className="modern-metric-card" style={{ borderTop: '3px solid #d97706' }}>
+                <div className="modern-metric-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                         Total Imports
                       </span>
-                      <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ff9500', fontVariantNumeric: 'tabular-nums' }}>
                         {Math.round(stats.totalImports).toLocaleString()} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>kWh</span>
                       </span>
                     </div>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#fffbeb', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <TrendingDown size={18} />
+                    <div style={{ width: '42px', height: '42px', borderRadius: '14px', backgroundColor: 'rgba(255, 149, 0, 0.1)', color: '#ff9500', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <TrendingDown size={20} />
                     </div>
                   </div>
                 </div>
               )}
 
               {stats.totalExports > 0 && (
-                <div className="modern-metric-card" style={{ borderTop: '3px solid #059669' }}>
+                <div className="modern-metric-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
                       <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                         Total Exports
                       </span>
-                      <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34c759', fontVariantNumeric: 'tabular-nums' }}>
                         {Math.round(stats.totalExports).toLocaleString()} <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8' }}>kWh</span>
                       </span>
                     </div>
-                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <TrendingUp size={18} />
+                    <div style={{ width: '42px', height: '42px', borderRadius: '14px', backgroundColor: 'rgba(52, 199, 89, 0.1)', color: '#34c759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <TrendingUp size={20} />
                     </div>
                   </div>
                 </div>
               )}
 
-              <div className="modern-metric-card" style={{ borderTop: '3px solid #0d9488' }}>
+              <div className="modern-metric-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                   <div>
                     <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
                       Records Compiled
                     </span>
-                    <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0d9488', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#007aff', fontVariantNumeric: 'tabular-nums' }}>
                       {stats.totalRows}
                     </span>
                   </div>
-                  <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: '#f0fdfa', color: '#0d9488', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <FileText size={18} />
+                  <div style={{ width: '42px', height: '42px', borderRadius: '14px', backgroundColor: 'rgba(0, 122, 255, 0.1)', color: '#007aff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <FileText size={20} />
                   </div>
                 </div>
               </div>
@@ -913,10 +912,10 @@ const Reports = () => {
             className="card" 
             style={{ 
               background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '12px',
-              padding: '1.5rem',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
+              border: '1px solid rgba(226, 232, 240, 0.75)',
+              borderRadius: '24px',
+              padding: '1.75rem',
+              boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
             }}
           >
             <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>

@@ -1085,16 +1085,16 @@ const MonthlyCustomerDirectory = () => {
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1.25rem' }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#0F172A', letterSpacing: '-0.025em' }}>
+          <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.85rem', color: '#0F172A', letterSpacing: '-0.03em' }}>
             <div style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+              width: 48,
+              height: 48,
+              borderRadius: 16,
+              background: '#007AFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              boxShadow: '0 4px 12px rgba(37,99,235,0.25)'
+              boxShadow: '0 4px 14px rgba(0, 122, 255, 0.22)'
             }}>
               <Archive size={22} color="#FFFFFF" />
             </div>
@@ -1108,46 +1108,52 @@ const MonthlyCustomerDirectory = () => {
           {!selectedMonth && (
             <button onClick={() => { setPickYear(new Date().getFullYear()); setNewMonthOpen(true); }}
               style={{
-                padding: '0.6rem 1.25rem',
-                borderRadius: 10,
+                padding: '0.65rem 1.4rem',
+                borderRadius: 9999,
                 fontSize: '0.85rem',
                 fontWeight: 700,
                 cursor: 'pointer',
-                background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                background: '#007AFF',
                 border: 'none',
                 color: 'white',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '0.45rem',
-                boxShadow: '0 4px 12px rgba(37,99,235,0.25)',
-                transition: 'all 0.15s ease'
-              }}>
+                gap: '0.5rem',
+                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
+                transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 122, 255, 0.32)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 122, 255, 0.25)'; }}
+            >
               <Plus size={16} /> Start New Billing Month
             </button>
           )}
           <button onClick={() => { monthsOverviewHashCache = null; loadList(true); }} style={{
-            padding: '0.6rem 1.2rem',
-            borderRadius: 10,
+            padding: '0.65rem 1.25rem',
+            borderRadius: 9999,
             fontSize: '0.85rem',
-            fontWeight: 600,
+            fontWeight: 700,
             cursor: 'pointer',
             background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
+            border: '1px solid rgba(226, 232, 240, 0.9)',
             color: '#1E293B',
             display: 'flex',
             alignItems: 'center',
             gap: '0.45rem',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-            transition: 'all 0.15s ease'
-          }}>
+            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+            transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}
+          >
             <RefreshCw size={15} /> Refresh
           </button>
         </div>
       </div>
 
       {loading ? (
-        <div className="card" style={{ padding: '3.5rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px -2px rgba(15,23,42,0.05)' }}>
-          <Loader size={30} className="animate-spin" style={{ color: '#2563EB', margin: '0 auto' }} />
+        <div className="card" style={{ padding: '3.5rem', borderRadius: 24, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
+          <Loader size={30} className="animate-spin" style={{ color: '#007AFF', margin: '0 auto' }} />
           <div style={{ marginTop: '1rem', fontWeight: 700, color: '#0F172A', fontSize: '0.95rem' }}>Loading billing months…</div>
         </div>
       ) : !selectedMonth ? (
@@ -1158,35 +1164,35 @@ const MonthlyCustomerDirectory = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '1rem',
-            padding: '1rem 1.4rem',
-            marginBottom: '1.5rem',
-            borderRadius: 14,
-            background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
-            border: '1px solid #BFDBFE',
-            boxShadow: '0 2px 6px rgba(37,99,235,0.06)'
+            padding: '1.25rem 1.6rem',
+            marginBottom: '1.75rem',
+            borderRadius: 20,
+            background: '#FFFFFF',
+            border: '1px solid rgba(226, 232, 240, 0.75)',
+            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)'
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div style={{ width: 38, height: 38, borderRadius: 10, background: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 1px 3px rgba(37,99,235,0.15)' }}>
-                <Users size={18} color="#2563EB" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <div style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(0, 122, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Users size={20} color="#007AFF" />
               </div>
               <div>
-                <div style={{ color: '#1E3A8A', fontWeight: 800, fontSize: '0.9rem' }}>Eastern Province Master Records</div>
-                <div style={{ color: '#3B82F6', fontSize: '0.75rem', fontWeight: 500 }}>All compiled solar customer accounts across verified Eastern Province divisions</div>
+                <div style={{ color: '#0F172A', fontWeight: 800, fontSize: '0.95rem' }}>Eastern Province Master Records</div>
+                <div style={{ color: '#64748B', fontSize: '0.78rem', fontWeight: 500 }}>All compiled solar customer accounts across verified Eastern Province divisions</div>
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#1D4ED8', fontFamily: 'monospace' }}>
+              <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em' }}>
                 {(monthsData?.allCustomersCount ?? 0).toLocaleString()}
               </div>
-              <div style={{ fontSize: '0.68rem', color: '#1E40AF', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              <div style={{ fontSize: '0.68rem', color: '#007AFF', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Total Active Customers
               </div>
             </div>
           </div>
 
           {months.length === 0 ? (
-            <div className="card" style={{ padding: '3.5rem', borderRadius: 16, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 2px 8px -2px rgba(15,23,42,0.05)' }}>
-              <Calendar size={44} style={{ opacity: 0.4, margin: '0 auto 0.75rem', color: '#2563EB' }} />
+            <div className="card" style={{ padding: '3.5rem', borderRadius: 24, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
+              <Calendar size={44} style={{ opacity: 0.4, margin: '0 auto 0.75rem', color: '#007AFF' }} />
               <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>No billing months registered yet</div>
               <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: '0.4rem', maxWidth: '480px', margin: '0.4rem auto 0' }}>
                 Click “Start New Billing Month”, select your target month, then upload the approved datasets for each division.
@@ -1202,46 +1208,48 @@ const MonthlyCustomerDirectory = () => {
                     style={{
                       textAlign: 'left',
                       cursor: 'pointer',
-                      padding: '1.4rem',
-                      borderRadius: 16,
+                      padding: '1.5rem',
+                      borderRadius: 24,
                       background: '#FFFFFF',
-                      border: m.completed ? '1px solid #BBF7D0' : '1px solid #E2E8F0',
-                      borderLeft: m.completed ? '4px solid #10b981' : '1px solid #E2E8F0',
-                      boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05)',
+                      border: m.completed ? '1px solid rgba(52, 199, 89, 0.35)' : '1px solid rgba(226, 232, 240, 0.75)',
+                      boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '1rem',
                       color: 'inherit',
-                      transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)'
-                    }}>
+                      transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 28px -4px rgba(15, 23, 42, 0.08)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'; }}
+                    >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.6rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ width: 42, height: 42, borderRadius: 11, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          <Calendar size={20} color="#2563EB" />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                        <div style={{ width: 48, height: 48, borderRadius: 16, background: 'rgba(0, 122, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Calendar size={22} color="#007AFF" />
                         </div>
                         <div>
-                          <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0F172A', letterSpacing: '-0.01em' }}>{m.billingMonth}</div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 600 }}>{m.uploadedCount}/{total} divisions uploaded</div>
+                          <div style={{ fontWeight: 800, fontSize: '1.15rem', color: '#0F172A', letterSpacing: '-0.02em' }}>{m.billingMonth}</div>
+                          <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 600, marginTop: '0.15rem' }}>{m.uploadedCount}/{total} divisions uploaded</div>
                         </div>
                       </div>
                       {m.completed && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.65rem', borderRadius: 999, fontSize: '0.7rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0', whiteSpace: 'nowrap' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.25rem 0.75rem', borderRadius: 9999, fontSize: '0.72rem', fontWeight: 800, color: '#34C759', background: 'rgba(52, 199, 89, 0.12)', border: '1px solid rgba(52, 199, 89, 0.25)', whiteSpace: 'nowrap' }}>
                           <CheckCircle size={12} /> Completed
                         </span>
                       )}
                     </div>
                     <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', marginBottom: '0.35rem' }}>
-                        <span style={{ color: '#475569', fontWeight: 600 }}>{m.approvedCount}/{total} divisions completed</span>
-                        <span style={{ color: m.completed ? '#166534' : '#2563EB', fontWeight: 700, fontFamily: 'monospace' }}>{pct}%</span>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', marginBottom: '0.4rem' }}>
+                        <span style={{ color: '#64748B', fontWeight: 600 }}>{m.approvedCount}/{total} divisions completed</span>
+                        <span style={{ color: m.completed ? '#34C759' : '#007AFF', fontWeight: 800 }}>{pct}%</span>
                       </div>
-                      <div style={{ height: 8, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
-                        <div style={{ width: `${pct}%`, height: '100%', borderRadius: 999, background: m.completed ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#2563EB,#3B82F6)', transition: 'width 0.3s' }} />
+                      <div style={{ height: 8, borderRadius: 9999, background: '#F1F5F9', overflow: 'hidden' }}>
+                        <div style={{ width: `${pct}%`, height: '100%', borderRadius: 9999, background: m.completed ? '#34C759' : '#007AFF', transition: 'width 0.4s ease' }} />
                       </div>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#475569', paddingTop: '0.25rem', borderTop: '1px solid #F1F5F9' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 600 }}>
-                        <Users size={14} color="#2563EB" /> {(m.uniqueCustomers ?? m.totalRecords ?? 0).toLocaleString()} customers
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.76rem', color: '#475569', paddingTop: '0.65rem', borderTop: '1px solid rgba(241, 245, 249, 0.9)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: '#0F172A' }}>
+                        <Users size={14} color="#007AFF" /> {(m.uniqueCustomers ?? m.totalRecords ?? 0).toLocaleString()} customers
                       </span>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748B' }}>
                         <Clock size={13} /> {m.lastUpdated || '—'}
@@ -1290,64 +1298,66 @@ const MonthlyCustomerDirectory = () => {
               display: 'inline-flex',
               alignItems: 'center',
               gap: '0.45rem',
-              padding: '0.5rem 1rem',
-              marginBottom: '1.25rem',
-              borderRadius: 10,
+              padding: '0.55rem 1.15rem',
+              marginBottom: '1.5rem',
+              borderRadius: 9999,
               fontSize: '0.82rem',
-              fontWeight: 600,
+              fontWeight: 700,
               cursor: 'pointer',
               background: '#FFFFFF',
-              border: '1px solid #E2E8F0',
+              border: '1px solid rgba(226, 232, 240, 0.9)',
               color: '#334155',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}>
+              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
+              transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}
+          >
             <ArrowLeft size={15} /> All Billing Months
           </button>
 
           {/* Month header with overall progress */}
           <div className="card" style={{
-            padding: '1.75rem 2rem',
-            borderRadius: 18,
+            padding: '1.8rem 2.2rem',
+            borderRadius: 24,
             marginBottom: '1.75rem',
             background: '#FFFFFF',
-            border: '1px solid #E2E8F0',
-            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.05)',
+            border: '1px solid rgba(226, 232, 240, 0.75)',
+            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
             display: 'flex',
             flexDirection: 'column',
-            gap: '1.25rem'
+            gap: '1.5rem'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1.25rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                 <div style={{
-                  width: 50,
-                  height: 50,
-                  borderRadius: 12,
-                  background: 'linear-gradient(135deg, #EFF6FF, #DBEAFE)',
-                  border: '1px solid #BFDBFE',
+                  width: 52,
+                  height: 52,
+                  borderRadius: 16,
+                  background: 'rgba(0, 122, 255, 0.1)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  boxShadow: '0 2px 6px rgba(37,99,235,0.1)'
+                  boxShadow: '0 4px 14px rgba(0, 122, 255, 0.15)'
                 }}>
-                  <Calendar size={24} color="#2563EB" />
+                  <Calendar size={26} color="#007AFF" />
                 </div>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                    <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>
+                    <h2 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.025em' }}>
                       {monthView.billingMonth}
                     </h2>
                     {monthView.completed ? (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.75rem', borderRadius: 999, fontSize: '0.74rem', fontWeight: 800, color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.85rem', borderRadius: 9999, fontSize: '0.74rem', fontWeight: 800, color: '#34C759', background: 'rgba(52, 199, 89, 0.12)', border: '1px solid rgba(52, 199, 89, 0.25)' }}>
                         <CheckCircle size={13} /> All 5 Divisions Completed
                       </span>
                     ) : (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.75rem', borderRadius: 999, fontSize: '0.74rem', fontWeight: 700, color: '#1D4ED8', background: '#EFF6FF', border: '1px solid #DBEAFE' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.25rem 0.85rem', borderRadius: 9999, fontSize: '0.74rem', fontWeight: 700, color: '#007AFF', background: 'rgba(0, 122, 255, 0.1)', border: '1px solid rgba(0, 122, 255, 0.2)' }}>
                         <Clock size={13} /> {monthView.approvedCount} of {monthView.divisionCount || divisionNames.length} Completed
                       </span>
                     )}
                   </div>
-                  <div style={{ fontSize: '0.84rem', color: '#64748B', marginTop: '0.25rem', fontWeight: 500 }}>
+                  <div style={{ fontSize: '0.84rem', color: '#64748B', marginTop: '0.3rem', fontWeight: 500 }}>
                     Eastern Province Division Datasets & Solar Billing Pipeline
                   </div>
                 </div>
@@ -1356,16 +1366,16 @@ const MonthlyCustomerDirectory = () => {
               <div style={{ minWidth: 260, flex: '0 1 320px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', marginBottom: '0.45rem' }}>
                   <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Province Progress</span>
-                  <span style={{ color: monthView.completed ? '#166534' : '#2563EB', fontWeight: 800, fontFamily: 'monospace', fontSize: '0.88rem' }}>
+                  <span style={{ color: monthView.completed ? '#34C759' : '#007AFF', fontWeight: 800, fontSize: '0.92rem' }}>
                     {Math.round((monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100)}%
                   </span>
                 </div>
-                <div style={{ height: 10, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden', border: '1px solid #E2E8F0' }}>
+                <div style={{ height: 8, borderRadius: 9999, background: '#F1F5F9', overflow: 'hidden' }}>
                   <div style={{
                     width: `${(monthView.approvedCount / (monthView.divisionCount || divisionNames.length || 5)) * 100}%`,
                     height: '100%',
-                    borderRadius: 999,
-                    background: monthView.completed ? 'linear-gradient(90deg,#10b981,#059669)' : 'linear-gradient(90deg,#2563EB,#06B6D4)',
+                    borderRadius: 9999,
+                    background: monthView.completed ? '#34C759' : '#007AFF',
                     transition: 'width 0.4s ease'
                   }} />
                 </div>
@@ -1377,40 +1387,40 @@ const MonthlyCustomerDirectory = () => {
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
               gap: '1rem',
-              paddingTop: '1rem',
-              borderTop: '1px solid #F1F5F9'
+              paddingTop: '1.25rem',
+              borderTop: '1px solid rgba(226, 232, 240, 0.75)'
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Layers size={18} color="#2563EB" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', background: '#F8FAFC', borderRadius: 16, border: '1px solid rgba(226, 232, 240, 0.7)' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(0, 122, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Layers size={18} color="#007AFF" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Completed Divisions</div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', marginTop: '0.15rem' }}>
                     {monthView.approvedCount} <span style={{ fontSize: '0.82rem', color: '#64748B', fontWeight: 600 }}>/ {monthView.divisionCount || divisionNames.length}</span>
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Users size={18} color="#059669" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', background: '#F8FAFC', borderRadius: 16, border: '1px solid rgba(226, 232, 240, 0.7)' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(52, 199, 89, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Users size={18} color="#34C759" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Unique Customers</div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace' }}>
+                  <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', marginTop: '0.15rem' }}>
                     {(monthView.uniqueCustomers ?? monthView.totalRecords ?? 0).toLocaleString()}
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <div style={{ width: 38, height: 38, borderRadius: 10, background: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Clock size={18} color="#D97706" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', padding: '0.85rem 1rem', background: '#F8FAFC', borderRadius: 16, border: '1px solid rgba(226, 232, 240, 0.7)' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 12, background: 'rgba(255, 149, 0, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <Clock size={18} color="#FF9500" />
                 </div>
                 <div>
                   <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Latest Activity</div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#334155' }}>
+                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#334155', marginTop: '0.15rem' }}>
                     {monthView.lastUpdated || 'No activity yet'}
                   </div>
                 </div>
@@ -1433,61 +1443,48 @@ const MonthlyCustomerDirectory = () => {
                   key={d.division}
                   style={{
                     position: 'relative',
-                    borderRadius: 16,
+                    borderRadius: 24,
                     background: '#FFFFFF',
-                    border: isApproved ? '1px solid #BBF7D0' : isPending ? '1px solid #FDE68A' : '1px solid #E2E8F0',
-                    padding: '1.4rem',
+                    border: isApproved ? '1px solid rgba(52, 199, 89, 0.35)' : isPending ? '1px solid rgba(255, 149, 0, 0.35)' : '1px solid rgba(226, 232, 240, 0.75)',
+                    padding: '1.6rem 1.8rem',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '1rem',
-                    boxShadow: '0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.02)',
-                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                    gap: '1.15rem',
+                    boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
+                    transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
                     overflow: 'hidden'
                   }}
+                  onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 12px 28px -4px rgba(15, 23, 42, 0.08)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'; }}
                 >
-                  {/* Modern top accent strip */}
-                  <div style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    height: 4,
-                    background: isApproved
-                      ? 'linear-gradient(90deg, #10B981, #059669)'
-                      : isPending
-                        ? 'linear-gradient(90deg, #F59E0B, #D97706)'
-                        : '#E2E8F0'
-                  }} />
-
                   {/* Header Row */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                       <div style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 11,
-                        background: isApproved ? '#ECFDF5' : isPending ? '#FFFBEB' : '#F8FAFC',
-                        border: `1px solid ${isApproved ? '#A7F3D0' : isPending ? '#FDE68A' : '#E2E8F0'}`,
+                        width: 48,
+                        height: 48,
+                        borderRadius: 16,
+                        background: isApproved ? 'rgba(52, 199, 89, 0.12)' : isPending ? 'rgba(255, 149, 0, 0.12)' : 'rgba(0, 122, 255, 0.08)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
+                        boxShadow: '0 2px 8px rgba(0,0,0,0.03)'
                       }}>
-                        <MapPin size={18} color={isApproved ? '#059669' : isPending ? '#D97706' : '#64748B'} />
+                        <MapPin size={20} color={isApproved ? '#34C759' : isPending ? '#FF9500' : '#007AFF'} />
                       </div>
                       <div>
-                        <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0F172A', letterSpacing: '-0.01em' }}>{d.division}</div>
-                        <div style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>Eastern Province Division</div>
+                        <div style={{ fontWeight: 800, fontSize: '1.1rem', color: '#0F172A', letterSpacing: '-0.02em' }}>{d.division}</div>
+                        <div style={{ fontSize: '0.74rem', color: '#64748B', fontWeight: 500, marginTop: '0.15rem' }}>Eastern Province Division</div>
                       </div>
                     </div>
                     <span style={{
-                      padding: '0.28rem 0.75rem',
-                      borderRadius: 999,
-                      fontSize: '0.7rem',
+                      padding: '0.3rem 0.8rem',
+                      borderRadius: 9999,
+                      fontSize: '0.72rem',
                       fontWeight: 700,
-                      color: isApproved ? '#047857' : isPending ? '#B45309' : '#64748B',
-                      background: isApproved ? '#ECFDF5' : isPending ? '#FEF3C7' : '#F1F5F9',
-                      border: `1px solid ${isApproved ? '#A7F3D0' : isPending ? '#FDE68A' : '#E2E8F0'}`,
+                      color: isApproved ? '#34C759' : isPending ? '#FF9500' : '#64748B',
+                      background: isApproved ? 'rgba(52, 199, 89, 0.12)' : isPending ? 'rgba(255, 149, 0, 0.12)' : '#F1F5F9',
+                      border: `1px solid ${isApproved ? 'rgba(52, 199, 89, 0.25)' : isPending ? 'rgba(255, 149, 0, 0.25)' : '#E2E8F0'}`,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem',
@@ -1502,22 +1499,22 @@ const MonthlyCustomerDirectory = () => {
                   {/* Micro Metric Stat Box */}
                   <div style={{
                     background: '#F8FAFC',
-                    borderRadius: 12,
-                    padding: '0.85rem 1rem',
+                    borderRadius: 16,
+                    padding: '0.95rem 1.15rem',
                     display: 'grid',
                     gridTemplateColumns: '1fr 1fr',
-                    gap: '0.75rem',
-                    border: '1px solid #F1F5F9'
+                    gap: '0.85rem',
+                    border: '1px solid rgba(226, 232, 240, 0.7)'
                   }}>
                     <div>
-                      <div style={{ fontSize: '0.67rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Unique Customers</div>
-                      <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', fontFamily: 'monospace', marginTop: '0.15rem' }}>
+                      <div style={{ fontSize: '0.68rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Unique Customers</div>
+                      <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F172A', marginTop: '0.2rem', letterSpacing: '-0.02em' }}>
                         {(d.uniqueCustomers ?? d.totalRecords ?? 0).toLocaleString()}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '0.67rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Last Synced</div>
-                      <div style={{ fontSize: '0.76rem', fontWeight: 600, color: '#334155', marginTop: '0.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.lastUpdated || 'No uploads yet'}>
+                      <div style={{ fontSize: '0.68rem', color: '#64748B', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>Last Synced</div>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#334155', marginTop: '0.45rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={d.lastUpdated || 'No uploads yet'}>
                         {d.lastUpdated || '—'}
                       </div>
                     </div>
@@ -1525,19 +1522,19 @@ const MonthlyCustomerDirectory = () => {
 
                   {/* Progress Line */}
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.68rem', marginBottom: '0.35rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.7rem', marginBottom: '0.35rem' }}>
                       <span style={{ color: '#64748B', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Readiness</span>
-                      <span style={{ color: isApproved ? '#059669' : isPending ? '#D97706' : '#64748B', fontWeight: 800, fontFamily: 'monospace' }}>
+                      <span style={{ color: isApproved ? '#34C759' : isPending ? '#FF9500' : '#64748B', fontWeight: 800 }}>
                         {st.progress}%
                       </span>
                     </div>
-                    <div style={{ height: 6, borderRadius: 999, background: '#F1F5F9', overflow: 'hidden' }}>
+                    <div style={{ height: 8, borderRadius: 9999, background: '#F1F5F9', overflow: 'hidden' }}>
                       <div style={{
                         width: `${st.progress}%`,
                         height: '100%',
-                        borderRadius: 999,
-                        background: isApproved ? 'linear-gradient(90deg, #10B981, #059669)' : isPending ? 'linear-gradient(90deg, #F59E0B, #D97706)' : '#94A3B8',
-                        transition: 'width 0.3s ease'
+                        borderRadius: 9999,
+                        background: isApproved ? '#34C759' : isPending ? '#FF9500' : '#94A3B8',
+                        transition: 'width 0.4s ease'
                       }} />
                     </div>
                   </div>
@@ -1550,47 +1547,51 @@ const MonthlyCustomerDirectory = () => {
                         title={`Upload billing data for ${d.division}`}
                         style={{
                           width: '100%',
-                          padding: '0.65rem 1rem',
-                          background: 'linear-gradient(135deg, #2563EB, #1D4ED8)',
+                          padding: '0.7rem 1.25rem',
+                          background: '#007AFF',
                           color: '#FFFFFF',
                           border: 'none',
-                          borderRadius: 10,
-                          fontSize: '0.82rem',
+                          borderRadius: 9999,
+                          fontSize: '0.84rem',
                           fontWeight: 700,
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           gap: '0.5rem',
                           cursor: 'pointer',
-                          boxShadow: '0 2px 6px rgba(37,99,235,0.25)',
-                          transition: 'all 0.15s ease'
+                          boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
+                          transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
                         }}
+                        onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 122, 255, 0.32)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 122, 255, 0.25)'; }}
                       >
                         <CloudUpload size={15} /> Upload Billing Dataset
                       </button>
                     ) : (
                       <>
-                        <div style={{ display: 'flex', gap: '0.45rem', width: '100%' }}>
+                        <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
                           <button
                             onClick={() => handleOpen(item)}
                             title="Open Customer Explorer"
                             style={{
                               flex: 1,
-                              padding: '0.55rem 0.85rem',
-                              background: '#2563EB',
+                              padding: '0.65rem 1rem',
+                              background: '#007AFF',
                               color: '#FFFFFF',
                               border: 'none',
-                              borderRadius: 8,
-                              fontSize: '0.78rem',
+                              borderRadius: 9999,
+                              fontSize: '0.82rem',
                               fontWeight: 700,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               gap: '0.45rem',
                               cursor: 'pointer',
-                              boxShadow: '0 1px 3px rgba(37,99,235,0.2)',
-                              transition: 'all 0.15s ease'
+                              boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
+                              transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
                             }}
+                            onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 122, 255, 0.32)'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 122, 255, 0.25)'; }}
                           >
                             <FolderOpen size={14} /> Open Explorer
                           </button>
@@ -1599,18 +1600,22 @@ const MonthlyCustomerDirectory = () => {
                               onClick={() => handleApproveSnapshot(item)}
                               title="Approve dataset and sync to directory"
                               style={{
-                                padding: '0.55rem 0.85rem',
-                                background: '#16A34A',
+                                padding: '0.65rem 1rem',
+                                background: '#34C759',
                                 color: '#FFFFFF',
                                 border: 'none',
-                                borderRadius: 8,
-                                fontSize: '0.78rem',
+                                borderRadius: 9999,
+                                fontSize: '0.82rem',
                                 fontWeight: 700,
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.4rem',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)',
+                                transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
                               }}
+                              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
                             >
                               <Check size={14} /> Approve
                             </button>
@@ -1618,27 +1623,30 @@ const MonthlyCustomerDirectory = () => {
                         </div>
 
                         {/* Secondary utility actions */}
-                        <div style={{ display: 'flex', gap: '0.35rem', width: '100%' }}>
+                        <div style={{ display: 'flex', gap: '0.4rem', width: '100%', flexWrap: 'wrap' }}>
                           <button
                             onClick={() => handleDownload(item)}
                             disabled={downloadingId === item.id}
                             title="Export Excel"
                             style={{
                               flex: 1,
-                              padding: '0.4rem 0.5rem',
+                              padding: '0.45rem 0.65rem',
                               background: '#FFFFFF',
-                              border: '1px solid #E2E8F0',
-                              borderRadius: 7,
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: '#059669',
+                              border: '1px solid rgba(226, 232, 240, 0.9)',
+                              borderRadius: 9999,
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: '#34C759',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '0.3rem',
+                              gap: '0.35rem',
                               cursor: 'pointer',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                              transition: 'all 0.15s ease'
                             }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(52, 199, 89, 0.08)'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
                           >
                             {downloadingId === item.id ? <Loader size={12} className="animate-spin" /> : <Download size={13} />} Excel
                           </button>
@@ -1647,20 +1655,23 @@ const MonthlyCustomerDirectory = () => {
                             title="Re-upload replacement dataset"
                             style={{
                               flex: 1,
-                              padding: '0.4rem 0.5rem',
+                              padding: '0.45rem 0.65rem',
                               background: '#FFFFFF',
-                              border: '1px solid #E2E8F0',
-                              borderRadius: 7,
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: '#2563EB',
+                              border: '1px solid rgba(226, 232, 240, 0.9)',
+                              borderRadius: 9999,
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: '#007AFF',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              gap: '0.3rem',
+                              gap: '0.35rem',
                               cursor: 'pointer',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                              transition: 'all 0.15s ease'
                             }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(0, 122, 255, 0.08)'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
                           >
                             <CloudUpload size={13} /> Re-upload
                           </button>
@@ -1668,20 +1679,23 @@ const MonthlyCustomerDirectory = () => {
                             onClick={() => openRename(item)}
                             title="Rename Dataset"
                             style={{
-                              padding: '0.4rem 0.55rem',
+                              padding: '0.45rem 0.65rem',
                               background: '#FFFFFF',
-                              border: '1px solid #E2E8F0',
-                              borderRadius: 7,
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: '#D97706',
+                              border: '1px solid rgba(226, 232, 240, 0.9)',
+                              borderRadius: 9999,
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: '#FF9500',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               gap: '0.3rem',
                               cursor: 'pointer',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                              transition: 'all 0.15s ease'
                             }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(255, 149, 0, 0.08)'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
                           >
                             <Pencil size={13} />
                           </button>
@@ -1689,19 +1703,23 @@ const MonthlyCustomerDirectory = () => {
                             onClick={() => handleDelete(item)}
                             title="Delete Dataset"
                             style={{
-                              padding: '0.4rem 0.55rem',
+                              padding: '0.45rem 0.65rem',
                               background: '#FFFFFF',
-                              border: '1px solid #FEE2E2',
-                              borderRadius: 7,
-                              fontSize: '0.72rem',
-                              fontWeight: 600,
-                              color: '#DC2626',
+                              border: '1px solid rgba(255, 59, 48, 0.25)',
+                              borderRadius: 9999,
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: '#FF3B30',
                               display: 'inline-flex',
                               alignItems: 'center',
                               justifyContent: 'center',
+                              gap: '0.3rem',
                               cursor: 'pointer',
-                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
+                              boxShadow: '0 1px 2px rgba(0,0,0,0.02)',
+                              transition: 'all 0.15s ease'
                             }}
+                            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(255, 59, 48, 0.08)'; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; }}
                           >
                             <Trash2 size={13} />
                           </button>
@@ -1789,28 +1807,28 @@ const MonthlyCustomerDirectory = () => {
 
       {/* Open / View modal */}
       {viewing && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999999, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 16, width: '100%', maxWidth: '1250px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '1.25rem 1.75rem', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 28, width: '100%', maxWidth: '1250px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '1.4rem 2rem', borderBottom: '1px solid rgba(226, 232, 240, 0.75)', background: '#FFFFFF' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.65rem', letterSpacing: '0.01em' }}>
-                  <div style={{ width: 32, height: 32, borderRadius: 8, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Sun size={18} color="#2563EB" />
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.75rem', letterSpacing: '-0.02em' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 12, background: 'rgba(0, 122, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Sun size={18} color="#007AFF" />
                   </div>
                   {viewing.datasetName || `${viewing.billingMonth} - ${viewing.division} Division Billing`}
                   <StatusBadge status={viewing.status} />
                 </h3>
-                <div style={{ marginTop: '0.45rem', fontSize: '0.78rem', color: '#64748B', display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                <div style={{ marginTop: '0.5rem', fontSize: '0.78rem', color: '#64748B', display: 'flex', gap: '1.25rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <span><strong style={{ color: '#0F172A' }}>Billing Month:</strong> {viewing.billingMonth || '—'}</span>
                   <span><strong style={{ color: '#0F172A' }}>Division:</strong> {viewing.division || '—'}</span>
                   <span><strong style={{ color: '#0F172A' }}>Unique Customers:</strong> {uniqueRecords.length}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                     <strong style={{ color: '#0F172A' }}>Approved By:</strong>
-                    <User size={13} color="#2563EB" /> {viewing.approvedBy || 'admin'}
+                    <User size={13} color="#007AFF" /> {viewing.approvedBy || 'admin'}
                   </span>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
                     <strong style={{ color: '#0F172A' }}>Approval Date:</strong> {viewing.approvalDate || '—'}
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#10B981', display: 'inline-block' }} />
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#34C759', display: 'inline-block' }} />
                   </span>
                 </div>
               </div>
@@ -1819,30 +1837,51 @@ const MonthlyCustomerDirectory = () => {
                   <button
                     onClick={() => handleApproveSnapshot(viewing)}
                     style={{
-                      padding: '0.55rem 1.1rem',
-                      background: '#16A34A',
+                      padding: '0.6rem 1.25rem',
+                      background: '#34C759',
                       border: 'none',
                       color: 'white',
-                      borderRadius: 10,
+                      borderRadius: 9999,
                       cursor: 'pointer',
                       fontWeight: 700,
                       fontSize: '0.82rem',
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.4rem',
-                      boxShadow: '0 2px 4px rgba(22, 163, 74, 0.2)'
+                      gap: '0.45rem',
+                      boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)',
+                      transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
                     }}
                   >
                     <Check size={16} /> Approve &amp; Commit Dataset
                   </button>
                 )}
-                <button onClick={() => setViewing(null)} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}><X size={18} /></button>
+                <button 
+                  onClick={() => setViewing(null)} 
+                  style={{ 
+                    background: '#F8FAFC', 
+                    border: '1px solid rgba(226, 232, 240, 0.9)', 
+                    width: 36, 
+                    height: 36, 
+                    borderRadius: '50%', 
+                    display: 'flex', 
+                    alignItems: 'center', 
+                    justifyContent: 'center', 
+                    color: '#64748B', 
+                    cursor: 'pointer', 
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                    transition: 'all 0.15s ease'
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F1F5F9'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; }}
+                >
+                  <X size={18} />
+                </button>
               </div>
             </div>
 
             {/* Validation summary — clickable cards matching Image 2 */}
             {!viewLoading && (viewing.records || []).length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))', gap: '0.55rem', padding: '1rem 1.75rem 0' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', gap: '0.65rem', padding: '1.25rem 2rem 0' }}>
                 {STATUS_FILTERS.filter(f => f.card !== false).map(f => {
                   const active = statusFilter === f.key;
                   const IconComp = f.icon || Sun;
@@ -1852,20 +1891,26 @@ const MonthlyCustomerDirectory = () => {
                       onClick={() => setStatusFilter(f.key)}
                       title={f.key === 'ALL' ? 'Show all customers (clear filter)' : `Show only: ${f.cardLabel}`}
                       style={{
-                        textAlign: 'left', cursor: 'pointer', padding: '0.55rem 0.75rem', borderRadius: 10,
-                        background: active ? '#EFF6FF' : '#F8FAFC',
-                        border: `1px solid ${active ? '#2563EB' : '#E2E8F0'}`,
-                        borderLeft: `3.5px solid ${f.color}`,
-                        display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 54,
-                        boxShadow: active ? '0 2px 4px rgba(37, 99, 235, 0.1)' : '0 1px 2px rgba(0,0,0,0.02)',
-                        transition: 'all 0.2s ease'
+                        textAlign: 'left', 
+                        cursor: 'pointer', 
+                        padding: '0.75rem 0.85rem', 
+                        borderRadius: 16,
+                        background: active ? '#FFFFFF' : '#F8FAFC',
+                        border: `1px solid ${active ? '#007AFF' : 'rgba(226, 232, 240, 0.75)'}`,
+                        borderLeft: `4px solid ${f.color}`,
+                        display: 'flex', 
+                        flexDirection: 'column', 
+                        justifyContent: 'space-between', 
+                        minHeight: 58,
+                        boxShadow: active ? '0 4px 14px rgba(0, 122, 255, 0.12)' : '0 1px 3px rgba(0,0,0,0.02)',
+                        transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
                       }}
                     >
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                        <span style={{ fontSize: '1.15rem', fontWeight: 800, color: f.color, fontFamily: 'monospace' }}>{filterCounts[f.key] ?? 0}</span>
+                        <span style={{ fontSize: '1.2rem', fontWeight: 800, color: f.color }}>{filterCounts[f.key] ?? 0}</span>
                         <IconComp size={16} color={f.color} style={{ opacity: 0.9 }} />
                       </div>
-                      <div style={{ fontSize: '0.62rem', fontWeight: 800, color: active ? '#1D4ED8' : '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: 3 }}>{f.cardLabel}</div>
+                      <div style={{ fontSize: '0.65rem', fontWeight: 700, color: active ? '#007AFF' : '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', marginTop: 4 }}>{f.cardLabel}</div>
                     </button>
                   );
                 })}
@@ -1874,13 +1919,13 @@ const MonthlyCustomerDirectory = () => {
 
             {/* Search & filters (Account No / Ref No / Name text search, status + net type filters) */}
             {!viewLoading && (viewing.records || []).length > 0 && (
-              <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', padding: '1rem 1.75rem 0' }}>
-                <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 340 }}>
-                  <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', padding: '1rem 2rem 0' }}>
+                <div style={{ position: 'relative', flex: '1 1 240px', maxWidth: 360 }}>
+                  <Search size={14} style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                   <input
                     type="text" value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
                     placeholder="Search Account No, Ref No or Name…"
-                    style={{ width: '100%', padding: '0.5rem 0.7rem 0.5rem 2rem', borderRadius: 9, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.78rem' }}
+                    style={{ width: '100%', padding: '0.55rem 0.85rem 0.55rem 2.4rem', borderRadius: 9999, background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#0F172A', fontSize: '0.8rem', outline: 'none' }}
                   />
                 </div>
                 <FilterDropdown

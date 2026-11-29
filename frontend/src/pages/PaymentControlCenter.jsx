@@ -825,27 +825,27 @@ const PaymentControlCenter = () => {
       {/* ── HEADER ───────────────────────────────────────────────────── */}
       <div style={{ marginBottom: '1.75rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.35rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '0.35rem' }}>
             <div style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.25))',
+              width: '48px',
+              height: '48px',
+              borderRadius: '16px',
+              background: 'rgba(0, 122, 255, 0.1)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              border: '1px solid rgba(16, 185, 129, 0.35)',
-              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.15)'
+              border: '1px solid rgba(0, 122, 255, 0.2)',
+              boxShadow: '0 4px 14px rgba(0, 122, 255, 0.15)'
             }}>
-              <CreditCard size={22} style={{ color: '#10b981' }} />
+              <CreditCard size={24} style={{ color: '#007AFF' }} />
             </div>
             <div>
-              <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', margin: 0 }}>
+              <h1 style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
                 Payment Control Center
               </h1>
             </div>
           </div>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>
+          <p style={{ color: '#64748B', fontSize: '0.9rem', margin: 0, fontWeight: 500 }}>
             Central Enterprise Payment Verification, Month-Wise Settlement & Batch Approval Console
           </p>
         </div>
@@ -856,23 +856,24 @@ const PaymentControlCenter = () => {
             onClick={handleRefresh}
             className="btn"
             style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-              padding: '0.6rem 1rem',
-              borderRadius: '8px',
+              background: '#FFFFFF',
+              border: '1px solid rgba(226, 232, 240, 0.8)',
+              color: '#0F172A',
+              padding: '0.6rem 1.25rem',
+              borderRadius: '9999px',
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
               cursor: 'pointer',
               fontWeight: 600,
-              fontSize: '0.85rem'
+              fontSize: '0.86rem',
+              boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+              transition: 'all 0.2s ease'
             }}
           >
-            <RefreshCw size={15} className={loading || actionLoading ? 'animate-spin' : ''} />
+            <RefreshCw size={15} className={loading || actionLoading ? 'animate-spin' : ''} style={{ color: '#007AFF' }} />
             <span>Refresh</span>
           </button>
-
         </div>
       </div>
 
@@ -1005,25 +1006,22 @@ const PaymentControlCenter = () => {
                       ? '#FAFCFF'
                       : (isActive ? '#F8FAFF' : '#FFFFFF'),
                     border: isActive
-                      ? '1px solid #818CF8'
-                      : (isHovered ? '1px solid #CBD5E1' : '1px solid #E2E8F0'),
-                    borderTop: isActive
-                      ? '3px solid #6366F1'
-                      : (isHovered ? `3px solid ${card.accent}` : `2.5px solid ${card.accent}`),
-                    borderRadius: '12px',
-                    padding: '1rem 1.05rem 0.9rem',
+                      ? '1.5px solid #007AFF'
+                      : (isHovered ? '1.5px solid rgba(0, 122, 255, 0.4)' : '1px solid rgba(226, 232, 240, 0.75)'),
+                    borderRadius: '24px',
+                    padding: '1.25rem 1.35rem 1.15rem',
                     cursor: 'pointer',
                     transform: isHovered ? 'translateY(-2px)' : 'none',
                     boxShadow: isActive
-                      ? '0 0 0 1px #818CF8, 0 6px 16px -2px rgba(99, 102, 241, 0.14)'
+                      ? '0 0 0 1px #007AFF, 0 8px 24px -4px rgba(0, 122, 255, 0.18)'
                       : (isHovered
-                        ? '0 10px 22px -4px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.03)'
-                        : '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02)'),
-                    transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+                        ? '0 12px 28px -4px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.03)'
+                        : '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'),
+                    transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    minHeight: '142px',
+                    minHeight: '146px',
                     outline: 'none'
                   }}
                 >
@@ -1034,12 +1032,12 @@ const PaymentControlCenter = () => {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: '0.5rem',
-                      marginBottom: '0.55rem'
+                      marginBottom: '0.65rem'
                     }}>
                       <span style={{
-                        fontSize: '0.71rem',
+                        fontSize: '0.72rem',
                         fontWeight: 700,
-                        color: '#475569',
+                        color: '#64748B',
                         textTransform: 'uppercase',
                         letterSpacing: '0.055em',
                         lineHeight: 1.2
@@ -1047,9 +1045,9 @@ const PaymentControlCenter = () => {
                         {card.label}
                       </span>
                       <div style={{
-                        width: '30px',
-                        height: '30px',
-                        borderRadius: '8px',
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '12px',
                         background: card.iconBg,
                         border: `1px solid ${card.iconBorder}`,
                         display: 'flex',
@@ -1057,7 +1055,7 @@ const PaymentControlCenter = () => {
                         justifyContent: 'center',
                         flexShrink: 0
                       }}>
-                        <IconComp size={15} style={{ color: card.iconColor }} />
+                        <IconComp size={18} style={{ color: card.iconColor }} />
                       </div>
                     </div>
 
@@ -1138,18 +1136,18 @@ const PaymentControlCenter = () => {
       {/* ── 2. FILTER BAR & DIVISION CONTROLS ─────────────────────────── */}
       <div style={{
         background: '#FFFFFF',
-        borderRadius: '12px',
-        padding: '0.85rem 1.25rem',
-        marginBottom: '1.25rem',
-        border: '1px solid var(--border-color)',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
+        borderRadius: '24px',
+        padding: '1.25rem 1.5rem',
+        marginBottom: '1.5rem',
+        border: '1px solid rgba(226, 232, 240, 0.75)',
+        boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.75rem'
+        gap: '1rem'
       }}>
         {/* Upper Filter Row: Month, Division, Search */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
             {/* Billing Month Selector */}
             <CustomSelect
               label="Month"
@@ -1164,12 +1162,12 @@ const PaymentControlCenter = () => {
               display: 'inline-flex',
               alignItems: 'center',
               background: '#F1F5F9',
-              borderRadius: '8px',
+              borderRadius: '9999px',
               padding: '3px',
               gap: '2px',
               border: '1px solid #E2E8F0'
             }}>
-              <Building size={14} style={{ color: '#64748B', marginLeft: '0.35rem', marginRight: '0.2rem' }} />
+              <Building size={14} style={{ color: '#64748B', marginLeft: '0.5rem', marginRight: '0.2rem' }} />
               {DIVISIONS.map(div => {
                 const isActive = division === div;
                 return (
@@ -1178,12 +1176,12 @@ const PaymentControlCenter = () => {
                     onClick={() => { setDivision(div); setCurrentPage(0); }}
                     style={{
                       background: isActive ? '#FFFFFF' : 'transparent',
-                      border: isActive ? '1px solid #E2E8F0' : '1px solid transparent',
-                      color: isActive ? '#2563eb' : '#64748B',
-                      boxShadow: isActive ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-                      padding: '0.25rem 0.65rem',
-                      borderRadius: '6px',
-                      fontSize: '0.78rem',
+                      border: 'none',
+                      color: isActive ? '#007AFF' : '#64748B',
+                      boxShadow: isActive ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
+                      padding: '0.35rem 0.85rem',
+                      borderRadius: '9999px',
+                      fontSize: '0.82rem',
                       fontWeight: isActive ? 700 : 500,
                       cursor: 'pointer',
                       transition: 'all 0.15s ease',
@@ -1204,23 +1202,23 @@ const PaymentControlCenter = () => {
               display: 'flex',
               alignItems: 'center',
               background: '#FFFFFF',
-              borderRadius: '8px',
-              padding: '0.35rem 0.75rem',
-              border: searchFocused ? '1px solid var(--primary)' : '1px solid #CBD5E1',
+              borderRadius: '9999px',
+              padding: '0.4rem 1rem',
+              border: searchFocused ? '1.5px solid #007AFF' : '1px solid #CBD5E1',
               boxShadow: searchFocused
-                ? '0 0 0 3px rgba(37, 99, 235, 0.12)'
+                ? '0 0 0 3px rgba(0, 122, 255, 0.12)'
                 : 'none',
-              minWidth: '280px',
-              height: '34px',
+              minWidth: '290px',
+              height: '38px',
               transition: 'all 0.2s ease'
             }}
           >
             <Search
-              size={14}
+              size={15}
               className="pcc-search-icon"
               style={{
-                color: searchFocused ? 'var(--primary)' : '#94A3B8',
-                marginRight: '0.45rem',
+                color: searchFocused ? '#007AFF' : '#94A3B8',
+                marginRight: '0.5rem',
                 flexShrink: 0,
                 transition: 'all 0.2s ease'
               }}
@@ -1238,8 +1236,8 @@ const PaymentControlCenter = () => {
                 border: 'none',
                 outline: 'none',
                 boxShadow: 'none',
-                color: 'var(--text-primary)',
-                fontSize: '0.82rem',
+                color: '#0F172A',
+                fontSize: '0.84rem',
                 width: '100%',
                 padding: 0
               }}
@@ -1265,8 +1263,8 @@ const PaymentControlCenter = () => {
           flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '0.65rem',
-          paddingTop: '0.65rem',
+          gap: '0.75rem',
+          paddingTop: '0.85rem',
           borderTop: '1px solid #F1F5F9'
         }}>
           {/* Left: Filter Pills */}
@@ -1315,23 +1313,23 @@ const PaymentControlCenter = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.35rem',
-                background: multiPaymentFilter ? 'rgba(99, 102, 241, 0.15)' : '#F8FAFC',
-                border: multiPaymentFilter ? '1px solid #6366f1' : '1px solid #E2E8F0',
-                color: multiPaymentFilter ? '#4f46e5' : '#475569',
-                padding: '0.25rem 0.65rem',
-                borderRadius: '6px',
-                fontSize: '0.76rem',
+                background: multiPaymentFilter ? 'rgba(88, 86, 214, 0.12)' : '#F8FAFC',
+                border: multiPaymentFilter ? '1px solid #5856D6' : '1px solid #E2E8F0',
+                color: multiPaymentFilter ? '#5856D6' : '#475569',
+                padding: '0.3rem 0.85rem',
+                borderRadius: '9999px',
+                fontSize: '0.78rem',
                 fontWeight: multiPaymentFilter ? 700 : 600,
                 cursor: 'pointer',
-                boxShadow: multiPaymentFilter ? '0 0 8px rgba(99, 102, 241, 0.2)' : 'none',
+                boxShadow: multiPaymentFilter ? '0 2px 8px rgba(88, 86, 214, 0.15)' : 'none',
                 transition: 'all 0.15s ease',
                 whiteSpace: 'nowrap'
               }}
               title="Show only customers with multiple payment records (e.g. released hold payments + current cycle)"
             >
-              <Layers size={13} style={{ color: multiPaymentFilter ? '#4f46e5' : '#64748B' }} />
+              <Layers size={13} style={{ color: multiPaymentFilter ? '#5856D6' : '#64748B' }} />
               <span>Multi-Payment ({summary.multiPaymentCustomersCount || 0})</span>
-              {multiPaymentFilter && <Check size={12} style={{ color: '#4f46e5' }} />}
+              {multiPaymentFilter && <Check size={12} style={{ color: '#5856D6' }} />}
             </button>
           </div>
 
@@ -1345,9 +1343,9 @@ const PaymentControlCenter = () => {
               background: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#F1F5F9' : 'transparent',
               border: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '1px solid #CBD5E1' : '1px solid transparent',
               color: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#1E293B' : '#94A3B8',
-              borderRadius: '6px',
-              padding: '0.25rem 0.55rem',
-              fontSize: '0.76rem',
+              borderRadius: '9999px',
+              padding: '0.3rem 0.8rem',
+              fontSize: '0.78rem',
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.15s ease',
@@ -1361,31 +1359,35 @@ const PaymentControlCenter = () => {
         </div>
       </div>
 
-      {/* ── 3. WORKFLOW TABS ─────────────────────────────────────────── */}
+      {/* ── 3. WORKFLOW TABS (Apple Segmented Pill Slider) ──────────────── */}
       <div style={{
-        display: 'flex',
+        display: 'inline-flex',
         alignItems: 'center',
-        gap: '0.4rem',
-        borderBottom: '1px solid var(--border-color)',
-        marginBottom: '1rem',
-        paddingBottom: '0.35rem',
-        overflowX: 'auto'
+        gap: '4px',
+        backgroundColor: '#F1F5F9',
+        padding: '4px',
+        borderRadius: '9999px',
+        border: '1px solid rgba(226, 232, 240, 0.8)',
+        marginBottom: '1.5rem',
+        overflowX: 'auto',
+        maxWidth: '100%'
       }}>
         {/* Tab 1: ALL */}
         <button
           onClick={() => { setActiveTab('ALL'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'ALL' ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
-            border: activeTab === 'ALL' ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid transparent',
-            color: activeTab === 'ALL' ? '#2563eb' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'ALL' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'ALL' ? '#0F172A' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'ALL' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'ALL' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1398,17 +1400,18 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('READY'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'READY' ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
-            border: activeTab === 'READY' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid transparent',
-            color: activeTab === 'READY' ? '#059669' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'READY' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'READY' ? '#34C759' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'READY' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'READY' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1421,17 +1424,18 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('ON_HOLD'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'ON_HOLD' ? 'rgba(245, 158, 11, 0.12)' : 'transparent',
-            border: activeTab === 'ON_HOLD' ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid transparent',
-            color: activeTab === 'ON_HOLD' ? '#d97706' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'ON_HOLD' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'ON_HOLD' ? '#FF9500' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'ON_HOLD' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'ON_HOLD' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1444,17 +1448,18 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('REVIEW'); setCurrentPage(0); }}
           style={{
-            background: activeTab === 'REVIEW' ? 'rgba(168, 85, 247, 0.12)' : 'transparent',
-            border: activeTab === 'REVIEW' ? '1px solid rgba(168, 85, 247, 0.35)' : '1px solid transparent',
-            color: activeTab === 'REVIEW' ? '#9333ea' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'REVIEW' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'REVIEW' ? '#5856D6' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'REVIEW' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'REVIEW' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1467,17 +1472,18 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('BATCHES'); setSelectedRecords(new Set()); }}
           style={{
-            background: activeTab === 'BATCHES' ? 'rgba(59, 130, 246, 0.12)' : 'transparent',
-            border: activeTab === 'BATCHES' ? '1px solid rgba(59, 130, 246, 0.35)' : '1px solid transparent',
-            color: activeTab === 'BATCHES' ? '#2563eb' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'BATCHES' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'BATCHES' ? '#007AFF' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'BATCHES' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'BATCHES' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1490,17 +1496,18 @@ const PaymentControlCenter = () => {
         <button
           onClick={() => { setActiveTab('HISTORY'); setSelectedRecords(new Set()); }}
           style={{
-            background: activeTab === 'HISTORY' ? 'rgba(16, 185, 129, 0.12)' : 'transparent',
-            border: activeTab === 'HISTORY' ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid transparent',
-            color: activeTab === 'HISTORY' ? '#059669' : 'var(--text-secondary)',
-            padding: '0.42rem 0.9rem',
-            borderRadius: '6px',
+            background: activeTab === 'HISTORY' ? '#FFFFFF' : 'transparent',
+            border: 'none',
+            color: activeTab === 'HISTORY' ? '#34C759' : '#64748B',
+            padding: '0.45rem 1rem',
+            borderRadius: '9999px',
             fontSize: '0.82rem',
-            fontWeight: 700,
+            fontWeight: activeTab === 'HISTORY' ? 700 : 600,
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             gap: '0.4rem',
+            boxShadow: activeTab === 'HISTORY' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
             transition: 'all 0.15s ease',
             whiteSpace: 'nowrap'
           }}
@@ -1512,7 +1519,7 @@ const PaymentControlCenter = () => {
 
       {/* ── 4. MAIN DATA TABLE (ALL, READY, ON_HOLD, REVIEW) ──────────── */}
       {activeTab !== 'BATCHES' && activeTab !== 'HISTORY' && (
-        <div style={{ background: '#FFFFFF', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden', marginBottom: '3rem' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem' }}>
           {/* Table Header Controls */}
           <div style={{
             padding: '0.85rem 1.25rem',

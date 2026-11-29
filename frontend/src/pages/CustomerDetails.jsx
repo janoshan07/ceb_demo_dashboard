@@ -1751,19 +1751,19 @@ const CustomerDetails = () => {
 
         </div>
 
-        {/* View Mode Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', background: '#F1F5F9', padding: '0.25rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+        {/* View Mode Toggle (Apple Segmented Pill) */}
+        <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '9999px', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
           <button
             onClick={() => setViewMode('SINGLE')}
             style={{
-              padding: '0.4rem 0.85rem',
-              borderRadius: '6px',
-              border: viewMode === 'SINGLE' ? '1px solid #E2E8F0' : '1px solid transparent',
+              padding: '0.45rem 1.1rem',
+              borderRadius: '9999px',
+              border: 'none',
               background: viewMode === 'SINGLE' ? '#FFFFFF' : 'transparent',
               color: viewMode === 'SINGLE' ? '#0F172A' : '#64748B',
-              boxShadow: viewMode === 'SINGLE' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+              boxShadow: viewMode === 'SINGLE' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
               fontSize: '0.78rem',
-              fontWeight: viewMode === 'SINGLE' ? 700 : 500,
+              fontWeight: viewMode === 'SINGLE' ? 700 : 600,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -1776,14 +1776,14 @@ const CustomerDetails = () => {
           <button
             onClick={() => setViewMode('GROUPED')}
             style={{
-              padding: '0.4rem 0.85rem',
-              borderRadius: '6px',
-              border: viewMode === 'GROUPED' ? '1px solid #E2E8F0' : '1px solid transparent',
+              padding: '0.45rem 1.1rem',
+              borderRadius: '9999px',
+              border: 'none',
               background: viewMode === 'GROUPED' ? '#FFFFFF' : 'transparent',
               color: viewMode === 'GROUPED' ? '#0F172A' : '#64748B',
-              boxShadow: viewMode === 'GROUPED' ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
+              boxShadow: viewMode === 'GROUPED' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
               fontSize: '0.78rem',
-              fontWeight: viewMode === 'GROUPED' ? 700 : 500,
+              fontWeight: viewMode === 'GROUPED' ? 700 : 600,
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -1797,29 +1797,29 @@ const CustomerDetails = () => {
       </div>
 
       {error && (
-        <div style={{ padding: '1.5rem', backgroundColor: 'rgba(239, 68, 68, 0.1)', border: '1px solid var(--danger)', borderRadius: '12px', display: 'flex', gap: '0.75rem', alignItems: 'center', color: 'var(--danger)', marginBottom: '1.5rem' }}>
+        <div style={{ padding: '1.25rem 1.5rem', backgroundColor: 'rgba(255, 59, 48, 0.08)', border: '1px solid rgba(255, 59, 48, 0.25)', borderRadius: '18px', display: 'flex', gap: '0.75rem', alignItems: 'center', color: '#FF3B30', marginBottom: '1.5rem' }}>
           <AlertCircle size={20} />
-          <span>{error}</span>
+          <span style={{ fontWeight: 600 }}>{error}</span>
         </div>
       )}
 
-      {/* Filter and Search Bar */}
-      <div className="card" style={{ marginBottom: '1.5rem', padding: '1.25rem', borderRadius: '12px', border: '1px solid #E2E8F0', background: '#F1F5F9', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+      {/* Filter and Search Bar (iOS White Card) */}
+      <div className="card" style={{ marginBottom: '1.75rem', padding: '1.6rem 1.8rem', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', background: '#FFFFFF', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
         {/* Row 1: Search box, Search button, Clear Filters */}
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', width: '100%', marginBottom: '1rem', flexWrap: 'wrap' }}>
-          <form onSubmit={handleSearchSubmit} style={{ flex: 1, minWidth: '260px', display: 'flex', gap: '0.5rem', margin: 0 }}>
+        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', width: '100%', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
+          <form onSubmit={handleSearchSubmit} style={{ flex: 1, minWidth: '260px', display: 'flex', gap: '0.65rem', margin: 0 }}>
             <div className="input-group" style={{ flex: 1, position: 'relative' }}>
-              <Search size={16} style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+              <Search size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
               <input
                 type="text"
                 className="form-input"
-                style={{ paddingLeft: '2.5rem', height: '42px', borderRadius: '8px', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#0F172A', width: '100%', fontSize: '0.85rem', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
+                style={{ paddingLeft: '2.6rem', height: '44px', borderRadius: '9999px', background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#0F172A', width: '100%', fontSize: '0.85rem', outline: 'none' }}
                 placeholder="Search by Account No, Customer Name, or Mobile..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
-            <button type="submit" className="btn btn-primary" style={{ height: '42px', padding: '0 1.5rem', borderRadius: '8px', background: '#2563EB', borderColor: '#2563EB', color: '#FFFFFF', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', boxShadow: '0 1px 2px rgba(37,99,235,0.2)', whiteSpace: 'nowrap' }}>
+            <button type="submit" className="btn btn-primary" style={{ height: '44px', padding: '0 1.6rem', borderRadius: '9999px', background: '#007AFF', borderColor: '#007AFF', color: '#FFFFFF', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)', whiteSpace: 'nowrap' }}>
               <Search size={14} /> Search
             </button>
           </form>
@@ -1897,53 +1897,55 @@ const CustomerDetails = () => {
           </div>
         </div>
 
-        {/* Row 3: Locations chips and Sort controls */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.25rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700, marginRight: '0.35rem' }}>
+        {/* Row 3: Locations chips and Sort controls (Apple Segmented Pills) */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <span style={{ color: '#64748B', fontSize: '0.76rem', fontWeight: 700, marginRight: '0.2rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               Locations:
             </span>
-            {['ALL', ...DIRECTORY_DIVISIONS].map((loc) => {
-              const active = (locationFilter || 'ALL').trim().toUpperCase() === loc.trim().toUpperCase();
-              return (
-                <button
-                  key={loc}
-                  type="button"
-                  onClick={() => { 
-                    setLocationFilter(loc); 
-                    setCurrentPage(0);
-                    fetchSummaryStats(loc, selectedBillingMonth);
-                  }}
-                  style={{
-                    padding: '0.38rem 0.95rem',
-                    fontSize: '0.78rem',
-                    fontWeight: active ? 700 : 600,
-                    borderRadius: '6px',
-                    cursor: 'pointer',
-                    border: active ? '1px solid #2563EB' : '1px solid #E2E8F0',
-                    background: active ? '#2563EB' : '#FFFFFF',
-                    color: active ? '#FFFFFF' : '#475569',
-                    boxShadow: active ? '0 1px 3px rgba(37,99,235,0.25)' : '0 1px 2px rgba(0,0,0,0.03)',
-                    transition: 'all 0.15s ease',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}
-                >
-                  {active && loc !== 'ALL' && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFFFFF', display: 'inline-block' }} />}
-                  <span>{loc === 'ALL' ? 'All Locations' : loc}</span>
-                </button>
-              );
-            })}
+            <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '9999px', border: '1px solid rgba(226, 232, 240, 0.8)', flexWrap: 'wrap' }}>
+              {['ALL', ...DIRECTORY_DIVISIONS].map((loc) => {
+                const active = (locationFilter || 'ALL').trim().toUpperCase() === loc.trim().toUpperCase();
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => { 
+                      setLocationFilter(loc); 
+                      setCurrentPage(0);
+                      fetchSummaryStats(loc, selectedBillingMonth);
+                    }}
+                    style={{
+                      padding: '0.4rem 1rem',
+                      fontSize: '0.78rem',
+                      fontWeight: active ? 700 : 600,
+                      borderRadius: '9999px',
+                      cursor: 'pointer',
+                      border: 'none',
+                      background: active ? '#007AFF' : 'transparent',
+                      color: active ? '#FFFFFF' : '#475569',
+                      boxShadow: active ? '0 2px 6px rgba(0, 122, 255, 0.28)' : 'none',
+                      transition: 'all 0.15s ease',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem'
+                    }}
+                  >
+                    {active && loc !== 'ALL' && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFFFFF', display: 'inline-block' }} />}
+                    <span>{loc === 'ALL' ? 'All Locations' : loc}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span style={{ color: '#475569', fontSize: '0.78rem', fontWeight: 700 }}>Sort by:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <span style={{ color: '#64748B', fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sort by:</span>
             <select
               value={sortBy}
               onChange={(e) => { setSortBy(e.target.value); setCurrentPage(0); }}
               className="form-input"
-              style={{ appearance: 'auto', padding: '0.4rem 0.75rem', fontSize: '0.78rem', background: '#FFFFFF', color: '#0F172A', border: '1px solid #E2E8F0', borderRadius: '8px', width: 'auto', minWidth: '130px', height: '36px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
+              style={{ appearance: 'auto', padding: '0.45rem 1rem', fontSize: '0.78rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A', border: '1px solid rgba(226, 232, 240, 0.9)', borderRadius: '9999px', width: 'auto', minWidth: '140px', height: '38px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)', outline: 'none' }}
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -1954,7 +1956,7 @@ const CustomerDetails = () => {
               className="btn btn-secondary"
               title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
               onClick={() => { setSortDir((d) => (d === 'asc' ? 'desc' : 'asc')); setCurrentPage(0); }}
-              style={{ padding: '0 0.75rem', height: '36px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.3rem', border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#0F172A', borderRadius: '8px', boxShadow: '0 1px 2px rgba(0,0,0,0.04)', whiteSpace: 'nowrap' }}
+              style={{ padding: '0 1rem', height: '38px', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem', border: '1px solid rgba(226, 232, 240, 0.9)', background: '#FFFFFF', color: '#0F172A', borderRadius: '9999px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)', whiteSpace: 'nowrap' }}
             >
               <ArrowUpDown size={13} /> {sortDir === 'asc' ? 'A-Z' : 'Z-A'}
             </button>
@@ -1964,7 +1966,7 @@ const CustomerDetails = () => {
 
       {/* Customer List Display: Unified vs Grouped View */}
       {viewMode === 'SINGLE' ? (
-        <div className="card" style={{ borderRadius: '12px', border: '1px solid #E2E8F0', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', overflow: 'hidden', marginBottom: '3rem' }}>
+        <div className="card" style={{ borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', background: '#FFFFFF', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem', padding: 0 }}>
           <div className="table-container">
             {loading ? (
               <table className="custom-table" style={{ opacity: 0.8 }}>

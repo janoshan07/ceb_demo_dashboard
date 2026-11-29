@@ -336,18 +336,18 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
       <div 
         className="no-print" 
         style={{ 
-          padding: '1.35rem 1.5rem', 
+          padding: '1.4rem 1.65rem', 
           marginBottom: '1.5rem', 
           background: '#ffffff', 
-          border: '1px solid #e2e8f0',
-          borderRadius: '12px',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.03)'
+          border: '1px solid rgba(226, 232, 240, 0.75)',
+          borderRadius: '24px',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.01em', margin: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', margin: 0 }}>
                 Payment Ready Report
               </h2>
               <span style={{
@@ -355,7 +355,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 alignItems: 'center',
                 gap: '5px',
                 padding: '3px 10px',
-                borderRadius: '20px',
+                borderRadius: '9999px',
                 fontSize: '0.72rem',
                 fontWeight: 700,
                 backgroundColor: '#ecfdf5',
@@ -367,12 +367,12 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 <Lock size={11} style={{ marginLeft: '1px', opacity: 0.8 }} />
               </span>
             </div>
-            <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '4px 0 0 0', fontWeight: 500 }}>
               Authoritative slip transaction listing of accounts validated and ready for payment disbursement.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
             <button
               onClick={handleExportExcel}
               disabled={exportingExcel || isPrinting || loading || records.length === 0}
@@ -381,14 +381,14 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                padding: '0.55rem 1.25rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 cursor: (exportingExcel || isPrinting || loading || records.length === 0) ? 'not-allowed' : 'pointer'
               }}
             >
@@ -399,7 +399,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 </>
               ) : (
                 <>
-                  <FileSpreadsheet size={15} className="text-success" />
+                  <FileSpreadsheet size={15} style={{ color: '#34c759' }} />
                   <span>Export Excel</span>
                 </>
               )}
@@ -413,25 +413,25 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                padding: '0.5rem 1rem',
-                fontSize: '0.85rem',
+                padding: '0.55rem 1.25rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 backgroundColor: '#ffffff',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 cursor: (isPrinting || exportingExcel || loading || records.length === 0) ? 'not-allowed' : 'pointer'
               }}
             >
               {isPrinting ? (
                 <>
-                  <RefreshCw size={14} className="animate-spin" style={{ color: '#2563eb' }} />
+                  <RefreshCw size={14} className="animate-spin" style={{ color: '#007aff' }} />
                   <span>Generating PDF...</span>
                 </>
               ) : (
                 <>
-                  <Download size={14} />
+                  <Download size={14} style={{ color: '#5856d6' }} />
                   <span>Export PDF</span>
                 </>
               )}
@@ -445,14 +445,14 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                padding: '0.5rem 1.15rem',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                backgroundColor: '#2563eb',
+                padding: '0.55rem 1.35rem',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                backgroundColor: '#007aff',
                 color: '#ffffff',
                 border: 'none',
-                borderRadius: '8px',
-                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.2)',
+                borderRadius: '9999px',
+                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
                 cursor: (isPrinting || exportingExcel || loading || records.length === 0) ? 'not-allowed' : 'pointer'
               }}
             >
@@ -482,12 +482,12 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
               onChange={(e) => setBillingMonth(e.target.value)}
               style={{
                 width: '100%',
-                height: '40px',
+                height: '42px',
                 fontSize: '0.85rem',
-                borderRadius: '8px',
+                borderRadius: '9999px',
                 border: '1px solid #cbd5e1',
                 backgroundColor: '#ffffff',
-                padding: '0 0.75rem',
+                padding: '0 1rem',
                 color: '#0f172a',
                 outline: 'none',
                 transition: 'all 0.15s ease'
@@ -510,12 +510,12 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
               onChange={(e) => setDivision(e.target.value)}
               style={{
                 width: '100%',
-                height: '40px',
+                height: '42px',
                 fontSize: '0.85rem',
-                borderRadius: '8px',
+                borderRadius: '9999px',
                 border: '1px solid #cbd5e1',
                 backgroundColor: '#ffffff',
-                padding: '0 0.75rem',
+                padding: '0 1rem',
                 color: '#0f172a',
                 outline: 'none',
                 transition: 'all 0.15s ease'
@@ -543,11 +543,11 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 onKeyDown={(e) => e.key === 'Enter' && fetchReport()}
                 style={{
                   width: '100%',
-                  height: '40px',
+                  height: '42px',
                   fontSize: '0.85rem',
-                  paddingLeft: '2.1rem',
-                  paddingRight: '0.75rem',
-                  borderRadius: '8px',
+                  paddingLeft: '2.3rem',
+                  paddingRight: '1rem',
+                  borderRadius: '9999px',
                   border: '1px solid #cbd5e1',
                   backgroundColor: '#ffffff',
                   color: '#0f172a',
@@ -555,7 +555,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                   transition: 'all 0.15s ease'
                 }}
               />
-              <Search size={14} style={{ position: 'absolute', left: '10px', top: '13px', color: '#94a3b8' }} />
+              <Search size={14} style={{ position: 'absolute', left: '12px', top: '14px', color: '#94a3b8' }} />
             </div>
           </div>
 
@@ -573,11 +573,11 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 onKeyDown={(e) => e.key === 'Enter' && fetchReport()}
                 style={{
                   width: '100%',
-                  height: '40px',
+                  height: '42px',
                   fontSize: '0.85rem',
-                  paddingLeft: '2.1rem',
-                  paddingRight: '0.75rem',
-                  borderRadius: '8px',
+                  paddingLeft: '2.3rem',
+                  paddingRight: '1rem',
+                  borderRadius: '9999px',
                   border: '1px solid #cbd5e1',
                   backgroundColor: '#ffffff',
                   color: '#0f172a',
@@ -585,7 +585,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                   transition: 'all 0.15s ease'
                 }}
               />
-              <Search size={14} style={{ position: 'absolute', left: '10px', top: '13px', color: '#94a3b8' }} />
+              <Search size={14} style={{ position: 'absolute', left: '12px', top: '14px', color: '#94a3b8' }} />
             </div>
           </div>
 
@@ -595,14 +595,14 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
               Payment Status
             </label>
             <div style={{
-              height: '40px',
+              height: '42px',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '0 12px',
+              padding: '0 16px',
               background: '#f8fafc',
               border: '1px solid #cbd5e1',
-              borderRadius: '8px',
+              borderRadius: '9999px',
               fontSize: '0.82rem',
               fontWeight: 600,
               color: '#059669'
@@ -620,22 +620,23 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
               className="btn btn-secondary"
               style={{
                 width: '100%',
-                height: '40px',
+                height: '42px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: '6px',
-                fontSize: '0.85rem',
+                fontSize: '0.86rem',
                 fontWeight: 600,
-                backgroundColor: '#f8fafc',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                color: '#1e293b',
+                backgroundColor: '#ffffff',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                borderRadius: '9999px',
+                color: '#0f172a',
                 cursor: loading ? 'not-allowed' : 'pointer',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 transition: 'all 0.15s ease'
               }}
             >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: '#007aff' }} />
               <span>Apply Filters</span>
             </button>
           </div>
@@ -654,11 +655,10 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
       >
         <div style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderTop: '3px solid #059669',
-          borderRadius: '12px',
-          padding: '1.15rem 1.25rem',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          border: '1px solid rgba(226, 232, 240, 0.75)',
+          borderRadius: '20px',
+          padding: '1.25rem 1.4rem',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
           transition: 'all 0.2s ease',
           display: 'flex',
           justifyContent: 'space-between',
@@ -668,22 +668,21 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               PAYMENT READY CUSTOMERS
             </span>
-            <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#059669', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#34c759', fontVariantNumeric: 'tabular-nums' }}>
               {summary.totalPaymentReadyCustomers || 0}
             </span>
           </div>
-          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <CheckCircle2 size={18} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(52, 199, 89, 0.1)', color: '#34c759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <CheckCircle2 size={20} />
           </div>
         </div>
 
         <div style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderTop: '3px solid #2563eb',
-          borderRadius: '12px',
-          padding: '1.15rem 1.25rem',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          border: '1px solid rgba(226, 232, 240, 0.75)',
+          borderRadius: '20px',
+          padding: '1.25rem 1.4rem',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
           transition: 'all 0.2s ease',
           display: 'flex',
           justifyContent: 'space-between',
@@ -693,22 +692,21 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               TOTAL AMOUNT (GROSS)
             </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#2563eb', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#007aff', fontVariantNumeric: 'tabular-nums' }}>
               LKR {formatAlwaysNumber(summary.totalAmountSum)}
             </span>
           </div>
-          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <DollarSign size={18} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(0, 122, 255, 0.1)', color: '#007aff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <DollarSign size={20} />
           </div>
         </div>
 
         <div style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderTop: '3px solid #d97706',
-          borderRadius: '12px',
-          padding: '1.15rem 1.25rem',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          border: '1px solid rgba(226, 232, 240, 0.75)',
+          borderRadius: '20px',
+          padding: '1.25rem 1.4rem',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
           transition: 'all 0.2s ease',
           display: 'flex',
           justifyContent: 'space-between',
@@ -718,22 +716,21 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               TOTAL SET OFF &amp; STAMP
             </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#d97706', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ff9500', fontVariantNumeric: 'tabular-nums' }}>
               LKR {formatAlwaysNumber((summary.totalBillSetOffSum || 0) + (summary.totalStampDutySum || 0))}
             </span>
           </div>
-          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#fffbeb', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Building size={18} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(255, 149, 0, 0.1)', color: '#ff9500', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Building size={20} />
           </div>
         </div>
 
         <div style={{
           background: '#ffffff',
-          border: '1px solid #e2e8f0',
-          borderTop: '3px solid #0d9488',
-          borderRadius: '12px',
-          padding: '1.15rem 1.25rem',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+          border: '1px solid rgba(226, 232, 240, 0.75)',
+          borderRadius: '20px',
+          padding: '1.25rem 1.4rem',
+          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
           transition: 'all 0.2s ease',
           display: 'flex',
           justifyContent: 'space-between',
@@ -743,12 +740,12 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               NET PAYABLE (L9001)
             </span>
-            <span style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0d9488', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#5856d6', fontVariantNumeric: 'tabular-nums' }}>
               LKR {formatAlwaysNumber(summary.totalAmountPayableSum)}
             </span>
           </div>
-          <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#f0fdfa', color: '#0d9488', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <FileText size={18} />
+          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(88, 86, 214, 0.1)', color: '#5856d6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <FileText size={20} />
           </div>
         </div>
       </div>
@@ -757,7 +754,9 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
       <div className="slip-wrapper card" style={{
         padding: '1.75rem',
         background: '#ffffff',
-        border: '1px solid #e2e8f0',
+        borderRadius: '24px',
+        border: '1px solid rgba(226, 232, 240, 0.75)',
+        boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         borderRadius: '12px'
       }}>

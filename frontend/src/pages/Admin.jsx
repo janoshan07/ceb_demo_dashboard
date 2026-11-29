@@ -412,46 +412,84 @@ const Admin = () => {
   }
 
   return (
-    <div className="page-wrapper animate-fade-in">
-      <button onClick={() => navigate('/')} className="back-btn">
-        <ArrowLeft size={16} />
-        Back to Dashboard
+    <div className="page-wrapper animate-fade-in" style={{ padding: '1.75rem 2rem 3.5rem 2rem' }}>
+      <button 
+        onClick={() => navigate('/')} 
+        className="back-btn"
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '0.45rem',
+          padding: '0.5rem 1.25rem',
+          borderRadius: '9999px',
+          border: '1px solid rgba(226, 232, 240, 0.8)',
+          backgroundColor: '#ffffff',
+          color: '#0f172a',
+          fontSize: '0.84rem',
+          fontWeight: 600,
+          cursor: 'pointer',
+          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+          transition: 'all 0.15s ease',
+          marginBottom: '1.25rem'
+        }}
+      >
+        <ArrowLeft size={15} style={{ color: '#007aff' }} />
+        <span>Back to Dashboard</span>
       </button>
-      <div className="page-header">
+
+      <div className="page-header" style={{ marginBottom: '1.75rem' }}>
         <div>
-          <h1 className="page-title">Admin Management Panel</h1>
-          <p className="page-subtitle">Configure system users, assign role-based access control, and manage billing change requests.</p>
+          <h1 className="page-title" style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
+            Admin Management Panel
+          </h1>
+          <p className="page-subtitle" style={{ color: '#64748B', fontSize: '0.9rem', margin: '0.35rem 0 0 0', fontWeight: 500 }}>
+            Configure system users, assign role-based access control, and manage billing change requests.
+          </p>
         </div>
       </div>
 
       {userError && (
-        <div className="login-error" style={{ marginBottom: '1.5rem' }}>
+        <div className="login-error" style={{ marginBottom: '1.5rem', borderRadius: '16px' }}>
           {userError}
         </div>
       )}
       
       {userSuccess && (
-        <div style={{ padding: '0.75rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', borderRadius: '8px', borderLeft: '3px solid var(--success)', fontSize: '0.85rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ padding: '0.75rem 1.25rem', backgroundColor: '#ECFDF5', color: '#059669', borderRadius: '9999px', border: '1px solid #A7F3D0', fontSize: '0.85rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
           <CheckCircle2 size={16} />
           <span>{userSuccess}</span>
         </div>
       )}
 
-      {/* Tabs Selector */}
-      <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--border-color)', marginBottom: '2rem' }}>
+      {/* Tabs Selector (Apple Segmented Pill Slider) */}
+      <div style={{ 
+        display: 'inline-flex', 
+        alignItems: 'center',
+        gap: '4px', 
+        backgroundColor: '#F1F5F9',
+        padding: '4px',
+        borderRadius: '9999px',
+        border: '1px solid rgba(226, 232, 240, 0.8)',
+        marginBottom: '2rem',
+        overflowX: 'auto',
+        maxWidth: '100%'
+      }}>
         <button 
           style={{ 
-            padding: '1rem 1.5rem', 
-            background: 'transparent', 
+            padding: '0.55rem 1.25rem', 
+            background: activeTab === 'staging' ? '#FFFFFF' : 'transparent', 
             border: 'none', 
-            borderBottom: activeTab === 'staging' ? '3px solid var(--primary)' : '3px solid transparent',
-            color: activeTab === 'staging' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: 600,
+            borderRadius: '9999px',
+            color: activeTab === 'staging' ? '#007AFF' : '#64748B',
+            fontWeight: activeTab === 'staging' ? 700 : 500,
+            boxShadow: activeTab === 'staging' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
             cursor: 'pointer',
-            fontSize: '0.95rem',
+            fontSize: '0.86rem',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem'
+            gap: '0.5rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
           onClick={() => {
             setActiveTab('staging');
@@ -465,17 +503,20 @@ const Admin = () => {
 
         <button 
           style={{ 
-            padding: '1rem 1.5rem', 
-            background: 'transparent', 
+            padding: '0.55rem 1.25rem', 
+            background: activeTab === 'approvals' ? '#FFFFFF' : 'transparent', 
             border: 'none', 
-            borderBottom: activeTab === 'approvals' ? '3px solid var(--primary)' : '3px solid transparent',
-            color: activeTab === 'approvals' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: 600,
+            borderRadius: '9999px',
+            color: activeTab === 'approvals' ? '#007AFF' : '#64748B',
+            fontWeight: activeTab === 'approvals' ? 700 : 500,
+            boxShadow: activeTab === 'approvals' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
             cursor: 'pointer',
-            fontSize: '0.95rem',
+            fontSize: '0.86rem',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem'
+            gap: '0.5rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
           onClick={() => {
             setActiveTab('approvals');
@@ -489,17 +530,20 @@ const Admin = () => {
         
         <button 
           style={{ 
-            padding: '1rem 1.5rem', 
-            background: 'transparent', 
+            padding: '0.55rem 1.25rem', 
+            background: activeTab === 'users' ? '#FFFFFF' : 'transparent', 
             border: 'none', 
-            borderBottom: activeTab === 'users' ? '3px solid var(--primary)' : '3px solid transparent',
-            color: activeTab === 'users' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: 600,
+            borderRadius: '9999px',
+            color: activeTab === 'users' ? '#007AFF' : '#64748B',
+            fontWeight: activeTab === 'users' ? 700 : 500,
+            boxShadow: activeTab === 'users' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
             cursor: 'pointer',
-            fontSize: '0.95rem',
+            fontSize: '0.86rem',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem'
+            gap: '0.5rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
           onClick={() => {
             setActiveTab('users');
@@ -513,17 +557,20 @@ const Admin = () => {
         
         <button 
           style={{ 
-            padding: '1rem 1.5rem', 
-            background: 'transparent', 
+            padding: '0.55rem 1.25rem', 
+            background: activeTab === 'logs' ? '#FFFFFF' : 'transparent', 
             border: 'none', 
-            borderBottom: activeTab === 'logs' ? '3px solid var(--primary)' : '3px solid transparent',
-            color: activeTab === 'logs' ? 'var(--text-primary)' : 'var(--text-secondary)',
-            fontWeight: 600,
+            borderRadius: '9999px',
+            color: activeTab === 'logs' ? '#007AFF' : '#64748B',
+            fontWeight: activeTab === 'logs' ? 700 : 500,
+            boxShadow: activeTab === 'logs' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
             cursor: 'pointer',
-            fontSize: '0.95rem',
+            fontSize: '0.86rem',
             display: 'flex',
             alignItems: 'center',
-            gap: '0.5rem'
+            gap: '0.5rem',
+            transition: 'all 0.15s ease',
+            whiteSpace: 'nowrap'
           }}
           onClick={() => {
             setActiveTab('logs');

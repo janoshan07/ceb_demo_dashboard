@@ -166,27 +166,28 @@ const WizardStepBar = ({ currentStep, steps, sessionStage, onStepClick, isStepAc
               }}
             >
               <div style={{
-                width: 50, height: 50, borderRadius: '50%',
-                background: isDone ? '#DCFCE7' : isActive ? 'var(--primary)' : '#F8FAFC',
-                border: isActive ? '2px solid #1D4ED8' : isDone ? '1.5px solid #86EFAC' : '1.5px solid #CBD5E1',
+                width: 46, height: 46, borderRadius: '14px',
+                background: isDone ? '#ECFDF5' : isActive ? '#007AFF' : '#F1F5F9',
+                border: isActive ? '2px solid #0056CC' : isDone ? '1.5px solid #A7F3D0' : '1.5px solid #E2E8F0',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                color: isDone ? '#047857' : isActive ? '#FFFFFF' : '#64748B',
-                fontWeight: 800, fontSize: '1.05rem',
-                boxShadow: isActive ? '0 0 0 5px rgba(37,99,235,0.14)' : 'none',
+                color: isDone ? '#059669' : isActive ? '#FFFFFF' : '#64748B',
+                fontWeight: 800, fontSize: '1rem',
+                boxShadow: isActive ? '0 4px 14px rgba(0, 122, 255, 0.25)' : 'none',
                 transition: 'all 0.3s ease'
               }}>
-                {isDone ? <Check size={22} /> : stepNum}
+                {isDone ? <Check size={20} /> : stepNum}
               </div>
               <div style={{
-                marginTop: '0.65rem', fontSize: '0.78rem', fontWeight: isActive ? 800 : 600, textAlign: 'center',
-                color: isActive ? '#1D4ED8' : isDone ? '#047857' : '#64748B',
-                whiteSpace: 'nowrap', letterSpacing: '-0.1px'
+                marginTop: '0.65rem', fontSize: '0.8rem', fontWeight: isActive ? 800 : 600, textAlign: 'center',
+                color: isActive ? '#007AFF' : isDone ? '#059669' : '#64748B',
+                whiteSpace: 'nowrap', letterSpacing: '-0.01em'
               }}>{step.label}</div>
             </div>
             {i < steps.length - 1 && (
               <div className="upload-wizard-connector" style={{
-                height: 2, flex: 1,
-                background: isDone ? '#10B981' : isActive ? 'linear-gradient(90deg, #2563EB, #BFDBFE)' : '#E2E8F0',
+                height: 3, flex: 1,
+                borderRadius: '9999px',
+                background: isDone ? '#34C759' : isActive ? 'linear-gradient(90deg, #007AFF, #BAE6FD)' : '#E2E8F0',
                 marginTop: -24, marginInline: '0.75rem', transition: 'all 0.4s ease'
               }} />
             )}
@@ -219,15 +220,15 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
         onClick={() => !disabled && inputRef.current?.click()}
         onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}
         style={{
-          border: `2px dashed ${dragging ? '#2563EB' : file ? '#10b981' : '#CBD5E1'}`,
-          borderRadius: 16, padding: '3.5rem 2rem', textAlign: 'center',
+          border: `2px dashed ${dragging ? '#007AFF' : file ? '#34C759' : '#CBD5E1'}`,
+          borderRadius: 24, padding: '3.5rem 2rem', textAlign: 'center',
           cursor: disabled ? 'not-allowed' : 'pointer',
           background: dragging
             ? '#EFF6FF'
             : file
               ? '#F0FDF4'
               : '#F8FAFC',
-          boxShadow: dragging ? '0 0 20px rgba(37,99,235,0.1)' : '0 1px 4px rgba(0,0,0,0.03)',
+          boxShadow: dragging ? '0 0 24px rgba(0, 122, 255, 0.15)' : '0 2px 8px rgba(15, 23, 42, 0.03)',
           transition: 'all 0.25s ease', opacity: disabled ? 0.5 : 1
         }}
       >
@@ -235,35 +236,35 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
           onChange={e => e.target.files[0] && onFileSelected(e.target.files[0])} />
         {file ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem' }}>
-            <div style={{ width: 58, height: 58, borderRadius: '50%', background: '#DCFCE7', border: '1px solid #BBF7D0', boxShadow: '0 4px 14px rgba(16,185,129,0.25)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <FileSpreadsheet size={30} color="#166534" />
+            <div style={{ width: 60, height: 60, borderRadius: 18, background: '#ECFDF5', border: '1px solid #A7F3D0', boxShadow: '0 4px 14px rgba(16,185,129,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <FileSpreadsheet size={30} color="#059669" />
             </div>
-            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>{file.name}</div>
+            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.15rem' }}>{file.name}</div>
             <div style={{ fontSize: '0.84rem', color: '#64748B' }}>{(file.size / 1024).toFixed(1)} KB · Click or drag to change file</div>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem' }}>
             <div style={{
-              width: 64, height: 64, borderRadius: '50%',
-              background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-              boxShadow: '0 4px 16px rgba(37, 99, 235, 0.35)',
+              width: 64, height: 64, borderRadius: 20,
+              background: 'linear-gradient(135deg, #007AFF 0%, #0051FF 100%)',
+              boxShadow: '0 6px 20px rgba(0, 122, 255, 0.3)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               marginBottom: '0.35rem'
             }}>
               <CloudUpload size={30} color="white" />
             </div>
-            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>
+            <div style={{ fontWeight: 800, color: '#0F172A', fontSize: '1.25rem', letterSpacing: '-0.02em' }}>
               Drag & drop your Excel file here
             </div>
             <div style={{ fontSize: '0.9rem', color: '#64748B' }}>
-              or click to <span style={{ color: '#2563EB', fontWeight: 700, textDecoration: 'underline' }}>browse file</span>
+              or click to <span style={{ color: '#007AFF', fontWeight: 700, textDecoration: 'underline' }}>browse file</span>
             </div>
-            <div style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 500 }}>
-              Supports <strong style={{ color: '#334155' }}>.xlsx / .xls</strong>
+            <div style={{ fontSize: '0.82rem', color: '#64748B', fontWeight: 500 }}>
+              Supports <strong style={{ color: '#0F172A' }}>.xlsx / .xls</strong>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem', fontSize: '0.76rem', color: '#166534', background: '#DCFCE7', border: '1px solid #BBF7D0', padding: '0.35rem 0.85rem', borderRadius: 20, fontWeight: 600 }}>
-              <CheckCircle size={13} color="#166534" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.5rem', fontSize: '0.76rem', color: '#059669', background: '#ECFDF5', border: '1px solid #A7F3D0', padding: '0.4rem 1rem', borderRadius: 9999, fontWeight: 600 }}>
+              <CheckCircle size={13} color="#059669" />
               <span>Verified encrypted CEB import pipeline</span>
             </div>
           </div>
@@ -272,42 +273,42 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
 
       {/* Feature info cards below dropzone */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-        <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: 12, padding: '0.9rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(37, 99, 235, 0.08)', border: '1px solid rgba(37, 99, 235, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <FileSpreadsheet size={20} color="var(--primary)" />
+        <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', borderRadius: 18, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)' }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(0, 122, 255, 0.08)', border: '1px solid rgba(0, 122, 255, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <FileSpreadsheet size={20} color="#007AFF" />
           </div>
           <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>{requiredColumns} Required Columns</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0F172A' }}>{requiredColumns} Required Columns</div>
             <div style={{ fontSize: '0.74rem', color: '#64748B' }}>Must be included</div>
           </div>
         </div>
 
-        <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: 12, padding: '0.9rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <ShieldCheck size={20} color="#10b981" />
+        <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', borderRadius: 18, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)' }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(52, 199, 89, 0.08)', border: '1px solid rgba(52, 199, 89, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <ShieldCheck size={20} color="#34C759" />
           </div>
           <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>Unique 10-digit Account No</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0F172A' }}>Unique 10-digit Account No</div>
             <div style={{ fontSize: '0.74rem', color: '#64748B' }}>No duplicates allowed</div>
           </div>
         </div>
 
-        <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: 12, padding: '0.9rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <FileText size={20} color="#8b5cf6" />
+        <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', borderRadius: 18, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)' }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(88, 86, 214, 0.08)', border: '1px solid rgba(88, 86, 214, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <FileText size={20} color="#5856D6" />
           </div>
           <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>Excel Format Only</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0F172A' }}>Excel Format Only</div>
             <div style={{ fontSize: '0.74rem', color: '#64748B' }}>.xlsx or .xls files</div>
           </div>
         </div>
 
-        <div style={{ background: '#FFFFFF', border: '1px solid var(--border)', borderRadius: 12, padding: '0.9rem 1.1rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: 'var(--shadow-sm)' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Database size={20} color="#f59e0b" />
+        <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', borderRadius: 18, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '0.85rem', boxShadow: '0 2px 10px rgba(15, 23, 42, 0.03)' }}>
+          <div style={{ width: 42, height: 42, borderRadius: 12, background: 'rgba(255, 149, 0, 0.08)', border: '1px solid rgba(255, 149, 0, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            <Database size={20} color="#FF9500" />
           </div>
           <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>Maximum File Size</div>
+            <div style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0F172A' }}>Maximum File Size</div>
             <div style={{ fontSize: '0.74rem', color: '#64748B' }}>50 MB per file</div>
           </div>
         </div>
@@ -321,7 +322,7 @@ const FileDropZone = ({ onFileSelected, file, hint, accept = '.xlsx,.xls', disab
 // ═══════════════════════════════════════════════════════════════════════════
 const StatCard = ({ label, value, color, icon, subtitle }) => {
   const [hovered, setHovered] = useState(false);
-  const badgeColor = color && color !== 'white' ? color : '#818cf8';
+  const badgeColor = color && color !== 'white' ? color : '#007AFF';
 
   return (
     <div
@@ -329,27 +330,27 @@ const StatCard = ({ label, value, color, icon, subtitle }) => {
       onMouseLeave={() => setHovered(false)}
       style={{
         background: '#FFFFFF',
-        border: `1px solid ${hovered ? 'var(--primary)' : 'var(--border)'}`,
-        borderRadius: 12,
-        padding: '0.9rem 1.1rem',
+        border: `1px solid ${hovered ? 'rgba(0, 122, 255, 0.4)' : 'rgba(226, 232, 240, 0.75)'}`,
+        borderRadius: 20,
+        padding: '1.1rem 1.3rem',
         display: 'flex',
         alignItems: 'center',
-        gap: '0.85rem',
-        boxShadow: hovered ? 'var(--shadow-md)' : 'var(--shadow-sm)',
+        gap: '0.9rem',
+        boxShadow: hovered ? '0 10px 24px -4px rgba(15, 23, 42, 0.08)' : '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
         transform: hovered ? 'translateY(-2px)' : 'none',
-        transition: 'all 0.2s ease',
+        transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
         height: '100%',
-        minHeight: '78px',
+        minHeight: '84px',
         boxSizing: 'border-box',
         overflow: 'hidden'
       }}
     >
       <div style={{
-        width: 40,
-        height: 40,
-        borderRadius: 11,
-        background: `${badgeColor}18`,
-        border: `1px solid ${badgeColor}35`,
+        width: 44,
+        height: 44,
+        borderRadius: 14,
+        background: `${badgeColor}14`,
+        border: `1px solid ${badgeColor}30`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -362,9 +363,9 @@ const StatCard = ({ label, value, color, icon, subtitle }) => {
         <div
           title={label}
           style={{
-            fontSize: '0.71rem',
-            color: '#94a3b8',
-            fontWeight: 600,
+            fontSize: '0.72rem',
+            color: '#64748B',
+            fontWeight: 700,
             textTransform: 'uppercase',
             letterSpacing: '0.04em',
             whiteSpace: 'nowrap',
@@ -375,9 +376,9 @@ const StatCard = ({ label, value, color, icon, subtitle }) => {
           {label}
         </div>
         <div style={{
-          fontSize: '1.4rem',
-          fontWeight: 700,
-          color: badgeColor || 'white',
+          fontSize: '1.45rem',
+          fontWeight: 800,
+          color: '#0F172A',
           marginTop: '0.15rem',
           lineHeight: 1.1,
           fontFamily: 'monospace, sans-serif'
@@ -4529,20 +4530,20 @@ const UploadPage = () => {
   const renderStep1 = () => (
     <div>
       {/* Step 1 Info Box with Column Pills & Download Template */}
-      <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 14, padding: '1.25rem 1.5rem', marginBottom: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+      <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', borderRadius: 20, padding: '1.35rem 1.6rem', marginBottom: '1.75rem', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'flex-start', flex: 1 }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: '#EFF6FF', border: '1px solid #DBEAFE', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Info size={20} color="#2563EB" />
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start', flex: 1 }}>
+            <div style={{ width: 44, height: 44, borderRadius: 14, background: 'rgba(0, 122, 255, 0.1)', border: '1px solid rgba(0, 122, 255, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <Info size={22} color="#007AFF" />
             </div>
             <div>
-              <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.01em' }}>Step 1 — Master Data Upload</div>
-              <div style={{ fontSize: '0.84rem', color: '#64748B', marginTop: '0.25rem' }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em' }}>Step 1 — Master Data Upload</div>
+              <div style={{ fontSize: '0.86rem', color: '#64748B', marginTop: '0.25rem' }}>
                 Upload the customer master data Excel sheet. Required columns (16):
               </div>
 
               {/* Column Pills */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.85rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.9rem' }}>
                 {[
                   'Account No', 'Customer Name', 'Address', 'Ref. No.', 'Cost Code',
                   'Mobile Number', 'Panel Capacity', 'Capacity', 'Agreement Date',
@@ -4550,10 +4551,10 @@ const UploadPage = () => {
                   'Fix/Variable', 'Exp'
                 ].map(col => (
                   <span key={col} style={{
-                    padding: '0.25rem 0.7rem', borderRadius: 20,
-                    background: '#FFFFFF', border: '1px solid #E2E8F0',
-                    color: '#334155', fontSize: '0.74rem', fontWeight: 600,
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
+                    padding: '0.28rem 0.8rem', borderRadius: 9999,
+                    background: '#F1F5F9', border: '1px solid #E2E8F0',
+                    color: '#334155', fontSize: '0.75rem', fontWeight: 600,
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
                   }}>
                     {col}
                   </span>
@@ -4567,11 +4568,11 @@ const UploadPage = () => {
               showToast('Master Data Template download started...', 'info');
             }}
             style={{
-              padding: '0.55rem 1.15rem', borderRadius: 10,
-              background: '#EFF6FF', border: '1px solid #BFDBFE',
-              color: '#2563EB', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
-              display: 'flex', alignItems: 'center', gap: '0.45rem', transition: 'all 0.15s ease',
-              boxShadow: '0 1px 2px rgba(37,99,235,0.08)'
+              padding: '0.55rem 1.25rem', borderRadius: 9999,
+              background: '#FFFFFF', border: '1px solid rgba(0, 122, 255, 0.3)',
+              color: '#007AFF', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer',
+              display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.15s ease',
+              boxShadow: '0 2px 8px rgba(0, 122, 255, 0.08)'
             }}
           >
             <Download size={15} /> Download Template
@@ -4586,7 +4587,7 @@ const UploadPage = () => {
       <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem', justifyContent: 'flex-end' }}>
         {file && !preview && (
           <button className="btn" onClick={handleMasterPreview} disabled={uploading}
-            style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', color: 'white', fontWeight: 600, padding: '0.6rem 1.75rem', borderRadius: 10, display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', border: 'none' }}>
+            style={{ background: '#007AFF', color: 'white', fontWeight: 700, padding: '0.65rem 2rem', borderRadius: 9999, display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', border: 'none', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}>
             {uploading ? <><Loader size={15} className="animate-spin" /> Analysing…</> : <><Eye size={15} /> Preview Data</>}
           </button>
         )}
@@ -6943,32 +6944,32 @@ const UploadPage = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
           <button onClick={() => navigate('/monthly-directory')} title="Back to Monthly Directory" style={{
-            padding: '0.45rem 0.95rem', borderRadius: 9, fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer',
-            background: '#FFFFFF', border: '1px solid #E2E8F0',
-            color: '#334155', display: 'inline-flex', alignItems: 'center', gap: '0.45rem',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+            padding: '0.55rem 1.25rem', borderRadius: 9999, fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer',
+            background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)',
+            color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
             transition: 'all 0.15s ease'
           }}>
-            <ArrowLeft size={14} /> Directory
+            <ArrowLeft size={15} style={{ color: '#007AFF' }} /> Directory
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.9rem', color: '#64748B' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#2563EB', fontWeight: 600 }}>
-              <Upload size={16} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.92rem', color: '#64748B' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#007AFF', fontWeight: 700 }}>
+              <Upload size={17} />
               <span>Upload Data</span>
             </div>
             <span style={{ color: '#CBD5E1' }}>›</span>
-            <span style={{ color: '#0F172A', fontWeight: 700 }}>
+            <span style={{ color: '#0F172A', fontWeight: 800 }}>
               {session?.sessionId ? `Multi-File Import (Session ${session.sessionId})` : 'Multi-File Import (Session 150)'}
             </span>
             {billingContext?.month && (
               <span style={{
                 background: '#EFF6FF',
-                color: '#1D4ED8',
+                color: '#007AFF',
                 border: '1px solid #BFDBFE',
-                padding: '0.2rem 0.65rem',
-                borderRadius: 6,
-                fontSize: '0.75rem',
+                padding: '0.25rem 0.85rem',
+                borderRadius: 9999,
+                fontSize: '0.78rem',
                 fontWeight: 700,
                 marginLeft: '0.4rem'
               }}>
@@ -6980,8 +6981,8 @@ const UploadPage = () => {
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           {/* User Avatar Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#FFFFFF', border: '1px solid #E2E8F0', padding: '0.35rem 0.85rem', borderRadius: 30, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #2563EB, #1D4ED8)', color: 'white', fontSize: '0.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', padding: '0.35rem 0.95rem', borderRadius: 9999, boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
+            <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #007AFF, #0051FF)', color: 'white', fontSize: '0.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               AD
             </div>
             <div style={{ fontSize: '0.78rem' }}>
@@ -6993,28 +6994,28 @@ const UploadPage = () => {
       </div>
 
       {activeView === 'history' ? renderHistory() : activeView === 'staged-review' ? renderStagedReview() : (
-        <div className="card" style={{ padding: '2.25rem 2.5rem', borderRadius: 18, background: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.05)' }}>
+        <div className="card" style={{ padding: '2.5rem 2.75rem', borderRadius: 28, background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
           {/* Rejection Alert Banner */}
           {latestRejected && wizardStep === 1 && !session && (
             <div style={{
               background: '#FEF2F2',
-              border: '1px solid #FECACA', borderRadius: 14,
-              padding: '1.25rem 1.5rem', marginBottom: '1.75rem',
+              border: '1px solid #FECACA', borderRadius: 20,
+              padding: '1.35rem 1.6rem', marginBottom: '1.75rem',
               display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem',
-              boxShadow: '0 2px 6px rgba(220,38,38,0.05)'
+              boxShadow: '0 4px 16px rgba(220,38,38,0.06)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                <div style={{ width: 44, height: 44, borderRadius: 12, background: '#FEE2E2', border: '1px solid #FCA5A5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                  <AlertTriangle size={22} color="#DC2626" />
+                <div style={{ width: 46, height: 46, borderRadius: 14, background: '#FEE2E2', border: '1px solid #FCA5A5', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <AlertTriangle size={24} color="#DC2626" />
                 </div>
                 <div>
-                  <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '1.02rem', letterSpacing: '-0.01em' }}>
+                  <div style={{ fontWeight: 800, color: '#991B1B', fontSize: '1.05rem', letterSpacing: '-0.02em' }}>
                     Import Batch Rejected by Admin
                   </div>
-                  <div style={{ fontSize: '0.84rem', color: '#B91C1C', marginTop: '0.2rem' }}>
+                  <div style={{ fontSize: '0.85rem', color: '#B91C1C', marginTop: '0.2rem' }}>
                     Batch: <strong style={{ color: '#7F1D1D' }}>{latestRejected.filename || 'Multi-File Import (Session 150)'}</strong> was rejected.
                   </div>
-                  <div style={{ fontSize: '0.8rem', color: '#7F1D1D', marginTop: '0.25rem' }}>
+                  <div style={{ fontSize: '0.82rem', color: '#7F1D1D', marginTop: '0.25rem' }}>
                     Please correct the issues in your Excel sheets and start a new import session below.
                   </div>
                 </div>
@@ -7025,11 +7026,11 @@ const UploadPage = () => {
                   showToast(latestRejected.rejectionReason ? `Rejection details: ${latestRejected.rejectionReason}` : 'Batch was rejected during review by Administrator.', 'warning');
                 }}
                 style={{
-                  padding: '0.55rem 1.15rem', borderRadius: 8,
+                  padding: '0.6rem 1.35rem', borderRadius: 9999,
                   background: '#DC2626', border: 'none',
-                  color: '#FFFFFF', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', gap: '0.45rem', transition: 'all 0.15s ease',
-                  boxShadow: '0 2px 4px rgba(220,38,38,0.2)'
+                  color: '#FFFFFF', fontSize: '0.84rem', fontWeight: 700, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'all 0.15s ease',
+                  boxShadow: '0 4px 12px rgba(220,38,38,0.25)'
                 }}
               >
                 View Rejection Details <ExternalLink size={14} />
@@ -7061,24 +7062,24 @@ const UploadPage = () => {
 
           {/* Wizard Bottom Footer Bar matching Image 2 */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid #E2E8F0' }}>
-            <div style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: 500 }}>
+            <div style={{ fontSize: '0.88rem', color: '#64748B', fontWeight: 500 }}>
               Step {wizardStep} of 6 — <strong style={{ color: '#0F172A' }}>{WIZARD_STEPS[wizardStep - 1].label}</strong>
             </div>
 
             <div style={{ display: 'flex', gap: '0.85rem', alignItems: 'center' }}>
               {wizardStep > 1 && isStepAccessible(wizardStep - 1) && (
                 <button onClick={() => setWizardStep(wizardStep - 1)}
-                  style={{ background: '#F1F5F9', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 12, padding: '0.6rem 1.4rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                  style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', color: '#0F172A', borderRadius: 9999, padding: '0.65rem 1.6rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.86rem', fontWeight: 600, boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
                   ← Back
                 </button>
               )}
               {wizardStep < 6 && isStepAccessible(wizardStep + 1) && (
                 <button onClick={() => setWizardStep(wizardStep + 1)}
                   style={{
-                    background: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-                    border: 'none', color: 'white', borderRadius: 12, padding: '0.65rem 2rem',
+                    background: '#007AFF',
+                    border: 'none', color: 'white', borderRadius: 9999, padding: '0.65rem 2.2rem',
                     cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem',
-                    fontSize: '0.88rem', fontWeight: 700, boxShadow: '0 4px 16px rgba(99,102,241,0.4)',
+                    fontSize: '0.88rem', fontWeight: 700, boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
                     transition: 'all 0.2s ease'
                   }}>
                   Next →

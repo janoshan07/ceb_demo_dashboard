@@ -34,19 +34,21 @@ const Sidebar = () => {
   const toggleCollapse = () => setIsCollapsed(prev => !prev);
 
   /* ─── Nav Item Component ─── */
-  const NavItem = ({ to, icon: Icon, label, exact }) => {
+  const NavItem = ({ to, icon: Icon, label, exact, color = '#007AFF' }) => {
     const isActive = exact ? location.pathname === to : location.pathname.startsWith(to);
     return (
-      <li>
+      <li className="sidebar-menu-item">
         <NavLink
           to={to}
-          className={() => `sidebar-item-link ${isActive ? 'active' : ''}`}
+          className={`sidebar-item-link ${isActive ? 'active' : ''}`}
           title={label}
           end={exact}
+          style={isActive ? { '--item-accent': color, '--item-accent-glow': `${color}40` } : {}}
         >
-          <Icon size={17} className="sidebar-icon" />
-          {!isCollapsed && <span>{label}</span>}
-          {!isCollapsed && isActive && <span className="active-green-dot" />}
+          <div className="sidebar-icon-circle">
+            <Icon size={18} className="sidebar-icon" />
+          </div>
+          {!isCollapsed && <span className="sidebar-label">{label}</span>}
         </NavLink>
       </li>
     );
@@ -73,6 +75,7 @@ const Sidebar = () => {
           className="sidebar-collapse-btn"
           onClick={toggleCollapse}
           title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+          aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
           {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
         </button>
@@ -86,12 +89,12 @@ const Sidebar = () => {
           {!isCollapsed && <div className="sidebar-group-header">General</div>}
           {isCollapsed && <div className="sidebar-group-divider" />}
           <ul className="sidebar-menu">
-            <NavItem to="/" icon={LayoutDashboard} label="Dashboard" exact />
+            <NavItem to="/" icon={LayoutDashboard} label="Dashboard" exact color="#007AFF" />
 
             {user.role !== 'USER' && (
               <>
-                <NavItem to="/customers" icon={Users} label="Customer Directory" />
-                <NavItem to="/monthly-directory" icon={FileSpreadsheet} label="Monthly Billing" />
+                <NavItem to="/customers" icon={Users} label="Customer Directory" color="#5856D6" />
+                <NavItem to="/monthly-directory" icon={FileSpreadsheet} label="Monthly Billing" color="#FF9500" />
               </>
             )}
           </ul>
@@ -104,9 +107,9 @@ const Sidebar = () => {
             {isCollapsed && <div className="sidebar-group-divider" />}
             <ul className="sidebar-menu">
               {user.role === 'ADMIN' && (
-                <NavItem to="/admin" icon={ShieldCheck} label="Import Approvals" />
+                <NavItem to="/admin" icon={ShieldCheck} label="Import Approvals" color="#34C759" />
               )}
-              <NavItem to="/payments" icon={CreditCard} label="Payment Control" />
+              <NavItem to="/payments" icon={CreditCard} label="Payment Control" color="#007AFF" />
             </ul>
           </div>
         )}
@@ -117,7 +120,7 @@ const Sidebar = () => {
             {!isCollapsed && <div className="sidebar-group-header">Analytics</div>}
             {isCollapsed && <div className="sidebar-group-divider" />}
             <ul className="sidebar-menu">
-              <NavItem to="/reports" icon={BarChart3} label="Reports" />
+              <NavItem to="/reports" icon={BarChart3} label="Reports" color="#AF52DE" />
             </ul>
           </div>
         )}
@@ -138,7 +141,9 @@ const Sidebar = () => {
         </div>
 
         <button className="btn-logout" onClick={logout} title="Logout">
-          <LogOut size={15} />
+          <div className="logout-icon-box">
+            <LogOut size={16} />
+          </div>
           {!isCollapsed && <span>Logout</span>}
         </button>
       </div>

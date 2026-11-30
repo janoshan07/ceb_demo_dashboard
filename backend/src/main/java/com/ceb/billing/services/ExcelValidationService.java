@@ -6,6 +6,7 @@ import com.ceb.billing.repositories.BillingRecordRepository;
 import com.ceb.billing.repositories.CostCodeRepository;
 import com.ceb.billing.repositories.NetTypeRepository;
 import com.ceb.billing.repositories.ExpenseCodeRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +15,8 @@ import java.util.*;
 
 @Service
 public class ExcelValidationService {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     @Autowired
     private BillingRecordRepository billingRecordRepository;
@@ -458,8 +461,7 @@ public class ExcelValidationService {
         String dirJson = customer.getDirectoryJson();
         if (dirJson != null && !dirJson.trim().isEmpty()) {
             try {
-                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-                Map<String, Object> dirMap = mapper.readValue(dirJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                Map<String, Object> dirMap = MAPPER.readValue(dirJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
                 boolean changed = false;
 
                 // 1. Check Name Mismatch
@@ -529,7 +531,7 @@ public class ExcelValidationService {
                     }
                     dirMap.put("status", primaryStatus);
 
-                    customer.setDirectoryJson(mapper.writeValueAsString(dirMap));
+                    customer.setDirectoryJson(MAPPER.writeValueAsString(dirMap));
                 }
             } catch (Exception e) {
                 // Ignore parsing exceptions
@@ -542,7 +544,7 @@ public class ExcelValidationService {
         } else {
             customer.setValidationStatus("ERROR");
             try {
-                customer.setValidationErrors(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(errors));
+                customer.setValidationErrors(MAPPER.writeValueAsString(errors));
             } catch (Exception e) {
                 customer.setValidationErrors(String.join(", ", errors));
             }
@@ -603,8 +605,7 @@ public class ExcelValidationService {
         String dirJson = customer.getDirectoryJson();
         if (dirJson != null && !dirJson.trim().isEmpty()) {
             try {
-                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-                Map<String, Object> dirMap = mapper.readValue(dirJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                Map<String, Object> dirMap = MAPPER.readValue(dirJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
                 boolean changed = false;
 
                 // 1. Check Name Mismatch
@@ -674,7 +675,7 @@ public class ExcelValidationService {
                     }
                     dirMap.put("status", primaryStatus);
 
-                    customer.setDirectoryJson(mapper.writeValueAsString(dirMap));
+                    customer.setDirectoryJson(MAPPER.writeValueAsString(dirMap));
                 }
             } catch (Exception e) {
                 // Ignore parsing exceptions
@@ -687,7 +688,7 @@ public class ExcelValidationService {
         } else {
             customer.setValidationStatus("ERROR");
             try {
-                customer.setValidationErrors(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(errors));
+                customer.setValidationErrors(MAPPER.writeValueAsString(errors));
             } catch (Exception e) {
                 customer.setValidationErrors(String.join(", ", errors));
             }

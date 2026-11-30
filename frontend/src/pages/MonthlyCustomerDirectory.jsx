@@ -463,6 +463,11 @@ export const FilterDropdown = ({ value, options, onChange, minWidth = 190, place
 const datasetHashCache = new Map();
 let monthsOverviewHashCache = null;
 
+export const invalidateMonthlyDirectoryCache = () => {
+  monthsOverviewHashCache = null;
+  datasetHashCache.clear();
+};
+
 const MonthlyCustomerDirectory = () => {
   const { authFetch, user } = useAuth();
   const { showToast, showConfirm } = useToast();
@@ -540,7 +545,7 @@ const MonthlyCustomerDirectory = () => {
     }
   }, [authFetch, showToast]);
 
-  useEffect(() => { loadList(); }, [loadList]);
+  useEffect(() => { loadList(true); }, [loadList]);
 
   const handleApproveSnapshot = async (item) => {
     try {

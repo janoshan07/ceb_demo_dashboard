@@ -33,7 +33,8 @@ import {
   RecordStatusBadge,
   pickEditable,
   CustomerCard,
-  FilterDropdown
+  FilterDropdown,
+  invalidateMonthlyDirectoryCache
 } from './MonthlyCustomerDirectory';
 import { computeAgreementExpiry, agreementExpiryStatus, TablePagination } from './UploadPage';
 
@@ -352,6 +353,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
           const msg = body.message || 'Batch approved and migrated successfully.';
           setActionSuccess(msg);
           showToast(msg, 'success');
+          invalidateMonthlyDirectoryCache();
           setPendingBatches(prev => prev.map(b => b.id === selectedBatch.id ? { ...b, status: 'APPROVED' } : b));
           setSelectedBatch(prev => prev ? { ...prev, status: 'APPROVED' } : null);
           await fetchPendingBatches();
@@ -391,6 +393,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
       const msg = body.message || 'Batch rejected successfully.';
       setActionSuccess(msg);
       showToast(msg, 'success');
+      invalidateMonthlyDirectoryCache();
       setPendingBatches(prev => prev.filter(b => b.id !== selectedBatch.id));
       setSelectedBatch(null);
       fetchPendingBatches();

@@ -16,6 +16,7 @@ public interface UploadHistoryRepository extends JpaRepository<UploadHistory, Lo
     List<UploadHistory> findTop5ByOrderByUploadTimeDesc();
     List<UploadHistory> findByStatusOrderByUploadTimeDesc(String status);
     List<UploadHistory> findByStatusInOrderByUploadTimeDesc(java.util.Collection<String> statuses);
+    List<UploadHistory> findByFilenameContaining(String pattern);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select h from UploadHistory h where h.id = :id")

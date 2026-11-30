@@ -90,6 +90,9 @@ public class MonthlyDirectoryService {
     @Autowired(required = false)
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
+    @Autowired(required = false)
+    private MonthlyDirectoryCleanupService cleanupService;
+
     private final ObjectMapper mapper = new ObjectMapper();
 
     private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -248,7 +251,7 @@ public class MonthlyDirectoryService {
         snap = snapshotRepository.save(snap);
         // If this snapshot is immediately approved (Admin save), push its records into the
         // permanent Customer Directory right away so both directories stay in sync.
-        if ("APPROVED".equals(snap.getStatus())) {
+        if ("APPROVED".equalsIgnoreCase(strVal(snap.getStatus()).trim())) {
             customerDirectorySyncService.syncSnapshotStrict(snap);
         }
         if (monthlyDirectoryHashService != null) {
@@ -288,9 +291,13 @@ public class MonthlyDirectoryService {
                     savedSnapshot.getStatus(), savedSnapshot.getApprovedBy(), savedSnapshot.getApprovalDate()));
         }
 
-        if (eventPublisher != null) {
-            afterCommit(() -> eventPublisher.publishEvent(new com.ceb.billing.events.CustomerDirectoryChangedEvent()));
-        }
+        afterCommit(() -> {
+            com.ceb.billing.controllers.DashboardController.invalidateCache();
+            AlertService.clearOrphanCountCache();
+            if (eventPublisher != null) {
+                eventPublisher.publishEvent(new com.ceb.billing.events.CustomerDirectoryChangedEvent());
+            }
+        });
 
         return toMetadata(s);
     }
@@ -299,6 +306,9 @@ public class MonthlyDirectoryService {
     public List<Map<String, Object>> listSnapshots() {
         List<Map<String, Object>> out = new ArrayList<>();
         for (MonthlyDirectorySnapshot s : snapshotRepository.findAllByOrderByCreatedDateDesc()) {
+            if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+                continue;
+            }
             out.add(toMetadata(s));
         }
         return out;
@@ -324,6 +334,9 @@ public class MonthlyDirectoryService {
         List<Map<String, Object>> unassigned = new ArrayList<>();
 
         for (MonthlyDirectorySnapshot s : snapshotRepository.findAllByOrderByCreatedDateDesc()) {
+            if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+                continue;
+            }
             String month = s.getBillingMonth() != null ? s.getBillingMonth().trim() : "";
             if (month.isEmpty()) {
                 unassigned.add(toMetadata(s));
@@ -372,7 +385,7 @@ public class MonthlyDirectoryService {
                     d.put("snapshotId", null);
                     d.put("datasetName", null);
                 } else {
-                    boolean approved = "APPROVED".equals(s.getStatus());
+                    boolean approved = "APPROVED".equalsIgnoreCase(strVal(s.getStatus()).trim());
                     if (approved) approvedCount++;
                     uploadedCount++;
                     Set<String> divisionAccounts = snapshotAccounts(s);
@@ -478,6 +491,9 @@ public class MonthlyDirectoryService {
         }
         MonthlyDirectorySnapshot s = snapshotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Directory snapshot not found: " + id));
+        if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+            throw new IllegalArgumentException("Directory snapshot not found: " + id);
+        }
         Map<String, Object> out = toMetadata(s);
 
         List<Map<String, Object>> records = parseJsonArray(s.getFinalDataJson());
@@ -623,6 +639,9 @@ public class MonthlyDirectoryService {
                                             boolean revalidate, boolean approveRecord, String username) throws Exception {
         MonthlyDirectorySnapshot s = snapshotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Directory snapshot not found: " + id));
+        if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+            throw new IllegalArgumentException("Cannot update a directory snapshot that is being deleted.");
+        }
         List<Map<String, Object>> records = parseJsonArray(s.getFinalDataJson());
         if (recordIndex < 0 || recordIndex >= records.size()) {
             throw new IllegalArgumentException("Record index out of range: " + recordIndex);
@@ -668,7 +687,7 @@ public class MonthlyDirectoryService {
         snapshotRepository.save(s);
 
         // Keep the Customer Directory in step with edits made to an already-approved month.
-        if ("APPROVED".equals(s.getStatus()) && !changes.isEmpty()) {
+        if ("APPROVED".equalsIgnoreCase(strVal(s.getStatus()).trim()) && !changes.isEmpty()) {
             try {
                 customerDirectorySyncService.upsertCustomer(record, s.getDivision());
             } catch (Exception e) {
@@ -701,6 +720,9 @@ public class MonthlyDirectoryService {
         }
         MonthlyDirectorySnapshot s = snapshotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Directory snapshot not found: " + id));
+        if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+            throw new IllegalArgumentException("Cannot rename a directory snapshot that is being deleted.");
+        }
         s.setDatasetName(newName.trim());
         s = snapshotRepository.save(s);
         if (monthlyDirectoryHashService != null) {
@@ -713,20 +735,22 @@ public class MonthlyDirectoryService {
         return toMetadata(s);
     }
 
-    /** Permanently deletes one archived month (manual deletion only). */
+    /**
+     * Soft-deletes the archived month snapshot and triggers asynchronous background cleanup.
+     * The snapshot is immediately marked as DELETING, and memory caches are evicted so the UI
+     * updates instantaneously (< 30ms). The heavy cascade delete, customer fallback rebuild,
+     * and alert resolutions are handled in the background by MonthlyDirectoryCleanupService.
+     */
     @Transactional
     public void delete(Long id) {
         if (!snapshotRepository.existsById(id)) {
             throw new IllegalArgumentException("Directory snapshot not found: " + id);
         }
-        snapshotRepository.deleteById(id);
-        if (monthlyDirectoryHashService != null) {
-            monthlyDirectoryHashService.evict(id);
+        try {
+            deleteSnapshotAndSync(id);
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to delete snapshot: " + e.getMessage(), e);
         }
-        if (eventPublisher != null) {
-            eventPublisher.publishEvent(new com.ceb.billing.events.CustomerDirectoryChangedEvent());
-        }
-        AlertService.clearOrphanCountCache();
     }
 
     @Transactional
@@ -734,211 +758,44 @@ public class MonthlyDirectoryService {
         MonthlyDirectorySnapshot snap = snapshotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Directory snapshot not found: " + id));
 
-        // 1. Get all customer account numbers (O(1) from in-memory hash cache if available, fallback to JSON)
-        Set<String> accountNumbers = new HashSet<>();
-        Map<String, Object> cachedDto = monthlyDirectoryHashService != null ? monthlyDirectoryHashService.getSnapshot(id) : null;
-        if (cachedDto != null && cachedDto.get("records") instanceof List) {
-            List<Map<String, Object>> cachedRecs = (List<Map<String, Object>>) cachedDto.get("records");
-            for (Map<String, Object> r : cachedRecs) {
-                String acc = r.get("accountNo") != null ? String.valueOf(r.get("accountNo")).trim() : null;
-                if (acc != null && !acc.isEmpty()) accountNumbers.add(acc);
-            }
-        } else {
-            List<Map<String, Object>> records = parseJsonArray(snap.getFinalDataJson());
-            for (Map<String, Object> r : records) {
-                String acc = r.get("accountNo") != null ? String.valueOf(r.get("accountNo")).trim() : null;
-                if (acc != null && !acc.isEmpty()) accountNumbers.add(acc);
-            }
-        }
-
-        // 2. Find and delete associated BillingRecords and UploadHistory (bulk delete)
-        UploadHistory history = findUploadHistoryForSnapshot(snap);
-        if (history != null) {
-            billingRecordRepository.deleteByUploadHistoryId(history.getId());
-            uploadHistoryRepository.delete(history);
-        }
-
-        // 3. Delete the snapshot and evict from in-memory hash cache
-        snapshotRepository.delete(snap);
-        if (monthlyDirectoryHashService != null) {
-            monthlyDirectoryHashService.evict(id);
-        }
-
-        if (accountNumbers.isEmpty()) {
-            AlertService.clearOrphanCountCache();
-        com.ceb.billing.controllers.DashboardController.invalidateCache();
+        // 1. Soft Delete: mark as DELETING immediately so all read queries and directory listings ignore it
+        if ("DELETING".equalsIgnoreCase(snap.getStatus()) || "DELETED".equalsIgnoreCase(snap.getStatus())) {
             return;
         }
 
-        // 4. Update or delete Customer profiles in Customer Directory using HASHING:
-        // Pre-build a Fallback Map across other approved snapshots in a SINGLE pass using O(1) in-memory hash maps
-        List<MonthlyDirectorySnapshot> otherApprovedSnaps = snapshotRepository.findByStatusOrderByCreatedDateDesc("APPROVED");
-        Map<String, Map<String, Object>> fallbackRecords = new HashMap<>();
-        Map<String, String> fallbackDivisions = new HashMap<>();
+        snap.setStatus("DELETING");
+        snapshotRepository.save(snap);
 
-        for (MonthlyDirectorySnapshot otherSnap : otherApprovedSnaps) {
-            if (otherSnap.getId().equals(id)) continue;
-            Long otherId = otherSnap.getId();
-            String otherDivision = otherSnap.getDivision();
-
-            Map<String, Map<String, Object>> otherAccMap = monthlyDirectoryHashService != null
-                    ? monthlyDirectoryHashService.getRecordsMap(otherId) : null;
-
-            if (otherAccMap != null) {
-                for (String accNo : accountNumbers) {
-                    if (!fallbackRecords.containsKey(accNo) && otherAccMap.containsKey(accNo)) {
-                        fallbackRecords.put(accNo, otherAccMap.get(accNo));
-                        fallbackDivisions.put(accNo, otherDivision);
-                    }
-                }
-            } else {
-                List<Map<String, Object>> otherRecs = parseJsonArray(otherSnap.getFinalDataJson());
-                for (Map<String, Object> r : otherRecs) {
-                    String acc = r.get("accountNo") != null ? String.valueOf(r.get("accountNo")).trim() : "";
-                    if (accountNumbers.contains(acc) && !fallbackRecords.containsKey(acc)) {
-                        fallbackRecords.put(acc, r);
-                        fallbackDivisions.put(acc, otherDivision);
-                    }
-                }
-            }
-
-            if (fallbackRecords.size() == accountNumbers.size()) {
-                break; // All candidate customers found their latest historical fallback!
-            }
+        // 2. Immediately evict in-memory caches so UI reflects NOT_UPLOADED instantly
+        if (monthlyDirectoryHashService != null) {
+            monthlyDirectoryHashService.evict(id);
         }
-
-        // Pre-load reference tables once into HashMaps for O(1) attribute lookup
-        Map<String, NetType> netTypeHash = new HashMap<>();
-        if (netTypeRepository != null) {
-            try {
-                for (NetType nt : netTypeRepository.findAll()) {
-                    if (nt.getName() != null) netTypeHash.put(nt.getName().trim().toLowerCase(), nt);
-                }
-            } catch (Exception ignored) {}
-        }
-
-        Map<String, CostCode> costCodeHash = new HashMap<>();
-        if (costCodeRepository != null) {
-            try {
-                for (CostCode cc : costCodeRepository.findAll()) {
-                    if (cc.getCostCode() != null) costCodeHash.put(cc.getCostCode().trim().toLowerCase(), cc);
-                    costCodeHash.put(String.valueOf(cc.getId()), cc);
-                }
-            } catch (Exception ignored) {}
-        }
-
-        Map<String, ExpenseCode> expenseCodeHash = new HashMap<>();
-        if (expenseCodeRepository != null) {
-            try {
-                for (ExpenseCode ec : expenseCodeRepository.findAll()) {
-                    if (ec.getExpCode() != null) expenseCodeHash.put(ec.getExpCode().trim().toLowerCase(), ec);
-                    if (ec.getExp() != null) expenseCodeHash.put(ec.getExp().trim().toLowerCase(), ec);
-                    expenseCodeHash.put(String.valueOf(ec.getId()), ec);
-                }
-            } catch (Exception ignored) {}
-        }
-
-        // Pre-load all candidate customer entities in ONE batch query
-        Map<String, Customer> customerHash = new HashMap<>();
-        customerRepository.findAllById(accountNumbers).forEach(c -> {
-            if (c.getAccountNo() != null) customerHash.put(c.getAccountNo().trim(), c);
-        });
-
-        // Pre-calculate remaining billing records in ONE query for accounts without fallback
-        Set<String> noFallbackAccounts = new HashSet<>(accountNumbers);
-        noFallbackAccounts.removeAll(fallbackRecords.keySet());
-
-        Map<String, Long> remainingBillsHash = new HashMap<>();
-        if (!noFallbackAccounts.isEmpty()) {
-            try {
-                List<Object[]> counts = billingRecordRepository.countByCustomerAccountNos(noFallbackAccounts);
-                for (Object[] row : counts) {
-                    if (row != null && row.length >= 2 && row[0] != null && row[1] != null) {
-                        remainingBillsHash.put(String.valueOf(row[0]).trim(), ((Number) row[1]).longValue());
-                    }
-                }
-            } catch (Exception e) {
-                for (String noFallAcc : noFallbackAccounts) {
-                    remainingBillsHash.put(noFallAcc, billingRecordRepository.countByCustomerAccountNo(noFallAcc));
-                }
-            }
-        }
-
-        List<Customer> customersToSave = new ArrayList<>();
-        List<Customer> customersToDelete = new ArrayList<>();
-
-        for (String accNo : accountNumbers) {
-            Map<String, Object> fallbackRecord = fallbackRecords.get(accNo);
-            if (fallbackRecord != null) {
-                Customer c = customerHash.get(accNo);
-                if (c == null) {
-                    c = new Customer();
-                    c.setAccountNo(accNo);
-                    customerHash.put(accNo, c);
-                }
-                customerDirectorySyncService.populateCustomerFields(c, fallbackRecord, fallbackDivisions.get(accNo),
-                        netTypeHash, costCodeHash, expenseCodeHash);
-                customersToSave.add(c);
-            } else {
-                long remainingBills = remainingBillsHash.getOrDefault(accNo, 0L);
-                Customer c = customerHash.get(accNo);
-                if (c != null) {
-                    if (remainingBills == 0) {
-                        customersToDelete.add(c);
-                    } else {
-                        c.setDirectoryJson(null);
-                        customersToSave.add(c);
-                    }
-                }
-            }
-        }
-
-        if (!customersToSave.isEmpty()) {
-            customerRepository.saveAll(customersToSave);
-        }
-        if (!customersToDelete.isEmpty()) {
-            customerRepository.deleteAll(customersToDelete);
-        }
-
-        if (customerHashIndexService != null) {
-            customersToDelete.forEach(c -> customerHashIndexService.evict(c.getAccountNo()));
-            customersToSave.forEach(customerHashIndexService::putOrUpdate);
-        }
+        AlertService.clearOrphanCountCache();
+        com.ceb.billing.controllers.DashboardController.invalidateCache();
 
         if (eventPublisher != null) {
             eventPublisher.publishEvent(new com.ceb.billing.events.CustomerDirectoryChangedEvent());
         }
 
-        // Resolve open alerts for accounts that no longer exist in any approved snapshot
-        if (alertService != null && !noFallbackAccounts.isEmpty()) {
-            String actor = "System";
-            try {
-                org.springframework.security.core.Authentication auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-                if (auth != null && auth.getName() != null) actor = auth.getName();
-            } catch (Exception ignored) {}
-            for (String noFallAcc : noFallbackAccounts) {
-                alertService.resolveAlertsForRemovedCustomer(noFallAcc, actor);
-            }
-        }
+        // 3. Trigger asynchronous background cleanup for heavy database cascades and alert resolution
+        String actor = "System";
+        try {
+            org.springframework.security.core.Authentication auth =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.getName() != null) actor = auth.getName();
+        } catch (Exception ignored) {}
 
-        AlertService.clearOrphanCountCache();
-        com.ceb.billing.controllers.DashboardController.invalidateCache();
-    }
-
-    private UploadHistory findUploadHistoryForSnapshot(MonthlyDirectorySnapshot snap) {
-        if (snap.getSessionId() == null) return null;
-        String sessionStr = "Session " + snap.getSessionId();
-        List<UploadHistory> histories = uploadHistoryRepository.findAll();
-        for (UploadHistory h : histories) {
-            if (h.getFilename() != null && h.getFilename().contains(sessionStr)) {
-                return h;
-            }
+        if (cleanupService != null) {
+            cleanupService.performBackgroundCleanup(id, actor);
         }
-        return null;
     }
 
     public MonthlyDirectorySnapshot getSnapshotEntity(Long id) {
-        return snapshotRepository.findById(id).orElse(null);
+        MonthlyDirectorySnapshot s = snapshotRepository.findById(id).orElse(null);
+        if (s != null && ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus()))) {
+            return null;
+        }
+        return s;
     }
 
     /**
@@ -949,6 +806,9 @@ public class MonthlyDirectoryService {
     public byte[] buildExcel(Long id) throws Exception {
         MonthlyDirectorySnapshot s = snapshotRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Directory snapshot not found: " + id));
+        if ("DELETING".equalsIgnoreCase(s.getStatus()) || "DELETED".equalsIgnoreCase(s.getStatus())) {
+            throw new IllegalArgumentException("Cannot update a directory snapshot that is being deleted.");
+        }
         List<Map<String, Object>> records = parseJsonArray(s.getFinalDataJson());
 
         int estimatedSize = Math.max(8192, records.size() * 250 + 8192);

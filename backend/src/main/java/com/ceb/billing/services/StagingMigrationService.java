@@ -61,6 +61,13 @@ public class StagingMigrationService {
 
     @Autowired(required = false)
     @org.springframework.context.annotation.Lazy
+    private MonthlyDirectoryHashService monthlyDirectoryHashService;
+
+    @Autowired(required = false)
+    private com.ceb.billing.repositories.ImportSessionRepository importSessionRepository;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
     private CustomerHashIndexService customerHashIndexService;
 
     @Autowired(required = false)
@@ -522,6 +529,17 @@ public class StagingMigrationService {
         return s != null && !s.trim().isEmpty();
     }
 
+    private void afterCommit(Runnable action) {
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override public void afterCommit() { action.run(); }
+                    });
+        } else {
+            action.run();
+        }
+    }
+
     /**
      * Promotes (or rejects) the pending Monthly Customer Directory snapshot that belongs to the
      * import session behind this staged batch. The session id is carried in the batch's file name
@@ -529,23 +547,77 @@ public class StagingMigrationService {
      */
     private void updateDirectorySnapshotStatus(UploadHistory history, String newStatus, String actor) {
         try {
-            String fileName = history.getFilename();
-            if (fileName == null) return;
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Session\\s+(\\d+)").matcher(fileName);
-            if (!m.find()) return;
-            Long sessionId = Long.valueOf(m.group(1));
-            List<com.ceb.billing.entities.MonthlyDirectorySnapshot> pending =
-                    monthlyDirectorySnapshotRepository.findBySessionIdAndStatus(sessionId, "PENDING_APPROVAL");
-            for (com.ceb.billing.entities.MonthlyDirectorySnapshot snap : pending) {
+            Long sessionId = null;
+            String fileName = history != null ? history.getFilename() : null;
+            if (fileName != null) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("Session\\s+(\\d+)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(fileName);
+                if (m.find()) {
+                    sessionId = Long.valueOf(m.group(1));
+                }
+            }
+
+            List<com.ceb.billing.entities.MonthlyDirectorySnapshot> targetSnapshots = new ArrayList<>();
+            if (sessionId != null) {
+                List<com.ceb.billing.entities.MonthlyDirectorySnapshot> bySession =
+                        monthlyDirectorySnapshotRepository.findBySessionId(sessionId);
+                for (com.ceb.billing.entities.MonthlyDirectorySnapshot s : bySession) {
+                    if (!newStatus.equalsIgnoreCase(s.getStatus())) {
+                        targetSnapshots.add(s);
+                    }
+                }
+            }
+
+            // Fallback 1: Resolve by session's billingMonth + division
+            if (targetSnapshots.isEmpty() && sessionId != null && importSessionRepository != null) {
+                com.ceb.billing.entities.ImportSession session = importSessionRepository.findById(sessionId).orElse(null);
+                if (session != null && isNotBlank(session.getBillingMonth()) && isNotBlank(session.getDivision())) {
+                    List<com.ceb.billing.entities.MonthlyDirectorySnapshot> byMonthDiv =
+                            monthlyDirectorySnapshotRepository.findByBillingMonthIgnoreCaseAndDivisionIgnoreCase(
+                                    session.getBillingMonth().trim(), session.getDivision().trim());
+                    for (com.ceb.billing.entities.MonthlyDirectorySnapshot s : byMonthDiv) {
+                        if (!newStatus.equalsIgnoreCase(s.getStatus())) {
+                            targetSnapshots.add(s);
+                        }
+                    }
+                }
+            }
+
+            // Fallback 2: Resolve by staging records' month and division
+            if (targetSnapshots.isEmpty() && history != null && history.getId() != null) {
+                List<BillingUploadStaging> stagings = stagingRepository.findByUploadBatchId(history.getId());
+                for (BillingUploadStaging st : stagings) {
+                    try {
+                        Map<String, Object> map = objectMapper.readValue(st.getRawJson(), new TypeReference<Map<String, Object>>() {});
+                        String mStr = (String) (map.get("billingMonth") != null ? map.get("billingMonth") : map.get("month"));
+                        String dStr = (String) (map.get("division") != null ? map.get("division") : map.get("snapshotDivision"));
+                        if (isNotBlank(mStr) && isNotBlank(dStr)) {
+                            List<com.ceb.billing.entities.MonthlyDirectorySnapshot> byMonthDiv =
+                                    monthlyDirectorySnapshotRepository.findByBillingMonthIgnoreCaseAndDivisionIgnoreCase(
+                                            mStr.trim(), dStr.trim());
+                            for (com.ceb.billing.entities.MonthlyDirectorySnapshot s : byMonthDiv) {
+                                if (!newStatus.equalsIgnoreCase(s.getStatus())) {
+                                    targetSnapshots.add(s);
+                                }
+                            }
+                            if (!targetSnapshots.isEmpty()) break;
+                        }
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            List<com.ceb.billing.entities.MonthlyDirectorySnapshot> savedSnapshots = new ArrayList<>();
+            for (com.ceb.billing.entities.MonthlyDirectorySnapshot snap : targetSnapshots) {
                 snap.setStatus(newStatus);
-                if ("APPROVED".equals(newStatus)) {
+                if ("APPROVED".equalsIgnoreCase(newStatus)) {
                     snap.setApprovedBy(actor);
                     snap.setApprovalDate(java.time.LocalDateTime.now());
                 }
-                monthlyDirectorySnapshotRepository.save(snap);
+                snap = monthlyDirectorySnapshotRepository.save(snap);
+                savedSnapshots.add(snap);
+
                 // On final approval, sync the approved records into the Customer Directory so
                 // both directories carry the same customer information (bypassed if profiles already migrated above).
-                if ("APPROVED".equals(newStatus)) {
+                if ("APPROVED".equalsIgnoreCase(newStatus)) {
                     boolean alreadyMigrated = history != null && (
                             (history.getNewCustomers() != null && history.getNewCustomers() > 0)
                             || (history.getBillingInserted() != null && history.getBillingInserted() > 0)
@@ -560,11 +632,31 @@ public class StagingMigrationService {
                     }
                 }
             }
-            if (!pending.isEmpty()) {
+
+            if (!savedSnapshots.isEmpty()) {
                 auditLogService.log("DIRECTORY_SNAPSHOT_" + newStatus, String.format(
-                        "Monthly Customer Directory snapshot for session %d marked %s by %s (final Admin decision on batch %d).",
-                        sessionId, newStatus, actor, history.getId()));
+                        "Monthly Customer Directory snapshot(s) [%s] marked %s by %s (final Admin decision on batch %d).",
+                        savedSnapshots.stream().map(s -> String.valueOf(s.getId())).collect(java.util.stream.Collectors.joining(", ")),
+                        newStatus, actor, history != null ? history.getId() : -1));
             }
+
+            // Invalidate caches and notify hash index
+            afterCommit(() -> {
+                for (com.ceb.billing.entities.MonthlyDirectorySnapshot snap : savedSnapshots) {
+                    if (monthlyDirectoryHashService != null) {
+                        monthlyDirectoryHashService.updateMetadata(snap.getId(), snap.getDatasetName(),
+                                snap.getStatus(), snap.getApprovedBy(), snap.getApprovalDate());
+                    }
+                }
+                if (monthlyDirectoryHashService != null) {
+                    monthlyDirectoryHashService.invalidateMonthsOverview();
+                }
+                com.ceb.billing.controllers.DashboardController.invalidateCache();
+                AlertService.clearOrphanCountCache();
+                if (eventPublisher != null) {
+                    eventPublisher.publishEvent(new com.ceb.billing.events.CustomerDirectoryChangedEvent());
+                }
+            });
         } catch (Exception e) {
             // Never fail the batch decision because of the directory bookkeeping.
             System.err.println("Error updating Monthly Directory snapshot status: " + e.getMessage());

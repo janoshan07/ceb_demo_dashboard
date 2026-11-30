@@ -91,6 +91,17 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
       const res = await authFetch(`/api/officer/reports/payment-ready?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
+        if (data && Array.isArray(data.records)) {
+          data.records = data.records.map(rec => {
+            const exp = rec.exportUnits !== undefined && rec.exportUnits !== null ? Number(rec.exportUnits) : 0;
+            const imp = rec.importUnits !== undefined && rec.importUnits !== null ? Number(rec.importUnits) : 0;
+            const calculatedNet = exp - imp;
+            return {
+              ...rec,
+              netUnits: (rec.exportUnits !== undefined && rec.importUnits !== undefined) ? calculatedNet : (rec.netUnits ?? calculatedNet)
+            };
+          });
+        }
         setReportData(data);
       } else {
         const errJson = await res.json();
@@ -858,7 +869,14 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                     <td className="cell-center">{r.billingPeriodTo || '-'}</td>
                     <td className="cell-right">{r.importUnits !== undefined ? r.importUnits.toLocaleString() : '-'}</td>
                     <td className="cell-right">{r.exportUnits !== undefined ? r.exportUnits.toLocaleString() : '-'}</td>
-                    <td className="cell-right" style={{ fontWeight: 600 }}>{r.netUnits !== undefined ? r.netUnits.toLocaleString() : '-'}</td>
+                    <td className="cell-right" style={{ fontWeight: 600 }}>
+                      {(() => {
+                        const net = (r.exportUnits !== undefined && r.importUnits !== undefined)
+                          ? (Number(r.exportUnits) || 0) - (Number(r.importUnits) || 0)
+                          : (r.netUnits !== undefined ? r.netUnits : '-');
+                        return typeof net === 'number' ? net.toLocaleString() : '-';
+                      })()}
+                    </td>
                     <td className="cell-right">{r.unitCost ? r.unitCost.toFixed(2) : '0.00'}</td>
                     <td className="exp-code-cell">{r.expCode || 'L5001'}</td>
                     <td className="cell-center">{r.bankCode || '-'}</td>

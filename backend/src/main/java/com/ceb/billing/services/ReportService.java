@@ -210,6 +210,9 @@ public class ReportService {
             if (netUnitObj == null) netUnitObj = r.get("netUnits");
             if (netUnitObj == null) netUnitObj = r.get("kwhNet");
             double netUnit = netUnitObj != null ? parseDoubleSafe(netUnitObj) : (exp - imp);
+            if (netUnit == 0.0 && (exp != 0 || imp != 0)) {
+                netUnit = exp - imp;
+            }
             map.put("netUnit", Math.round(netUnit * 100.0) / 100.0);
 
             double unitRate = extractUnitRate(r);
@@ -1023,7 +1026,7 @@ public class ReportService {
             if (toDate.isEmpty()) toDate = strVal(rec.get("billingTo"));
             if (toDate.isEmpty()) toDate = strVal(rec.get("periodTo"));
 
-            // Extract units
+            // Extract units: Units (KWh) Net = Units (KWh) Exports - Units (KWh) Imports
             Double impUnits = parseDouble(rec.get("kwhImport"));
             if (impUnits == null) impUnits = parseDouble(rec.get("importUnits"));
             if (impUnits == null) impUnits = parseDouble(rec.get("imports"));
@@ -1034,10 +1037,7 @@ public class ReportService {
             if (expUnits == null) expUnits = parseDouble(rec.get("exports"));
             if (expUnits == null) expUnits = 0.0;
 
-            Double netUnits = parseDouble(rec.get("kwhNet"));
-            if (netUnits == null) netUnits = parseDouble(rec.get("netUnits"));
-            if (netUnits == null) netUnits = parseDouble(rec.get("kwhSales"));
-            if (netUnits == null) netUnits = expUnits - impUnits;
+            Double netUnits = expUnits - impUnits;
 
             // Unit rate / cost
             Double unitCost = parseDouble(rec.get("unitRate"));

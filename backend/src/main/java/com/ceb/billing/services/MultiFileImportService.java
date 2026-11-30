@@ -5559,8 +5559,16 @@ public class MultiFileImportService {
         });
 
         Map<String, NetType> netTypeHash = new HashMap<>();
+        Set<String> validNetTypeNames = new HashSet<>();
         netTypeRepository.findAll().forEach(nt -> {
-            if (nt.getName() != null) netTypeHash.put(nt.getName().trim().toUpperCase(), nt);
+            if (nt.getName() != null) {
+                String rawName = nt.getName().trim();
+                netTypeHash.put(rawName.toUpperCase(), nt);
+                validNetTypeNames.add(rawName);
+                String norm = ExcelValidationService.normalizeSolarType(rawName);
+                if (norm != null) validNetTypeNames.add(norm);
+                validNetTypeNames.add(rawName.toUpperCase());
+            }
         });
 
         Map<String, ExpenseCode> expenseCodeHash = new HashMap<>();
@@ -5706,7 +5714,7 @@ public class MultiFileImportService {
                 if (isNotBlank(billingMode))
                     c.setExpenseCode(expenseCodeHash.get(billingMode.trim().toUpperCase()));
             }
-            excelValidationService.revalidateCustomer(c);
+            excelValidationService.revalidateCustomer(c, validNetTypeNames);
             customersToSave.add(c);
             processedCustomers.put(accountNo, c);
             existingCustomerHash.put(accountNo, c);

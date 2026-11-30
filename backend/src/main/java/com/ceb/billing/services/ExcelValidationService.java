@@ -549,6 +549,151 @@ public class ExcelValidationService {
         }
     }
 
+    public void revalidateCustomer(com.ceb.billing.entities.Customer customer, Set<String> validNetTypeNames) {
+        List<String> errors = new java.util.ArrayList<>();
+        
+        if (customer.getCustomerName() == null || customer.getCustomerName().trim().isEmpty()) {
+            errors.add("Customer Name is missing");
+        }
+        if (customer.getCustomerAddress() == null || customer.getCustomerAddress().trim().isEmpty()) {
+            errors.add("Address is missing");
+        }
+        if (customer.getMobileNo() == null || customer.getMobileNo().trim().isEmpty()) {
+            errors.add("Mobile No is missing");
+        }
+        if (customer.getBankCode() == null || customer.getBankCode().trim().isEmpty()) {
+            errors.add("Bank Code is missing");
+        } else {
+            String cleanBank = customer.getBankCode().trim().toUpperCase();
+            if (!VALID_BANK_CODES.contains(cleanBank) && !cleanBank.matches("\\d{4}")) {
+                errors.add("Unrecognized bank code: '" + customer.getBankCode() + "'");
+            }
+        }
+        if (customer.getBranchCode() == null || customer.getBranchCode().trim().isEmpty()) {
+            errors.add("Branch Code is missing");
+        }
+        if (customer.getBankAccountNo() == null || customer.getBankAccountNo().trim().isEmpty()) {
+            errors.add("Bank Account No is missing");
+        }
+        if (customer.getSolarType() == null || customer.getSolarType().trim().isEmpty()) {
+            errors.add("Solar Type is missing");
+        } else {
+            String normalized = normalizeSolarType(customer.getSolarType());
+            boolean ntExists = validNetTypeNames != null 
+                    ? (validNetTypeNames.contains(normalized) || (normalized != null && validNetTypeNames.contains(normalized.toUpperCase())))
+                    : (normalized != null && netTypeRepository.findByName(normalized).isPresent());
+            if (!ntExists) {
+                errors.add("Unrecognized net type/solar type: '" + customer.getSolarType() + "'");
+            }
+        }
+        
+        // Cost Code
+        if (customer.getCostCode() == null) {
+            errors.add("Cost Code is missing or unrecognized");
+        }
+        // Expense Code (L-Code)
+        String expectedLCode = deriveLCode(customer.getSolarType(), customer.getTariffType());
+        if (expectedLCode == null || expectedLCode.isEmpty()) {
+            errors.add("L-Code cannot be generated for the given Type and Fix/Variable combination");
+        } else if (customer.getExpenseCode() == null || !expectedLCode.equalsIgnoreCase(customer.getExpenseCode().getExpCode())) {
+            errors.add("L-Code does not match the Type and Fix/Variable combination. Expected: " + expectedLCode);
+        }
+
+        // Parse directoryJson and check if the current edited values now resolve the mismatches
+        String dirJson = customer.getDirectoryJson();
+        if (dirJson != null && !dirJson.trim().isEmpty()) {
+            try {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                Map<String, Object> dirMap = mapper.readValue(dirJson, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+                boolean changed = false;
+
+                // 1. Check Name Mismatch
+                // The snapshot may store the reference name under "npayName" (NPAY upload path)
+                // or under "masterName" (master data path). Try both.
+                String npayName = dirMap.get("npayName") != null
+                        ? (String) dirMap.get("npayName")
+                        : (dirMap.get("masterName") != null ? (String) dirMap.get("masterName") : null);
+                String customerName = customer.getCustomerName();
+                if ("MISMATCH".equals(dirMap.get("nameMatch")) && customerName != null && npayName != null) {
+                    if (MultiFileImportService.namesMatch(customerName, npayName)) {
+                        dirMap.put("nameMatch", "MATCH");
+                        changed = true;
+                    }
+                }
+
+                // 2. Check Unit Rate Mismatch
+                Double customerUnitRate = customer.getUnitRate();
+                Object ngenUnitRateObj = dirMap.get("ngenUnitRate");
+                Double ngenUnitRate = ngenUnitRateObj instanceof Number ? ((Number) ngenUnitRateObj).doubleValue() : null;
+                if ("MISMATCH".equals(dirMap.get("unitRateMatch")) && customerUnitRate != null && ngenUnitRate != null) {
+                    if (Math.abs(customerUnitRate - ngenUnitRate) < 1e-6) {
+                        dirMap.put("unitRateMatch", "MATCH");
+                        changed = true;
+                    }
+                }
+
+                // 3. Check Net Type Mismatch
+                // The snapshot may use "mainNetType" (set during Step 6 merge) or
+                // "masterNetType" / "masterSolarType" (set on the master data path).
+                String customerSolar = customer.getSolarType();
+                String mainNetType = dirMap.get("mainNetType") != null
+                        ? (String) dirMap.get("mainNetType")
+                        : (dirMap.get("masterNetType") != null
+                                ? (String) dirMap.get("masterNetType")
+                                : (dirMap.get("masterSolarType") != null ? (String) dirMap.get("masterSolarType") : null));
+                if ("MISMATCH".equals(dirMap.get("netTypeMatch")) && customerSolar != null && mainNetType != null) {
+                    String normCustomer = normalizeSolarType(customerSolar);
+                    String normMain = normalizeSolarType(mainNetType);
+                    if (normCustomer != null && normMain != null && normCustomer.equals(normMain)) {
+                        dirMap.put("netTypeMatch", "MATCH");
+                        changed = true;
+                    }
+                }
+
+                if (changed) {
+                    List<?> errs = dirMap.get("errors") instanceof List ? (List<?>) dirMap.get("errors") : Collections.emptyList();
+                    List<?> warns = dirMap.get("warnings") instanceof List ? (List<?>) dirMap.get("warnings") : Collections.emptyList();
+                    boolean isMultiPayment = Boolean.TRUE.equals(dirMap.get("isMultiplePayment")) || "MULTIPLE_PAYMENT".equalsIgnoreCase((String) dirMap.get("status"));
+                    boolean isDup = !isMultiPayment && (Boolean.TRUE.equals(dirMap.get("isDuplicateEntry")) || "DUPLICATE".equalsIgnoreCase((String) dirMap.get("status")) || Boolean.TRUE.equals(dirMap.get("hasDuplicateSources")));
+                    
+                    boolean isNameMismatch = "MISMATCH".equals(dirMap.get("nameMatch"));
+                    boolean isUnitRateMismatch = "MISMATCH".equals(dirMap.get("unitRateMatch"));
+                    boolean isNetTypeMismatch = "MISMATCH".equals(dirMap.get("netTypeMatch"));
+
+                    String primaryStatus;
+                    if (isDup) {
+                        primaryStatus = "DUPLICATE";
+                    } else if (!errs.isEmpty()) {
+                        primaryStatus = "ERROR";
+                    } else if (!warns.isEmpty() || isNameMismatch || isUnitRateMismatch || isNetTypeMismatch) {
+                        primaryStatus = "WARNING";
+                    } else if (isMultiPayment) {
+                        primaryStatus = "MULTIPLE_PAYMENT";
+                    } else {
+                        primaryStatus = "VALID";
+                    }
+                    dirMap.put("status", primaryStatus);
+
+                    customer.setDirectoryJson(mapper.writeValueAsString(dirMap));
+                }
+            } catch (Exception e) {
+                // Ignore parsing exceptions
+            }
+        }
+
+        if (errors.isEmpty()) {
+            customer.setValidationStatus("VALID");
+            customer.setValidationErrors(null);
+        } else {
+            customer.setValidationStatus("ERROR");
+            try {
+                customer.setValidationErrors(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(errors));
+            } catch (Exception e) {
+                customer.setValidationErrors(String.join(", ", errors));
+            }
+        }
+    }
+
     public static class RowValidationResult {
         private final List<ExcelValidationError> validationMessages = new ArrayList<>();
         private boolean hasErrors = false;

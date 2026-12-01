@@ -57,24 +57,28 @@ const SVGLineChart = ({
   const chartWidth = svgWidth - paddingLeft - paddingRight;
   const chartHeight = svgHeight - paddingTop - paddingBottom;
 
-  // Extract values
-  const values = data.map(item => Number(item[dataKey]) || 0);
-  const labels = data.map(item => item[labelKey] || '');
+  // Extract and sanitize numeric values
+  const values = data.map(item => {
+    const n = Number(item?.[dataKey]);
+    return Number.isFinite(n) ? n : 0;
+  });
+  const labels = data.map(item => item?.[labelKey] || '');
 
-  let maxVal = Math.max(...values, 10);
-  let minVal = Math.min(...values, 0);
+  const rawMax = Math.max(...values);
+  const rawMin = Math.min(...values);
+  let domainMax = Math.max(rawMax, 0);
+  let domainMin = Math.min(rawMin, 0);
 
-  // If both min and max are 0, make some range
-  if (maxVal === minVal) {
-    maxVal += 10;
-    minVal -= 10;
+  if (domainMax === domainMin) {
+    domainMax = 10;
+    domainMin = 0;
   }
 
-  // Add 10% headroom
-  const valRange = maxVal - minVal;
-  const adjustedMax = maxVal + valRange * 0.1;
-  const adjustedMin = minVal - (valRange * 0.05); // slightly below min
-  const adjustedRange = adjustedMax - adjustedMin;
+  // Keep bottom baseline pinned at 0 when all values are non-negative
+  const valRange = domainMax - domainMin;
+  const adjustedMax = domainMax + valRange * 0.1;
+  const adjustedMin = domainMin < 0 ? domainMin - valRange * 0.1 : 0;
+  const adjustedRange = Math.max(adjustedMax - adjustedMin, 1);
 
   // Helper to map data index to X coordinate
   const getX = (index) => {
@@ -84,26 +88,33 @@ const SVGLineChart = ({
 
   // Helper to map data value to Y coordinate
   const getY = (val) => {
+    const safeVal = Number.isFinite(Number(val)) ? Number(val) : 0;
     const scale = chartHeight / adjustedRange;
-    return svgHeight - paddingBottom - (val - adjustedMin) * scale;
+    return svgHeight - paddingBottom - (safeVal - adjustedMin) * scale;
   };
 
   // Generate points for the path
   const points = data.map((item, index) => ({
     x: getX(index),
-    y: getY(item[dataKey]),
-    val: item[dataKey],
-    label: item[labelKey]
+    y: getY(values[index]),
+    val: values[index],
+    label: labels[index]
   }));
 
   // Build the path string
   let pathD = '';
   let areaD = '';
 
-  if (points.length > 0) {
+  if (points.length === 1) {
+    const p = points[0];
+    const xStart = paddingLeft;
+    const xEnd = svgWidth - paddingRight;
+    const yBottom = getY(Math.max(adjustedMin, Math.min(0, adjustedMax)));
+    pathD = `M ${xStart} ${p.y} L ${xEnd} ${p.y}`;
+    areaD = `${pathD} L ${xEnd} ${yBottom} L ${xStart} ${yBottom} Z`;
+  } else if (points.length > 1) {
     pathD = `M ${points[0].x} ${points[0].y} ` + points.slice(1).map(p => `L ${p.x} ${p.y}`).join(' ');
-    // To fill area, connect to bottom of chart
-    const yBottom = getY(Math.max(adjustedMin, 0)); // fill down to Y=0 or bottom
+    const yBottom = getY(Math.max(adjustedMin, Math.min(0, adjustedMax)));
     areaD = `${pathD} L ${points[points.length - 1].x} ${yBottom} L ${points[0].x} ${yBottom} Z`;
   }
 
@@ -111,44 +122,48 @@ const SVGLineChart = ({
   const zeroY = getY(0);
   const showZeroLine = adjustedMin < 0 && adjustedMax > 0;
 
-  // Y-Axis tick values
-  const yTicks = [
-    adjustedMin + adjustedRange * 0.1,
-    adjustedMin + adjustedRange * 0.5,
-    adjustedMin + adjustedRange * 0.9,
-  ];
+  // Y-Axis tick values (clean evenly spaced ticks starting at adjustedMin = 0 for non-negative data)
+  const yTicks = adjustedMin >= 0
+    ? [0, adjustedMax / 3, (adjustedMax * 2) / 3, adjustedMax]
+    : [adjustedMin, (adjustedMin + adjustedMax) / 2, adjustedMax];
 
   const handleMouseMove = (e, index, point) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const svgRect = e.currentTarget.ownerSVGElement.getBoundingClientRect();
-    
-    // Calculate tooltip relative position
-    const tooltipX = rect.left - svgRect.left + rect.width / 2;
-    const tooltipY = rect.top - svgRect.top - 40;
-
     setHoveredIndex(index);
-    setTooltipPos({ x: tooltipX, y: tooltipY });
+    setTooltipPos({ x: point.x, y: point.y });
   };
+
+  const labelStep = points.length <= 10 ? 1 : Math.ceil(points.length / 8);
+
+  const hoveredPoint = hoveredIndex !== null ? points[hoveredIndex] : null;
+  const tooltipPlaceBelow = hoveredPoint ? hoveredPoint.y < 85 : false;
+  const tooltipTransformX = hoveredPoint
+    ? hoveredPoint.x > svgWidth - 110
+      ? '-88%'
+      : hoveredPoint.x < paddingLeft + 60
+        ? '-12%'
+        : '-50%'
+    : '-50%';
 
   return (
     <div style={{ position: 'relative', width: '100%' }}>
       {/* Tooltip Portal */}
-      {hoveredIndex !== null && points[hoveredIndex] && (
+      {hoveredPoint && (
         <div
           className="chart-tooltip-portal"
           style={{
-            left: `${tooltipPos.x}px`,
-            top: `${tooltipPos.y}px`,
-            transform: 'translateX(-50%) translateY(-100%)',
+            left: `${(hoveredPoint.x / svgWidth) * 100}%`,
+            top: `${(hoveredPoint.y / svgHeight) * 100}%`,
+            transform: `translate(${tooltipTransformX}, ${tooltipPlaceBelow ? '14px' : 'calc(-100% - 14px)'})`,
             opacity: 1,
             pointerEvents: 'none',
+            whiteSpace: 'nowrap',
           }}
         >
-          <div style={{ fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '4px' }}>
-            {points[hoveredIndex].label}
+          <div style={{ fontWeight: 600, color: '#CBD5E1', marginBottom: '2px', fontSize: '0.72rem' }}>
+            {hoveredPoint.label}
           </div>
-          <div style={{ color: points[hoveredIndex].val >= 0 ? 'var(--success)' : 'var(--danger)', fontSize: '0.9rem', fontWeight: 700 }}>
-            {points[hoveredIndex].val > 0 ? '+' : ''}{formatter(points[hoveredIndex].val)}{tooltipSuffix}
+          <div style={{ color: hoveredPoint.val >= 0 ? '#4ADE80' : '#F87171', fontSize: '0.88rem', fontWeight: 700 }}>
+            {hoveredPoint.val > 0 ? '+' : ''}{formatter(hoveredPoint.val)}{tooltipSuffix}
           </div>
         </div>
       )}
@@ -233,8 +248,7 @@ const SVGLineChart = ({
 
         {/* X Axis Labels */}
         {points.map((p, i) => (
-          // Render label for every point, or skip to avoid clutter if list is long
-          (points.length <= 12 || i % 2 === 0) && (
+          (i % labelStep === 0 || (i === points.length - 1 && (points.length - 1) % labelStep >= Math.ceil(labelStep / 2))) && (
             <text
               key={i}
               x={p.x}

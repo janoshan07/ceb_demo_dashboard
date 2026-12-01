@@ -286,7 +286,16 @@ public class DashboardController {
         }
         Map<String, Object> response = new HashMap<>();
 
-        if (billingRecordRepository.count() > 0) {
+        boolean hasApprovedSnapshots = false;
+        if (monthlyDirectorySnapshotRepository != null) {
+            try {
+                List<MonthlyDirectorySnapshot> approved = monthlyDirectorySnapshotRepository.findByStatusOrderByCreatedDateDesc("APPROVED");
+                hasApprovedSnapshots = approved != null && !approved.isEmpty();
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (!(hasApprovedSnapshots && paymentControlService != null) && billingRecordRepository.count() > 0) {
             // 1. Totals
             Double totalImports = billingRecordRepository.sumTotalImports();
             Double totalExports = billingRecordRepository.sumTotalExports();

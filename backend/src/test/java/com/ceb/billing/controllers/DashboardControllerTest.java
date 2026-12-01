@@ -1,8 +1,10 @@
 package com.ceb.billing.controllers;
 
+import com.ceb.billing.entities.MonthlyDirectorySnapshot;
 import com.ceb.billing.repositories.ApprovalRequestRepository;
 import com.ceb.billing.repositories.BillingRecordRepository;
 import com.ceb.billing.repositories.CustomerRepository;
+import com.ceb.billing.repositories.MonthlyDirectorySnapshotRepository;
 import com.ceb.billing.repositories.UploadHistoryRepository;
 import com.ceb.billing.services.PaymentControlService;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +38,9 @@ public class DashboardControllerTest {
 
     @Mock
     private PaymentControlService paymentControlService;
+
+    @Mock
+    private MonthlyDirectorySnapshotRepository monthlyDirectorySnapshotRepository;
 
     @InjectMocks
     private DashboardController dashboardController;
@@ -151,6 +156,45 @@ public class DashboardControllerTest {
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> solarDist = (List<Map<String, Object>>) analytics.get("solarDistribution");
         assertEquals(2, solarDist.size());
+    }
+
+    @Test
+    @DisplayName("Should prefer approved snapshot billingMonth trends even when billing_records is non-empty")
+    void testAnalyticsUsesApprovedSnapshotsWhenBillingRecordsExist() {
+        MonthlyDirectorySnapshot snap = new MonthlyDirectorySnapshot();
+        snap.setId(1L);
+        snap.setBillingMonth("July 2026");
+        snap.setStatus("APPROVED");
+        when(monthlyDirectorySnapshotRepository.findByStatusOrderByCreatedDateDesc("APPROVED"))
+                .thenReturn(List.of(snap));
+
+        Map<String, Object> r1 = new HashMap<>();
+        r1.put("accountNo", "1001");
+        r1.put("customerName", "Alice");
+        r1.put("energyPurchase", 50000.0);
+        r1.put("kwhImport", 100.0);
+        r1.put("kwhExport", 600.0);
+        r1.put("solarType", "Net Metering");
+        r1.put("division", "Trincomalee");
+        r1.put("billingMonth", "July 2026");
+
+        when(paymentControlService.loadCanonicalRecords(null, null)).thenReturn(List.of(r1));
+
+        ResponseEntity<?> response = dashboardController.getAdminDashboardAnalytics();
+        assertNotNull(response);
+        assertEquals(200, response.getStatusCode().value());
+
+        verify(billingRecordRepository, never()).getMonthlyAnalyticsReport();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> analytics = (Map<String, Object>) response.getBody();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> trend = (List<Map<String, Object>>) analytics.get("monthlyTrend");
+        assertEquals(1, trend.size());
+        assertEquals(2026, trend.get(0).get("year"));
+        assertEquals(7, trend.get(0).get("month"));
+        assertEquals(50000.0, (Double) trend.get(0).get("revenue"));
+        assertEquals(500.0, (Double) trend.get(0).get("netUnits"));
     }
 }
 

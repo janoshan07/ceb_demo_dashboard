@@ -46,23 +46,23 @@ public interface BillingRecordRepository extends JpaRepository<BillingRecord, Lo
     // Top 5 highest importers
     List<BillingRecord> findTop5ByOrderByImportUnitsDesc();
 
-    // Group billing revenue and imports/exports by Year and Month
-    @Query("SELECT YEAR(b.fromDate) as yr, MONTH(b.fromDate) as mo, " +
+    // Group billing revenue and imports/exports by billing cycle end Year and Month (toDate / currReadingDate)
+    @Query("SELECT YEAR(b.toDate) as yr, MONTH(b.toDate) as mo, " +
            "COALESCE(SUM(b.totalAmount), 0.0) as rev, " +
            "COALESCE(SUM(b.importUnits), 0.0) as imp, " +
            "COALESCE(SUM(b.exportUnits), 0.0) as exp " +
            "FROM BillingRecord b " +
-           "GROUP BY YEAR(b.fromDate), MONTH(b.fromDate) " +
+           "GROUP BY YEAR(b.toDate), MONTH(b.toDate) " +
            "ORDER BY yr DESC, mo DESC")
     List<Object[]> getMonthlyRevenueReport();
 
-    @Query("SELECT YEAR(b.fromDate) as yr, MONTH(b.fromDate) as mo, " +
+    @Query("SELECT YEAR(b.toDate) as yr, MONTH(b.toDate) as mo, " +
            "COALESCE(SUM(b.totalAmount), 0.0) as rev, " +
            "COALESCE(SUM(b.importUnits), 0.0) as imp, " +
            "COALESCE(SUM(b.exportUnits), 0.0) as exp, " +
            "COALESCE(SUM(b.netUnit), 0.0) as net " +
            "FROM BillingRecord b " +
-           "GROUP BY YEAR(b.fromDate), MONTH(b.fromDate) " +
+           "GROUP BY YEAR(b.toDate), MONTH(b.toDate) " +
            "ORDER BY yr ASC, mo ASC")
     List<Object[]> getMonthlyAnalyticsReport();
 

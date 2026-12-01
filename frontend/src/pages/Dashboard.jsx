@@ -471,9 +471,9 @@ const Dashboard = () => {
   };
 
   const getMonthName = (monthNumber) => {
-    const date = new Date();
-    date.setMonth(monthNumber - 1);
-    return date.toLocaleString('en-US', { month: 'short' });
+    const m = Number(monthNumber);
+    if (!Number.isFinite(m) || m < 1 || m > 12) return String(monthNumber || '');
+    return new Date(2000, m - 1, 1).toLocaleString('en-US', { month: 'short' });
   };
 
   if (loading) {
@@ -549,14 +549,16 @@ const Dashboard = () => {
 
   // Render Admin/Officer advanced analytics view
   if (!isCustomer) {
-    const revenueChartData = (analytics?.monthlyTrend || []).map(item => ({
-      label: `${getMonthName(item.month)} '${String(item.year).substring(2)}`,
-      value: item.revenue
+    const revenueChartData = monthlyTrend.map(item => ({
+      label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
+      value: Number(item.revenue) || 0
     }));
 
-    const netUnitChartData = (analytics?.monthlyTrend || []).map(item => ({
-      label: `${getMonthName(item.month)} '${String(item.year).substring(2)}`,
-      value: item.netUnits
+    const netUnitChartData = monthlyTrend.map(item => ({
+      label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
+      value: item.netUnits !== undefined && item.netUnits !== null
+        ? Number(item.netUnits) || 0
+        : (Number(item.exports) || 0) - (Number(item.imports) || 0)
     }));
 
     const maxExporterValue = analytics?.topExporters?.length > 0 ? Math.max(...analytics.topExporters.map(e => e.totalExport)) : 1;
@@ -1538,7 +1540,7 @@ const Dashboard = () => {
               fillColorStart="rgba(0, 122, 255, 0.22)"
               fillColorEnd="rgba(0, 122, 255, 0)"
               tooltipSuffix=" LKR"
-              formatter={(val) => formatLKR(val).replace('LKR', '')}
+              formatter={(val) => formatLKR(val).replace('LKR', '').trim()}
             />
           </div>
 

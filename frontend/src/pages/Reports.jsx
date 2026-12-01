@@ -1258,8 +1258,8 @@ const Reports = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.6)',
-          backdropFilter: 'blur(3px)',
+          backgroundColor: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -1268,16 +1268,16 @@ const Reports = () => {
         }}>
           <div style={{
             backgroundColor: '#ffffff',
-            borderRadius: '12px',
-            padding: '2rem 2.5rem',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            borderRadius: '24px',
+            padding: '2.25rem 2.5rem',
+            boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             textAlign: 'center',
             maxWidth: '380px',
             width: '90%',
-            border: '1px solid #e2e8f0'
+            border: '1px solid rgba(226, 232, 240, 0.8)'
           }}>
             <div style={{
               width: '56px',

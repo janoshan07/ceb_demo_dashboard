@@ -1550,11 +1550,11 @@ const PaymentControlCenter = () => {
               <button
                 onClick={expandAllCustomers}
                 style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-secondary)',
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '6px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  color: '#475569',
+                  padding: '0.38rem 0.9rem',
+                  borderRadius: '9999px',
                   fontSize: '0.75rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -1565,11 +1565,11 @@ const PaymentControlCenter = () => {
               <button
                 onClick={collapseAllCustomers}
                 style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-secondary)',
-                  padding: '0.35rem 0.75rem',
-                  borderRadius: '6px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  color: '#475569',
+                  padding: '0.38rem 0.9rem',
+                  borderRadius: '9999px',
                   fontSize: '0.75rem',
                   fontWeight: 600,
                   cursor: 'pointer'
@@ -2437,22 +2437,22 @@ const PaymentControlCenter = () => {
                       </div>
 
                       {/* Batch Financials */}
-                      <div style={{ background: 'rgba(0,0,0,0.25)', padding: '0.85rem', borderRadius: '8px', marginBottom: '0.75rem' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', padding: '0.9rem', borderRadius: '14px', marginBottom: '0.75rem' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.35rem' }}>
                           <span style={{ color: 'var(--text-secondary)' }}>Customer Count:</span>
                           <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>{batch.customerCount}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.35rem' }}>
                           <span style={{ color: 'var(--text-secondary)' }}>Total Payable:</span>
-                          <span style={{ fontWeight: 800, color: '#10b981', fontFamily: 'monospace' }}>{formatLKR(batch.totalPayableAmount)}</span>
+                          <span style={{ fontWeight: 800, color: '#059669', fontFamily: 'monospace' }}>{formatLKR(batch.totalPayableAmount)}</span>
                         </div>
                         {batch.approvedAmount > 0 && (
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', marginBottom: '0.35rem' }}>
                             <span style={{ color: 'var(--text-secondary)' }}>Approved Amount:</span>
-                            <span style={{ fontWeight: 800, color: '#38bdf8', fontFamily: 'monospace' }}>{formatLKR(batch.approvedAmount)}</span>
+                            <span style={{ fontWeight: 800, color: '#007AFF', fontFamily: 'monospace' }}>{formatLKR(batch.approvedAmount)}</span>
                           </div>
                         )}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-muted)', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '0.35rem', marginTop: '0.35rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-muted)', borderTop: '1px solid #E2E8F0', paddingTop: '0.4rem', marginTop: '0.35rem' }}>
                           <span>Created By: {batch.createdBy || 'System'}</span>
                           <span>{batch.createdDate ? new Date(batch.createdDate).toLocaleDateString() : '—'}</span>
                         </div>
@@ -2470,11 +2470,11 @@ const PaymentControlCenter = () => {
                       <button
                         onClick={() => openBatchDetails(batch.id)}
                         style={{
-                          background: 'rgba(255,255,255,0.06)',
-                          border: '1px solid var(--border-color)',
-                          color: 'var(--text-primary)',
-                          padding: '0.4rem 0.75rem',
-                          borderRadius: '6px',
+                          background: '#FFFFFF',
+                          border: '1px solid #E2E8F0',
+                          color: '#0F172A',
+                          padding: '0.42rem 0.95rem',
+                          borderRadius: '9999px',
                           fontSize: '0.78rem',
                           fontWeight: 600,
                           cursor: 'pointer'
@@ -2693,7 +2693,8 @@ const PaymentControlCenter = () => {
         <div className="payment-dossier-overlay" style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(15, 23, 42, 0.4)',
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -2702,24 +2703,24 @@ const PaymentControlCenter = () => {
         }}>
           <div className="payment-dossier-modal" style={{
             background: '#FFFFFF',
-            border: '1px solid var(--border-color)',
-            borderRadius: '16px',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            borderRadius: '24px',
             width: '100%',
             maxWidth: '960px',
             maxHeight: '92vh',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            boxShadow: '0 16px 40px -12px rgba(15, 23, 42, 0.2)'
+            boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)'
           }}>
             {/* Modal Header */}
             <div className="payment-dossier-header" style={{
-              padding: '1.25rem 1.75rem',
-              borderBottom: '1px solid var(--border-color)',
+              padding: '1.35rem 1.75rem',
+              borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              background: '#F8FAFC'
+              background: '#FFFFFF'
             }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -2768,14 +2769,14 @@ const PaymentControlCenter = () => {
                             p.recordKey
                           )}
                           style={{
-                            padding: '0.25rem 0.6rem',
-                            borderRadius: '6px',
+                            padding: '0.28rem 0.75rem',
+                            borderRadius: '9999px',
                             fontSize: '0.74rem',
                             fontWeight: 700,
                             cursor: 'pointer',
-                            border: isCurrent ? '1px solid #38bdf8' : '1px solid var(--border-color)',
-                            background: isCurrent ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.05)',
-                            color: isCurrent ? '#38bdf8' : 'var(--text-secondary)',
+                            border: isCurrent ? '1px solid #007AFF' : '1px solid #E2E8F0',
+                            background: isCurrent ? '#EFF6FF' : '#F8FAFC',
+                            color: isCurrent ? '#007AFF' : '#475569',
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '0.35rem',
@@ -2906,18 +2907,18 @@ const PaymentControlCenter = () => {
                   {/* Multi-Payment Timeline & Breakdown Banner */}
                   {selectedCustomerDetails.allCustomerPayments && selectedCustomerDetails.allCustomerPayments.length > 1 && (
                     <div style={{
-                      background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(17, 24, 39, 0.85))',
-                      border: '1px solid rgba(99, 102, 241, 0.35)',
-                      borderRadius: '10px',
+                      background: 'linear-gradient(135deg, #EEF2FF, #F8FAFC)',
+                      border: '1px solid #C7D2FE',
+                      borderRadius: '16px',
                       padding: '1.15rem 1.25rem'
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#a5b4fc', fontWeight: 700, fontSize: '0.92rem' }}>
-                          <Layers size={18} style={{ color: '#818cf8' }} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#4338CA', fontWeight: 700, fontSize: '0.92rem' }}>
+                          <Layers size={18} style={{ color: '#6366F1' }} />
                           <span>Customer Multi-Payment Schedule ({selectedCustomerDetails.allCustomerPayments.length} Active Records)</span>
                         </div>
-                        <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                          Combined Customer Total: <strong style={{ color: '#10b981', fontFamily: 'monospace', fontSize: '0.95rem' }}>
+                        <div style={{ fontSize: '0.82rem', color: '#475569' }}>
+                          Combined Customer Total: <strong style={{ color: '#059669', fontFamily: 'monospace', fontSize: '0.95rem' }}>
                             {formatLKR(selectedCustomerDetails.allCustomerPayments.reduce((acc, p) => acc + Number(p.totalPayable != null ? p.totalPayable : (p.currentPayment || 0)), 0))}
                           </strong>
                         </div>
@@ -2937,9 +2938,9 @@ const PaymentControlCenter = () => {
                                 p.recordKey
                               )}
                               style={{
-                                background: isCurrent ? 'rgba(99, 102, 241, 0.22)' : 'rgba(0,0,0,0.25)',
-                                border: isCurrent ? '1.5px solid #818cf8' : '1px solid rgba(255,255,255,0.08)',
-                                borderRadius: '8px',
+                                background: isCurrent ? '#EEF2FF' : '#FFFFFF',
+                                border: isCurrent ? '1.5px solid #6366F1' : '1px solid #E2E8F0',
+                                borderRadius: '12px',
                                 padding: '0.75rem 0.9rem',
                                 cursor: 'pointer',
                                 display: 'flex',
@@ -2949,26 +2950,26 @@ const PaymentControlCenter = () => {
                               }}
                             >
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isCurrent ? '#818cf8' : 'var(--text-primary)' }}>
+                                <span style={{ fontSize: '0.78rem', fontWeight: 700, color: isCurrent ? '#4338CA' : '#0F172A' }}>
                                   {p.paymentLabel || `Payment ${pIdx + 1}`}
                                 </span>
                                 <span style={{
                                   fontSize: '0.68rem',
                                   padding: '0.1rem 0.45rem',
-                                  borderRadius: '4px',
+                                  borderRadius: '9999px',
                                   fontWeight: 800,
-                                  background: isPReady ? 'rgba(16,185,129,0.15)' : 'rgba(245,158,11,0.15)',
-                                  color: isPReady ? '#10b981' : '#fbbf24'
+                                  background: isPReady ? '#ECFDF5' : '#FEF3C7',
+                                  color: isPReady ? '#059669' : '#B45309'
                                 }}>
                                   {p.paymentStatus || (isPReady ? 'READY' : 'ON HOLD')}
                                 </span>
                               </div>
-                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                                Period: <strong style={{ color: 'var(--text-primary)' }}>{p.billingMonth || p.billingPeriod || '—'}</strong>
+                              <div style={{ fontSize: '0.74rem', color: '#64748B' }}>
+                                Period: <strong style={{ color: '#0F172A' }}>{p.billingMonth || p.billingPeriod || '—'}</strong>
                               </div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', paddingTop: '0.3rem', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-                                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Payable:</span>
-                                <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#10b981', fontSize: '0.85rem' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.2rem', paddingTop: '0.3rem', borderTop: '1px solid #E2E8F0' }}>
+                                <span style={{ fontSize: '0.72rem', color: '#64748B' }}>Payable:</span>
+                                <span style={{ fontFamily: 'monospace', fontWeight: 700, color: '#059669', fontSize: '0.85rem' }}>
                                   {formatLKR(p.totalPayable != null ? p.totalPayable : p.currentPayment)}
                                 </span>
                               </div>
@@ -3122,12 +3123,12 @@ const PaymentControlCenter = () => {
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
                       {/* Sub-Panel A: Mismatches */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                      <div style={{ background: '#F8FAFC', padding: '0.9rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#3B7EF6' }}>Mismatches</span>
+                          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#007AFF' }}>Mismatches</span>
                           <button
                             onClick={() => setDrawerTab('mismatches')}
-                            style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
+                            style={{ background: 'transparent', border: 'none', color: '#007AFF', fontSize: '0.75rem', cursor: 'pointer', textDecoration: 'underline' }}
                           >
                             Compare Side-by-Side
                           </button>
@@ -3135,20 +3136,20 @@ const PaymentControlCenter = () => {
                         {selectedCustomerDetails.validationInfo?.mismatches?.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
                             {selectedCustomerDetails.validationInfo.mismatches.map((m, idx) => (
-                              <div key={idx} style={{ fontSize: '0.78rem', color: '#f87171', background: 'rgba(239,68,68,0.1)', padding: '0.35rem 0.5rem', borderRadius: '4px' }}>
+                              <div key={idx} style={{ fontSize: '0.78rem', color: '#B91C1C', background: '#FEF2F2', padding: '0.35rem 0.5rem', borderRadius: '6px' }}>
                                 <strong>{m.field}</strong>: Master "<em>{String(m.masterValue)}</em>" ≠ Source "<em>{String(m.sourceValue)}</em>"
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div style={{ fontSize: '0.8rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <div style={{ fontSize: '0.8rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Check size={14} /> No data mismatches detected
                           </div>
                         )}
                       </div>
 
                       {/* Sub-Panel B: Missing Details */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                      <div style={{ background: '#F8FAFC', padding: '0.9rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
                           <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#D97706' }}>Missing Details</span>
                           <button
@@ -3161,37 +3162,37 @@ const PaymentControlCenter = () => {
                         {selectedCustomerDetails.validationInfo?.missingDetails?.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                             {selectedCustomerDetails.validationInfo.missingDetails.map((f, idx) => (
-                              <div key={idx} style={{ fontSize: '0.78rem', color: '#f87171', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                              <div key={idx} style={{ fontSize: '0.78rem', color: '#B91C1C', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                 <span>❌</span> <span>{f}</span>
                               </div>
                             ))}
                           </div>
                         ) : (
-                          <div style={{ fontSize: '0.8rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <div style={{ fontSize: '0.8rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Check size={14} /> All required details complete
                           </div>
                         )}
                       </div>
 
                       {/* Sub-Panel C: Validation Errors */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#c084fc', marginBottom: '0.45rem' }}>Validation Errors</div>
+                      <div style={{ background: '#F8FAFC', padding: '0.9rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#7E22CE', marginBottom: '0.45rem' }}>Validation Errors</div>
                         {selectedCustomerDetails.validationInfo?.validationErrors && selectedCustomerDetails.validationInfo.validationErrors.length > 0 ? (
-                          <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.78rem', color: '#f87171', lineHeight: '1.4' }}>
+                          <ul style={{ margin: 0, paddingLeft: '1.2rem', fontSize: '0.78rem', color: '#B91C1C', lineHeight: '1.4' }}>
                             {selectedCustomerDetails.validationInfo.validationErrors.map((err, idx) => (
                               <li key={idx}>{String(err)}</li>
                             ))}
                           </ul>
                         ) : (
-                          <div style={{ fontSize: '0.8rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                          <div style={{ fontSize: '0.8rem', color: '#059669', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                             <Check size={14} /> Zero validation errors
                           </div>
                         )}
                       </div>
 
                       {/* Sub-Panel D: Hold Reasons */}
-                      <div style={{ background: 'rgba(0,0,0,0.2)', padding: '0.85rem', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
-                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f87171', marginBottom: '0.45rem' }}>Hold Reasons</div>
+                      <div style={{ background: '#F8FAFC', padding: '0.9rem', borderRadius: '12px', border: '1px solid #E2E8F0' }}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#DC2626', marginBottom: '0.45rem' }}>Hold Reasons</div>
                         {selectedCustomerDetails.validationInfo?.holdReasons && selectedCustomerDetails.validationInfo.holdReasons.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                             {selectedCustomerDetails.validationInfo.holdReasons.map((hr, idx) => (
@@ -3421,11 +3422,11 @@ const PaymentControlCenter = () => {
             {/* Modal Footer */}
             <div className="payment-dossier-footer" style={{
               padding: '1rem 1.75rem',
-              borderTop: '1px solid var(--border-color)',
+              borderTop: '1px solid rgba(226, 232, 240, 0.8)',
               display: 'flex',
               justifyContent: 'flex-end',
               gap: '0.75rem',
-              background: 'rgba(0,0,0,0.15)'
+              background: '#F8FAFC'
             }}>
               <button
                 onClick={() => {
@@ -3434,17 +3435,18 @@ const PaymentControlCenter = () => {
                   if (acc) navigate(`/customers?accountNo=${acc}&tab=payment`);
                 }}
                 style={{
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  border: '1px solid rgba(56, 189, 248, 0.35)',
-                  color: '#38bdf8',
-                  padding: '0.55rem 1.1rem',
-                  borderRadius: '6px',
+                  background: '#007AFF',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  padding: '0.58rem 1.25rem',
+                  borderRadius: '9999px',
                   cursor: 'pointer',
-                  fontSize: '0.85rem',
+                  fontSize: '0.84rem',
                   fontWeight: 700,
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.45rem'
+                  gap: '0.45rem',
+                  boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)'
                 }}
               >
                 <User size={15} />
@@ -3454,13 +3456,13 @@ const PaymentControlCenter = () => {
               <button
                 onClick={() => setDetailsModalOpen(false)}
                 style={{
-                  background: 'rgba(255,255,255,0.06)',
-                  border: '1px solid var(--border-color)',
-                  color: 'var(--text-primary)',
-                  padding: '0.55rem 1.1rem',
-                  borderRadius: '6px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  color: '#475569',
+                  padding: '0.58rem 1.25rem',
+                  borderRadius: '9999px',
                   cursor: 'pointer',
-                  fontSize: '0.85rem',
+                  fontSize: '0.84rem',
                   fontWeight: 600
                 }}
               >
@@ -3476,7 +3478,7 @@ const PaymentControlCenter = () => {
         <div style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
+          background: 'rgba(15, 23, 42, 0.45)',
           backdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
@@ -3486,15 +3488,15 @@ const PaymentControlCenter = () => {
         }}>
           <div style={{
             background: '#FFFFFF',
-            border: '1px solid var(--border-color)',
-            borderRadius: '16px',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            borderRadius: '24px',
             width: '100%',
             maxWidth: '650px',
             overflow: 'hidden',
-            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.7)'
+            boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)'
           }}>
             {/* Header */}
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)' }}>
+            <div style={{ padding: '1.35rem 1.75rem', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFFFFF' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                 <ShieldCheck size={22} style={{ color: '#10b981' }} />
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
@@ -3563,10 +3565,10 @@ const PaymentControlCenter = () => {
             </div>
 
             {/* Footer */}
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', background: 'rgba(0,0,0,0.15)' }}>
+            <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', background: '#F8FAFC' }}>
               <button
                 onClick={() => setBatchReviewModalOpen(false)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '0.55rem 1.1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
+                style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', padding: '0.58rem 1.25rem', borderRadius: '9999px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
                 Cancel
               </button>
@@ -3574,17 +3576,17 @@ const PaymentControlCenter = () => {
                 onClick={handleCreateBatch}
                 disabled={actionLoading || selectedFinancials.eligibleCount === 0}
                 style={{
-                  background: 'linear-gradient(135deg, #10b981, #059669)',
+                  background: '#34C759',
                   border: 'none',
                   color: '#fff',
-                  padding: '0.55rem 1.4rem',
-                  borderRadius: '6px',
+                  padding: '0.58rem 1.5rem',
+                  borderRadius: '9999px',
                   fontWeight: 700,
                   cursor: selectedFinancials.eligibleCount > 0 ? 'pointer' : 'not-allowed',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.35)'
+                  boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)'
                 }}
               >
                 <CheckCircle2 size={16} />
@@ -3600,7 +3602,7 @@ const PaymentControlCenter = () => {
         <div style={{
           position: 'fixed',
           top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0, 0, 0, 0.8)',
+          background: 'rgba(15, 23, 42, 0.45)',
           backdropFilter: 'blur(8px)',
           display: 'flex',
           alignItems: 'center',
@@ -3610,17 +3612,17 @@ const PaymentControlCenter = () => {
         }}>
           <div style={{
             background: '#FFFFFF',
-            border: '1px solid var(--border-color)',
-            borderRadius: '16px',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            borderRadius: '24px',
             width: '100%',
             maxWidth: '880px',
             maxHeight: '88vh',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.7)'
+            boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)'
           }}>
-            <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.15)' }}>
+            <div style={{ padding: '1.35rem 1.75rem', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#FFFFFF' }}>
               <div>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'monospace' }}>
                   {selectedBatchDetails.batch?.batchNumber}
@@ -3667,7 +3669,7 @@ const PaymentControlCenter = () => {
                         {formatLKR(item.amountPayable != null ? item.amountPayable : (Number(item.totalPayable) >= 25000 ? Math.max(0, Number(item.totalPayable) - 25) : Number(item.totalPayable)))}
                       </td>
                       <td style={{ padding: '0.65rem 0.85rem', textAlign: 'center' }}>
-                        <span style={{ padding: '0.15rem 0.5rem', borderRadius: '4px', background: 'rgba(255,255,255,0.06)', fontSize: '0.74rem', fontWeight: 600 }}>
+                        <span style={{ padding: '0.2rem 0.65rem', borderRadius: '9999px', background: '#F1F5F9', color: '#334155', fontSize: '0.74rem', fontWeight: 600 }}>
                           {item.paymentStatus}
                         </span>
                       </td>
@@ -3677,10 +3679,10 @@ const PaymentControlCenter = () => {
               </table>
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', background: 'rgba(0,0,0,0.15)' }}>
+            <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', display: 'flex', justifyContent: 'flex-end', background: '#F8FAFC' }}>
               <button
                 onClick={() => setBatchDetailsModalOpen(false)}
-                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid var(--border-color)', color: 'var(--text-primary)', padding: '0.5rem 1.1rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
+                style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', padding: '0.55rem 1.25rem', borderRadius: '9999px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
               >
                 Close
               </button>
@@ -3952,7 +3954,7 @@ const PaymentControlCenter = () => {
             style={{
               position: 'fixed',
               top: 0, left: 0, right: 0, bottom: 0,
-              background: 'rgba(0, 0, 0, 0.82)',
+              background: 'rgba(15, 23, 42, 0.45)',
               backdropFilter: 'blur(8px)',
               display: 'flex',
               alignItems: 'center',
@@ -3966,24 +3968,24 @@ const PaymentControlCenter = () => {
           >
             <div style={{
               background: '#FFFFFF',
-              border: '1px solid var(--border-color)',
-              borderRadius: '16px',
+              border: '1px solid rgba(226, 232, 240, 0.8)',
+              borderRadius: '24px',
               width: '100%',
               maxWidth: '960px',
               maxHeight: '90vh',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
-              boxShadow: '0 24px 60px -18px rgba(15, 23, 42, 0.35)'
+              boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)'
             }}>
               {/* Modal Header */}
               <div style={{
-                padding: '1.25rem 1.75rem',
-                borderBottom: '1px solid var(--border-color)',
+                padding: '1.35rem 1.75rem',
+                borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: '#F8FAFC'
+                background: '#FFFFFF'
               }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                   <div style={{
@@ -5836,10 +5838,10 @@ const PaymentControlCenter = () => {
                       }}
                       style={{
                         background: '#FFFFFF',
-                        border: '1px solid var(--border-color)',
-                        color: 'var(--text-primary)',
-                        padding: '0.5rem 1rem',
-                        borderRadius: '6px',
+                        border: '1px solid #E2E8F0',
+                        color: '#0F172A',
+                        padding: '0.52rem 1.15rem',
+                        borderRadius: '9999px',
                         cursor: 'pointer',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -5857,10 +5859,10 @@ const PaymentControlCenter = () => {
                     onClick={() => setSummaryModalCard(null)}
                     style={{
                       background: isDivisionSummaryModal ? '#0F172A' : '#FFFFFF',
-                      border: isDivisionSummaryModal ? '1px solid #0F172A' : '1px solid var(--border-color)',
-                      color: isDivisionSummaryModal ? '#FFFFFF' : 'var(--text-primary)',
-                      padding: '0.5rem 1.25rem',
-                      borderRadius: '6px',
+                      border: isDivisionSummaryModal ? '1px solid #0F172A' : '1px solid #E2E8F0',
+                      color: isDivisionSummaryModal ? '#FFFFFF' : '#475569',
+                      padding: '0.52rem 1.35rem',
+                      borderRadius: '9999px',
                       cursor: 'pointer',
                       fontSize: '0.82rem',
                       fontWeight: 600,

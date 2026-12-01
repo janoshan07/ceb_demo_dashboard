@@ -140,3 +140,4 @@ credentials.yaml
 ~$*.xlsx
 ~$*.xls
 !**/templates/*.xlsx
+prod_dump.sql

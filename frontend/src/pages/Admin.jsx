@@ -593,7 +593,7 @@ const Admin = () => {
 
       {/* Approvals Center Tab */}
       {activeTab === 'approvals' && (
-        <div className="card">
+        <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
           <div className="panel-header">
             <h2 className="panel-title">Pending System Modifications</h2>
           </div>
@@ -637,9 +637,9 @@ const Admin = () => {
                 </tbody>
               </table>
             ) : approvalsError ? (
-              <div style={{ padding: '2.5rem', textAlignment: 'center', color: 'var(--danger)' }}>{approvalsError}</div>
+              <div style={{ padding: '2.5rem', textAlign: 'center', color: 'var(--danger)' }}>{approvalsError}</div>
             ) : approvalsList.length === 0 ? (
-              <div style={{ padding: '2.5rem 0', textAlignment: 'center', color: 'var(--text-muted)' }}>
+              <div style={{ padding: '2.5rem 0', textAlign: 'center', color: 'var(--text-muted)' }}>
                 No pending approval requests. System data is currently synchronized.
               </div>
             ) : (
@@ -686,16 +686,14 @@ const Admin = () => {
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
                           <button 
-                            className="btn btn-primary"
-                            style={{ padding: '0.4rem 0.65rem', fontSize: '0.78rem', backgroundColor: 'var(--success)' }}
+                            style={{ padding: '0.45rem 0.95rem', fontSize: '0.78rem', fontWeight: 700, backgroundColor: '#34C759', color: '#FFFFFF', border: 'none', borderRadius: '9999px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem', boxShadow: '0 2px 8px rgba(52, 199, 89, 0.25)' }}
                             onClick={() => handleApprove(req.requestId)}
                           >
                             <ThumbsUp size={12} />
                             Approve
                           </button>
                           <button 
-                            className="btn btn-logout"
-                            style={{ padding: '0.4rem 0.65rem', fontSize: '0.78rem', width: 'auto' }}
+                            style={{ padding: '0.45rem 0.95rem', fontSize: '0.78rem', fontWeight: 700, width: 'auto', backgroundColor: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA', borderRadius: '9999px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                             onClick={() => handleReject(req.requestId)}
                           >
                             <ThumbsDown size={12} />
@@ -716,7 +714,7 @@ const Admin = () => {
       {activeTab === 'users' && (
         <div className="dashboard-grid">
           {/* User List */}
-          <div className="card">
+          <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
             <div className="panel-header">
               <h2 className="panel-title">System User Directory</h2>
             </div>
@@ -770,8 +768,7 @@ const Admin = () => {
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <button 
-                            className="btn-logout"
-                            style={{ display: 'inline-flex', width: 'auto', padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', width: 'auto', padding: '0.42rem 0.95rem', fontSize: '0.78rem', fontWeight: 700, borderRadius: '9999px', backgroundColor: '#FEF2F2', color: '#DC2626', border: '1px solid #FECACA', cursor: u.username === user?.username ? 'not-allowed' : 'pointer', opacity: u.username === user?.username ? 0.5 : 1 }}
                             onClick={() => handleDeleteUser(u.id, u.username)}
                             disabled={u.username === user?.username}
                           >
@@ -788,10 +785,10 @@ const Admin = () => {
           </div>
 
           {/* Create User Form */}
-          <div className="card" style={{ padding: '1.75rem' }}>
+          <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
             <div className="panel-header" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
               <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)', fontWeight: 700 }}>
-                <UserPlus size={20} color="var(--primary)" />
+                <UserPlus size={20} color="#007AFF" />
                 Add System User
               </h2>
             </div>
@@ -813,7 +810,7 @@ const Admin = () => {
               <div className="form-group" style={{ marginBottom: '1.1rem' }}>
                 <label className="neon-label">Password</label>
                 <div className="input-group" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <Lock className="input-icon" size={17} style={{ position: 'absolute', left: 14, color: 'rgba(34, 211, 238, 0.7)', pointerEvents: 'none' }} />
+                  <Lock className="input-icon" size={17} style={{ position: 'absolute', left: 14, color: '#007AFF', pointerEvents: 'none' }} />
                   <input 
                     type={showNewPassword ? "text" : "password"} 
                     className="neon-input" 
@@ -854,8 +851,7 @@ const Admin = () => {
 
               <button 
                 type="submit" 
-                className="neon-btn-primary"
-                style={{ width: '100%', height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.88rem' }}
+                style={{ width: '100%', height: 44, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', fontSize: '0.88rem', fontWeight: 700, borderRadius: '9999px', border: 'none', backgroundColor: '#007AFF', color: '#FFFFFF', cursor: 'pointer', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}
               >
                 <UserPlus size={16} /> Register User Account
               </button>
@@ -866,13 +862,13 @@ const Admin = () => {
 
       {/* Security Audit Logs Tab */}
       {activeTab === 'logs' && (
-        <div className="card">
+        <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
           <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <Clock size={18} className="text-primary" />
               Traceability Trail
               {auditLogs.length > 0 && (
-                <span style={{ fontSize: '0.75rem', fontWeight: 600, padding: '0.15rem 0.5rem', borderRadius: '12px', background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: 700, padding: '0.2rem 0.65rem', borderRadius: '9999px', background: '#F1F5F9', color: '#475569' }}>
                   {auditLogs.length} events
                 </span>
               )}
@@ -884,16 +880,18 @@ const Admin = () => {
                 alignItems: 'center',
                 gap: '0.35rem',
                 fontSize: '0.8rem',
-                padding: '0.35rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid var(--border)',
-                background: 'transparent',
+                fontWeight: 600,
+                padding: '0.45rem 1rem',
+                borderRadius: '9999px',
+                border: '1px solid #E2E8F0',
+                background: '#FFFFFF',
                 cursor: 'pointer',
-                color: 'var(--text-secondary)'
+                color: '#0F172A',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.03)'
               }}
               title="Refresh audit logs"
             >
-              <RefreshCw size={13} className={logsLoading ? 'spin' : ''} />
+              <RefreshCw size={13} className={logsLoading ? 'spin' : ''} style={{ color: '#007AFF' }} />
               Refresh
             </button>
           </div>
@@ -947,14 +945,15 @@ const Admin = () => {
                     <button
                       onClick={() => setVisibleLogsCount(prev => prev + 50)}
                       style={{
-                        padding: '0.5rem 1.25rem',
-                        fontSize: '0.85rem',
+                        padding: '0.55rem 1.4rem',
+                        fontSize: '0.84rem',
                         fontWeight: 600,
-                        borderRadius: '6px',
-                        background: 'var(--bg-secondary)',
-                        border: '1px solid var(--border)',
+                        borderRadius: '9999px',
+                        background: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
                         cursor: 'pointer',
-                        color: 'var(--text-primary)'
+                        color: '#0F172A',
+                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.04)'
                       }}
                     >
                       Load More Events ({auditLogs.length - visibleLogsCount} remaining)
@@ -969,8 +968,8 @@ const Admin = () => {
 
       {/* Custom Dialog Modal */}
       {confirmModal.isOpen && (
-        <div className="modal-overlay">
-          <div className="modal-container">
+        <div className="modal-overlay" style={{ background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)' }}>
+          <div className="modal-container" style={{ borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)', padding: '2rem' }}>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
               <div style={{
                 display: 'flex',
@@ -996,16 +995,16 @@ const Admin = () => {
               </div>
               <div style={{ flex: 1 }}>
                 <h3 style={{
-                  fontSize: '1.25rem',
-                  fontWeight: 600,
-                  color: 'var(--text-primary)',
-                  marginBottom: '0.5rem',
+                  fontSize: '1.2rem',
+                  fontWeight: 800,
+                  color: '#0F172A',
+                  marginBottom: '0.45rem',
                   fontFamily: 'var(--font-family)'
                 }}>{confirmModal.title}</h3>
                 <p style={{
-                  fontSize: '0.95rem',
-                  color: 'var(--text-secondary)',
-                  lineHeight: '1.5',
+                  fontSize: '0.9rem',
+                  color: '#475569',
+                  lineHeight: '1.55',
                   fontFamily: 'var(--font-family)'
                 }}>{confirmModal.message}</p>
               </div>
@@ -1019,15 +1018,17 @@ const Admin = () => {
             }}>
               {!confirmModal.isAlertOnly && (
                 <button
-                  className="btn-logout"
                   style={{
                     margin: 0,
                     width: 'auto',
-                    padding: '0.6rem 1.2rem',
-                    fontSize: '0.9rem',
-                    backgroundColor: 'transparent',
-                    border: '1px solid var(--border-color)',
-                    color: 'var(--text-secondary)'
+                    padding: '0.6rem 1.35rem',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    borderRadius: '9999px',
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    color: '#475569',
+                    cursor: 'pointer'
                   }}
                   onClick={() => setConfirmModal(prev => ({ ...prev, isOpen: false }))}
                 >
@@ -1035,17 +1036,26 @@ const Admin = () => {
                 </button>
               )}
               <button
-                className="btn btn-primary"
                 style={{
                   margin: 0,
                   width: 'auto',
                   padding: '0.6rem 1.5rem',
-                  fontSize: '0.9rem',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  borderRadius: '9999px',
+                  border: 'none',
+                  color: '#FFFFFF',
+                  cursor: 'pointer',
                   backgroundColor: 
-                    confirmModal.type === 'danger' ? 'var(--danger)' :
-                    confirmModal.type === 'success' ? 'var(--success)' :
-                    confirmModal.type === 'warning' ? 'var(--warning)' :
-                    'var(--primary)'
+                    confirmModal.type === 'danger' ? '#FF3B30' :
+                    confirmModal.type === 'success' ? '#34C759' :
+                    confirmModal.type === 'warning' ? '#FF9500' :
+                    '#007AFF',
+                  boxShadow:
+                    confirmModal.type === 'danger' ? '0 4px 14px rgba(255, 59, 48, 0.25)' :
+                    confirmModal.type === 'success' ? '0 4px 14px rgba(52, 199, 89, 0.25)' :
+                    confirmModal.type === 'warning' ? '0 4px 14px rgba(255, 149, 0, 0.25)' :
+                    '0 4px 14px rgba(0, 122, 255, 0.25)'
                 }}
                 onClick={() => {
                   if (confirmModal.onConfirm) {

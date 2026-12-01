@@ -3289,7 +3289,7 @@ const CustomerDetails = () => {
                           className="login-form-input" 
                           value={editExpenseCodeId}
                           disabled
-                          style={{ appearance: 'auto', background: 'rgba(255,255,255,0.05)', cursor: 'not-allowed' }}
+                          style={{ appearance: 'auto', background: '#F1F5F9', color: '#64748B', cursor: 'not-allowed' }}
                         >
                           <option value="">Select L-Code</option>
                           {expenseCodesList.map(e => (
@@ -4101,16 +4101,16 @@ const CustomerDetails = () => {
                                 <div
                                   key={bill.billingId}
                                   style={{
-                                    background: 'rgba(255,255,255,0.025)',
-                                    border: isMultiObligation ? '1px solid rgba(129,140,248,0.22)' : '1px solid rgba(255,255,255,0.07)',
-                                    borderLeft: isMultiObligation ? '4px solid #818cf8' : '1px solid rgba(255,255,255,0.07)',
-                                    borderRadius: 12,
-                                    padding: '1rem 1.25rem',
+                                    background: '#FFFFFF',
+                                    border: isMultiObligation ? '1px solid #C7D2FE' : '1px solid rgba(226, 232, 240, 0.85)',
+                                    borderLeft: isMultiObligation ? '4px solid #6366F1' : '1px solid rgba(226, 232, 240, 0.85)',
+                                    borderRadius: 18,
+                                    padding: '1.15rem 1.35rem',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     gap: '0.9rem',
                                     transition: 'all 0.2s ease',
-                                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
+                                    boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)'
                                   }}
                                 >
                                   {/* Card Top Strip */}
@@ -4303,7 +4303,7 @@ const CustomerDetails = () => {
 
                                   {/* Deductions & Set-Off Strip (if applicable) */}
                                   {(bill.billSetOff != null || bill.retentionMoney != null) && (
-                                    <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.74rem', padding: '0.4rem 0.75rem', background: 'rgba(255,255,255,0.015)', borderRadius: 6, border: '1px solid rgba(255,255,255,0.04)', flexWrap: 'wrap' }}>
+                                    <div style={{ display: 'flex', gap: '0.75rem', fontSize: '0.74rem', padding: '0.5rem 0.85rem', background: '#F8FAFC', borderRadius: 10, border: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
                                       {bill.billSetOff != null && (
                                         <span>
                                           <strong style={{ color: 'var(--text-muted)' }}>Bill Set-Off:</strong>{' '}
@@ -4320,7 +4320,7 @@ const CustomerDetails = () => {
                                   )}
 
                                   {/* Expandable Technical Ledger Details Drawer */}
-                                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                                  <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: '0.55rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     <button
                                       type="button"
                                       onClick={() => toggleExpandDetails(bill.billingId)}
@@ -4366,10 +4366,10 @@ const CustomerDetails = () => {
                     </div>
                   ) : (
                     /* ── COMPACT RESPONSIVE TABLE VIEW (Zero Horizontal Scroll) ── */
-                    <div style={{ borderRadius: 12, border: '1px solid var(--border-color)', background: '#FFFFFF', overflow: 'hidden' }}>
+                    <div style={{ borderRadius: 18, border: '1px solid rgba(226, 232, 240, 0.85)', background: '#FFFFFF', overflow: 'hidden', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
                       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem', tableLayout: 'auto' }}>
                         <thead>
-                          <tr style={{ background: 'rgba(255,255,255,0.04)', borderBottom: '1px solid var(--border-color)' }}>
+                          <tr style={{ background: '#F8FAFC', borderBottom: '1px solid #E2E8F0' }}>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'left', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.7rem', textTransform: 'uppercase' }}>Period & Obligation</th>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'left', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.7rem', textTransform: 'uppercase' }}>Ref & Mode</th>
                             <th style={{ padding: '0.65rem 0.85rem', textAlign: 'left', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.7rem', textTransform: 'uppercase' }}>Solar Units (kWh)</th>
@@ -4399,9 +4399,9 @@ const CustomerDetails = () => {
                               <tr
                                 key={bill.billingId}
                                 style={{
-                                  borderBottom: '1px solid rgba(255,255,255,0.04)',
-                                  borderLeft: isMulti ? '3px solid #818cf8' : '3px solid transparent',
-                                  background: isMulti ? 'rgba(129,140,248,0.02)' : (i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.01)')
+                                  borderBottom: '1px solid #F1F5F9',
+                                  borderLeft: isMulti ? '3px solid #6366F1' : '3px solid transparent',
+                                  background: isMulti ? '#EEF2FF' : (i % 2 === 0 ? '#FFFFFF' : '#F8FAFC')
                                 }}
                               >
                                 {/* Period & Obligation */}
@@ -4717,33 +4717,33 @@ const CustomerDetails = () => {
 
                     {/* Financial KPI 5-Grid */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem' }}>
-                      <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid #E5E8EF', borderRadius: '10px', padding: '0.75rem' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E5E8EF', borderRadius: '14px', padding: '0.85rem' }}>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Current Payment</div>
                         <div style={{ color: '#0369A1', fontSize: '1rem', fontWeight: 700, fontFamily: 'monospace', marginTop: '0.2rem' }}>
                           LKR {Number(dossier.currentPayment || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
-                      <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid #E5E8EF', borderRadius: '10px', padding: '0.75rem' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E5E8EF', borderRadius: '14px', padding: '0.85rem' }}>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Bill Set-Off</div>
                         <div style={{ color: '#92400E', fontSize: '1rem', fontWeight: 700, fontFamily: 'monospace', marginTop: '0.2rem' }}>
                           LKR {Number(dossier.billSetOff || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
-                      <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid #E5E8EF', borderRadius: '10px', padding: '0.75rem' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E5E8EF', borderRadius: '14px', padding: '0.85rem' }}>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Retention Money</div>
                         <div style={{ color: '#7E22CE', fontSize: '1rem', fontWeight: 700, fontFamily: 'monospace', marginTop: '0.2rem' }}>
                           LKR {Number(dossier.retentionMoney || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
-                      <div style={{ background: 'rgba(255, 255, 255, 0.03)', border: '1px solid #E5E8EF', borderRadius: '10px', padding: '0.75rem' }}>
+                      <div style={{ background: '#F8FAFC', border: '1px solid #E5E8EF', borderRadius: '14px', padding: '0.85rem' }}>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase' }}>Outstanding Balance</div>
                         <div style={{ color: '#B91C1C', fontSize: '1rem', fontWeight: 700, fontFamily: 'monospace', marginTop: '0.2rem' }}>
                           LKR {Number(dossier.outstandingBalance || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
-                      <div style={{ background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)', borderRadius: '10px', padding: '0.75rem' }}>
+                      <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '14px', padding: '0.85rem' }}>
                         <div style={{ color: '#059669', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase' }}>Total Payable</div>
-                        <div style={{ color: '#10b981', fontSize: '1.15rem', fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem' }}>
+                        <div style={{ color: '#059669', fontSize: '1.15rem', fontWeight: 800, fontFamily: 'monospace', marginTop: '0.2rem' }}>
                           LKR {Number(dossier.totalPayable || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                       </div>
@@ -4773,17 +4773,19 @@ const CustomerDetails = () => {
                               key={m.billingMonth + m.snapshotId}
                               onClick={() => setSelectedDossierMonth(m.billingMonth)}
                               style={{
-                                padding: '0.35rem 0.75rem',
-                                borderRadius: '8px',
+                                padding: '0.38rem 0.9rem',
+                                borderRadius: '9999px',
                                 fontSize: '0.78rem',
                                 fontWeight: 600,
                                 cursor: 'pointer',
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: '0.4rem',
-                                background: isSel ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255, 255, 255, 0.04)',
-                                border: isSel ? '1px solid #38bdf8' : '1px solid rgba(255, 255, 255, 0.08)',
-                                color: isSel ? 'white' : 'var(--text-secondary)'
+                                background: isSel ? '#007AFF' : '#F8FAFC',
+                                border: isSel ? '1px solid #007AFF' : '1px solid #E2E8F0',
+                                color: isSel ? '#FFFFFF' : '#475569',
+                                boxShadow: isSel ? '0 2px 8px rgba(0, 122, 255, 0.25)' : 'none',
+                                transition: 'all 0.15s ease'
                               }}
                             >
                               <span>{m.billingMonth}</span>
@@ -5070,7 +5072,7 @@ const CustomerDetails = () => {
 
                           {/* Missing Fields Checklist */}
                           {(m.missingFields || []).length > 0 && (
-                            <div style={{ background: 'rgba(255, 255, 255, 0.02)', border: '1px solid #E5E8EF', borderRadius: '10px', padding: '0.85rem 1rem' }}>
+                            <div style={{ background: '#F8FAFC', border: '1px solid #E5E8EF', borderRadius: '14px', padding: '0.9rem 1rem' }}>
                               <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.4rem' }}>
                                 Missing Required Information for this Month:
                               </div>
@@ -5143,22 +5145,22 @@ const CustomerDetails = () => {
 
       {/* Resolve Issue & Re-evaluate Modal */}
       {resolveModalOpen && resolveTargetMonth && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0, 0, 0, 0.8)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1250, padding: '1.5rem' }}>
-          <div className="neon-card animate-fade-in" style={{ width: '100%', maxWidth: '640px', padding: '1.75rem', background: '#FFFFFF', borderRadius: '16px', border: '1px solid var(--border-color)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.85rem', marginBottom: '1.25rem' }}>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1250, padding: '1.5rem' }}>
+          <div className="animate-fade-in" style={{ width: '100%', maxWidth: '640px', padding: '2rem', background: '#FFFFFF', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '0.85rem', marginBottom: '1.25rem' }}>
               <div>
-                <h3 style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>
+                <h3 style={{ color: '#0F172A', fontWeight: 800, fontSize: '1.2rem', margin: 0 }}>
                   Resolve Payment Issue — {resolveTargetMonth.billingMonth}
                 </h3>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                  Account: <strong style={{ color: '#0369A1' }}>{selectedCustomer?.accountNo}</strong> • Target Snapshot: #{resolveTargetMonth.snapshotId}
+                <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '0.2rem' }}>
+                  Account: <strong style={{ color: '#007AFF' }}>{selectedCustomer?.accountNo}</strong> • Target Snapshot: #{resolveTargetMonth.snapshotId}
                 </div>
               </div>
               <button
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}
                 onClick={() => setResolveModalOpen(false)}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
@@ -5263,21 +5265,20 @@ const CustomerDetails = () => {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border-color)' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)' }}>
               <button
                 type="button"
-                className="btn btn-secondary"
                 onClick={() => setResolveModalOpen(false)}
                 disabled={resolveLoading}
+                style={{ padding: '0.6rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: '9999px', fontWeight: 600, fontSize: '0.85rem', cursor: resolveLoading ? 'not-allowed' : 'pointer' }}
               >
                 Cancel
               </button>
               <button
                 type="button"
-                className="btn btn-primary"
                 onClick={handleSaveCorrection}
                 disabled={resolveLoading}
-                style={{ background: '#047857', color: 'white', fontWeight: 700, border: 'none' }}
+                style={{ padding: '0.6rem 1.5rem', background: '#34C759', color: 'white', fontWeight: 700, border: 'none', borderRadius: '9999px', fontSize: '0.85rem', cursor: resolveLoading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)' }}
               >
                 {resolveLoading ? 'Re-evaluating...' : 'Save & Re-evaluate Eligibility'}
               </button>
@@ -5288,12 +5289,12 @@ const CustomerDetails = () => {
 
       {/* Bill Edit Modal */}
       {editingBill && (
-        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(5, 10, 20, 0.85)', backdropFilter: 'blur(14px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200 }}>
-          <div className="neon-card animate-fade-in" style={{ width: '540px', padding: '1.75rem' }}>
-            <div className="panel-header" style={{ borderBottom: '1px solid #E5E8EF', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
-              <h3 className="panel-title" style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '1.15rem' }}>Edit Billing Record ({editingBill.refNo})</h3>
+        <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1200, padding: '1.5rem' }}>
+          <div className="animate-fade-in" style={{ width: '540px', maxWidth: '100%', padding: '2rem', background: '#FFFFFF', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
+            <div className="panel-header" style={{ borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '0.85rem', marginBottom: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 className="panel-title" style={{ color: '#0F172A', fontWeight: 800, fontSize: '1.15rem', margin: 0 }}>Edit Billing Record ({editingBill.refNo})</h3>
               <button 
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}
+                style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}
                 onClick={() => setEditingBill(null)}
               >
                 <X size={18} />
@@ -5441,19 +5442,19 @@ const CustomerDetails = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: '0.75rem', paddingTop: '1rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)' }}>
                 <button 
                   type="button" 
-                  className="btn btn-secondary" 
                   onClick={() => setEditingBill(null)}
                   disabled={billEditLoading}
+                  style={{ padding: '0.6rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: '9999px', fontWeight: 600, fontSize: '0.85rem', cursor: billEditLoading ? 'not-allowed' : 'pointer' }}
                 >
                   Cancel
                 </button>
                 <button 
                   type="submit" 
-                  className="btn btn-primary"
                   disabled={billEditLoading}
+                  style={{ padding: '0.6rem 1.5rem', background: '#007AFF', color: '#FFFFFF', border: 'none', borderRadius: '9999px', fontWeight: 700, fontSize: '0.85rem', cursor: billEditLoading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}
                 >
                   {billEditLoading ? 'Submitting...' : 'Save Statement'}
                 </button>
@@ -5464,27 +5465,25 @@ const CustomerDetails = () => {
       )}
 
       {addBillModalOpen && (
-        <div className="modal-overlay animate-fade-in" style={{ zIndex: 1000, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)' }}>
-          <div className="modal-content animate-fade-in" style={{
+        <div className="modal-overlay animate-fade-in" style={{ zIndex: 1000, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)', padding: '1.5rem' }}>
+          <div className="animate-fade-in" style={{
             maxWidth: 650,
             width: '100%',
             padding: '2rem',
             background: '#FFFFFF',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            boxShadow: 'var(--shadow-xl)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            borderRadius: '24px',
+            boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)',
             color: 'var(--text-primary)'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border)', paddingBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '0.85rem' }}>
               <div>
-                <h3 style={{ margin: 0, fontSize: '1.15rem', color: 'var(--text-primary)', fontWeight: 700 }}>Add Billing Ledger Entry</h3>
-                <p style={{ margin: 0, fontSize: '0.78rem', color: 'var(--text-muted)' }}>Record new cycle readings and payments for this consumer</p>
+                <h3 style={{ margin: 0, fontSize: '1.15rem', color: '#0F172A', fontWeight: 800 }}>Add Billing Ledger Entry</h3>
+                <p style={{ margin: '0.2rem 0 0 0', fontSize: '0.78rem', color: '#64748B' }}>Record new cycle readings and payments for this consumer</p>
               </div>
               <button 
                 onClick={() => setAddBillModalOpen(false)} 
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 6, borderRadius: 6 }}
-                onMouseEnter={e => e.currentTarget.style.background = 'var(--bg-subtle)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'none'}
+                style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}
               >
                 <X size={18} />
               </button>
@@ -5624,11 +5623,11 @@ const CustomerDetails = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setAddBillModalOpen(false)} disabled={addBillLoading}>
+              <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', borderTop: '1px solid rgba(226, 232, 240, 0.8)', paddingTop: '1rem' }}>
+                <button type="button" onClick={() => setAddBillModalOpen(false)} disabled={addBillLoading} style={{ padding: '0.6rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: '9999px', fontWeight: 600, fontSize: '0.85rem', cursor: addBillLoading ? 'not-allowed' : 'pointer' }}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary" disabled={addBillLoading}>
+                <button type="submit" disabled={addBillLoading} style={{ padding: '0.6rem 1.5rem', background: '#007AFF', color: '#FFFFFF', border: 'none', borderRadius: '9999px', fontWeight: 700, fontSize: '0.85rem', cursor: addBillLoading ? 'not-allowed' : 'pointer', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}>
                   {addBillLoading ? 'Adding...' : 'Add Ledger Entry'}
                 </button>
               </div>

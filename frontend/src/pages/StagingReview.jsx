@@ -19,7 +19,8 @@ import {
   ShieldCheck,
   Check,
   LayoutGrid,
-  List
+  List,
+  Activity
 } from 'lucide-react';
 import {
   CARD_SECTIONS,
@@ -581,24 +582,22 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
           const changedKeys = Object.keys(mod).filter(k => String(orig[k]) !== String(mod[k]));
 
           return (
-            <div key={prop.id} className="card" style={{ border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', padding: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--primary)' }}>
+            <div key={prop.id} className="card" style={{ border: '1px solid rgba(226, 232, 240, 0.8)', backgroundColor: '#FFFFFF', borderRadius: '20px', padding: '1.35rem', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#007AFF' }}>
                   {prop.actionType} Proposal (Row #{orig.rowNum || orig.index || '—'}, Account: {orig.accountNo || '—'})
                 </span>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                   <button 
                     onClick={() => handleApproveProposal(prop.id)} 
-                    className="btn btn-primary" 
-                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', backgroundColor: 'var(--success)' }}
+                    style={{ padding: '0.4rem 1rem', borderRadius: '9999px', border: 'none', fontSize: '0.78rem', fontWeight: 700, backgroundColor: '#34C759', color: '#FFFFFF', cursor: actionProcessing ? 'not-allowed' : 'pointer', boxShadow: '0 2px 8px rgba(52, 199, 89, 0.25)' }}
                     disabled={actionProcessing}
                   >
                     Approve
                   </button>
                   <button 
                     onClick={() => handleRejectProposal(prop.id)} 
-                    className="btn btn-logout" 
-                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem', width: 'auto' }}
+                    style={{ padding: '0.4rem 1rem', borderRadius: '9999px', border: '1px solid #FECACA', fontSize: '0.78rem', fontWeight: 700, backgroundColor: '#FEF2F2', color: '#DC2626', cursor: actionProcessing ? 'not-allowed' : 'pointer' }}
                     disabled={actionProcessing}
                   >
                     Reject
@@ -660,9 +659,9 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
           const changedKeys = Object.keys(mod).filter(k => String(orig[k]) !== String(mod[k]));
 
           return (
-            <div key={log.id} className="card" style={{ border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF', padding: '1.25rem' }}>
+            <div key={log.id} className="card" style={{ border: '1px solid rgba(226, 232, 240, 0.8)', backgroundColor: '#FFFFFF', borderRadius: '20px', padding: '1.35rem', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--primary)' }}>
+                <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#007AFF' }}>
                   Row #{orig.rowNum || orig.index || '—'} (Account: {orig.accountNo || '—'})
                 </span>
                 <span className={`badge ${currentStatus === 'VALID' ? 'success' : currentStatus === 'WARNING' ? 'warning' : 'danger'}`} style={{ fontSize: '0.7rem' }}>
@@ -701,20 +700,20 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
   return (
     <div className="animate-fade-in">
       {actionSuccess && (
-        <div style={{ padding: '0.75rem', backgroundColor: 'rgba(16, 185, 129, 0.1)', color: 'var(--success)', borderRadius: '8px', borderLeft: '3px solid var(--success)', fontSize: '0.85rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ padding: '0.75rem 1.25rem', backgroundColor: '#ECFDF5', color: '#059669', borderRadius: '9999px', border: '1px solid #A7F3D0', fontSize: '0.85rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
           <CheckCircle2 size={16} />
           <span>{actionSuccess}</span>
         </div>
       )}
 
       {actionError && (
-        <div className="login-error" style={{ marginBottom: '1.5rem' }}>
+        <div className="login-error" style={{ marginBottom: '1.5rem', borderRadius: '16px' }}>
           {actionError}
         </div>
       )}
 
       {actionProcessing && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '1.5rem', background: 'rgba(59,130,246,0.05)', border: '1px solid var(--border-color)', borderRadius: '8px', marginBottom: '1.5rem', color: 'var(--primary)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', padding: '1.25rem', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '18px', marginBottom: '1.5rem', color: '#007AFF' }}>
           <Loader className="animate-spin" size={18} />
           <span style={{ fontWeight: 600 }}>Executing database migration, please do not close this window...</span>
         </div>
@@ -722,20 +721,46 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
 
       {/* Drill-down View */}
       {selectedBatch ? (
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
+        <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '1.15rem', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
             <button 
               onClick={() => setSelectedBatch(null)} 
-              className="back-btn"
-              style={{ margin: 0 }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.5rem 1.25rem',
+                borderRadius: '9999px',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                backgroundColor: '#FFFFFF',
+                color: '#0F172A',
+                fontSize: '0.84rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
+                transition: 'all 0.15s ease'
+              }}
             >
-              <ArrowLeft size={16} />
+              <ArrowLeft size={15} style={{ color: '#007AFF' }} />
               Back to pending list
             </button>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button 
-                className="btn btn-primary"
-                style={{ backgroundColor: 'var(--success)', opacity: (actionProcessing || selectedBatch.status === 'APPROVED') ? 0.6 : 1, cursor: (actionProcessing || selectedBatch.status === 'APPROVED') ? 'not-allowed' : 'pointer' }}
+                style={{
+                  backgroundColor: '#34C759',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: '9999px',
+                  padding: '0.55rem 1.35rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)',
+                  opacity: (actionProcessing || selectedBatch.status === 'APPROVED') ? 0.6 : 1,
+                  cursor: (actionProcessing || selectedBatch.status === 'APPROVED') ? 'not-allowed' : 'pointer'
+                }}
                 onClick={handleApproveBatch}
                 disabled={actionProcessing || selectedBatch.status === 'APPROVED'}
               >
@@ -743,8 +768,21 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                 {selectedBatch.status === 'APPROVED' ? 'Approved' : 'Approve & Commit'}
               </button>
               <button 
-                className="btn btn-logout"
-                style={{ width: 'auto', opacity: (actionProcessing || selectedBatch.status === 'APPROVED') ? 0.6 : 1, cursor: (actionProcessing || selectedBatch.status === 'APPROVED') ? 'not-allowed' : 'pointer' }}
+                style={{
+                  backgroundColor: '#FEF2F2',
+                  color: '#DC2626',
+                  border: '1px solid #FECACA',
+                  borderRadius: '9999px',
+                  padding: '0.55rem 1.35rem',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  width: 'auto',
+                  opacity: (actionProcessing || selectedBatch.status === 'APPROVED') ? 0.6 : 1,
+                  cursor: (actionProcessing || selectedBatch.status === 'APPROVED') ? 'not-allowed' : 'pointer'
+                }}
                 onClick={handleRejectBatch}
                 disabled={actionProcessing || selectedBatch.status === 'APPROVED'}
               >
@@ -814,24 +852,38 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
               </div>
             </>
           ) : detailsError ? (
-            <div style={{ padding: '3rem', textAlignment: 'center', color: 'var(--danger)' }}>
+            <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--danger)' }}>
               {detailsError}
             </div>
           ) : (
             <>
-              {/* Tab Switcher */}
-              <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)', marginBottom: '1.5rem', paddingBottom: '0.1rem' }}>
+              {/* Tab Switcher (Apple Segmented Pill Slider) */}
+              <div style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                backgroundColor: '#F1F5F9',
+                padding: '4px',
+                borderRadius: '9999px',
+                border: '1px solid rgba(226, 232, 240, 0.8)',
+                marginBottom: '1.5rem',
+                overflowX: 'auto',
+                maxWidth: '100%'
+              }}>
                 <button
                   onClick={() => setActiveTab('records')}
                   style={{
-                    background: 'transparent',
+                    background: activeTab === 'records' ? '#FFFFFF' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'records' ? '2px solid var(--primary)' : '2px solid transparent',
-                    color: activeTab === 'records' ? '#2563EB' : '#475569',
-                    padding: '0.5rem 1rem',
+                    borderRadius: '9999px',
+                    color: activeTab === 'records' ? '#007AFF' : '#64748B',
+                    padding: '0.5rem 1.15rem',
                     cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.9rem'
+                    fontWeight: activeTab === 'records' ? 700 : 500,
+                    boxShadow: activeTab === 'records' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: '0.84rem',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   Staged Records ({totalRows})
@@ -839,14 +891,17 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                 <button
                   onClick={() => setActiveTab('proposals')}
                   style={{
-                    background: 'transparent',
+                    background: activeTab === 'proposals' ? '#FFFFFF' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'proposals' ? '2px solid var(--primary)' : '2px solid transparent',
-                    color: activeTab === 'proposals' ? '#2563EB' : '#475569',
-                    padding: '0.5rem 1rem',
+                    borderRadius: '9999px',
+                    color: activeTab === 'proposals' ? '#007AFF' : '#64748B',
+                    padding: '0.5rem 1.15rem',
                     cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.9rem'
+                    fontWeight: activeTab === 'proposals' ? 700 : 500,
+                    boxShadow: activeTab === 'proposals' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: '0.84rem',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   Officer Changes ({proposals.filter(p => p.status === 'PENDING').length})
@@ -854,14 +909,17 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                 <button
                   onClick={() => setActiveTab('corrections')}
                   style={{
-                    background: 'transparent',
+                    background: activeTab === 'corrections' ? '#FFFFFF' : 'transparent',
                     border: 'none',
-                    borderBottom: activeTab === 'corrections' ? '2px solid var(--primary)' : '2px solid transparent',
-                    color: activeTab === 'corrections' ? '#2563EB' : '#475569',
-                    padding: '0.5rem 1rem',
+                    borderRadius: '9999px',
+                    color: activeTab === 'corrections' ? '#007AFF' : '#64748B',
+                    padding: '0.5rem 1.15rem',
                     cursor: 'pointer',
-                    fontWeight: 600,
-                    fontSize: '0.9rem'
+                    fontWeight: activeTab === 'corrections' ? 700 : 500,
+                    boxShadow: activeTab === 'corrections' ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
+                    fontSize: '0.84rem',
+                    transition: 'all 0.15s ease',
+                    whiteSpace: 'nowrap'
                   }}
                 >
                   Correction History ({proposals.filter(p => p.status === 'APPROVED').length})
@@ -896,13 +954,13 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                   </div>
 
                   {/* Search and Filters Bar */}
-                  <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.25rem', padding: '0.75rem 1rem', background: '#F8FAFC', borderRadius: 12, border: '1px solid #E2E8F0' }}>
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'center', marginBottom: '1.25rem', padding: '0.85rem 1rem', background: '#FFFFFF', borderRadius: 18, border: '1px solid rgba(226, 232, 240, 0.8)', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.03)' }}>
                     <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 340 }}>
-                      <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+                      <Search size={14} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
                       <input
                         type="text" value={searchInput} onChange={e => setSearchInput(e.target.value)}
                         placeholder="Search Account No, Ref No or Name…"
-                        style={{ width: '100%', padding: '0.5rem 0.7rem 0.5rem 2rem', borderRadius: 9, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.78rem' }}
+                        style={{ width: '100%', padding: '0.52rem 0.85rem 0.52rem 2.2rem', borderRadius: 9999, background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#0F172A', fontSize: '0.8rem', outline: 'none' }}
                       />
                     </div>
 
@@ -917,22 +975,23 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                       value={netTypeFilter}
                       onChange={setNetTypeFilter}
                       minWidth={200}
-                      placeholderColor="#2563EB"
+                      placeholderColor="#007AFF"
                       options={[
-                        { value: 'ALL', label: 'All Net Types', count: groupedRows.length, color: '#2563EB' },
-                        ...netTypeOptions.map(([nt, count]) => ({ value: nt, label: nt, count, color: '#2563EB' })),
+                        { value: 'ALL', label: 'All Net Types', count: groupedRows.length, color: '#007AFF' },
+                        ...netTypeOptions.map(([nt, count]) => ({ value: nt, label: nt, count, color: '#007AFF' })),
                       ]}
                     />
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', background: '#FFFFFF', padding: '0.2rem', borderRadius: 8, border: '1px solid #E2E8F0', marginLeft: 'auto', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#F1F5F9', padding: '3px', borderRadius: 9999, border: '1px solid rgba(226, 232, 240, 0.8)', marginLeft: 'auto' }}>
                       <button
                         onClick={() => setViewMode('CARDS')}
                         title="Customer Cards View"
                         style={{
-                          padding: '0.35rem 0.65rem', borderRadius: 6, border: 'none',
-                          background: viewMode === 'CARDS' ? '#2563EB' : 'transparent',
-                          color: viewMode === 'CARDS' ? 'white' : '#475569',
-                          fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem'
+                          padding: '0.38rem 0.85rem', borderRadius: 9999, border: 'none',
+                          background: viewMode === 'CARDS' ? '#FFFFFF' : 'transparent',
+                          color: viewMode === 'CARDS' ? '#007AFF' : '#64748B',
+                          boxShadow: viewMode === 'CARDS' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                          fontSize: '0.76rem', fontWeight: viewMode === 'CARDS' ? 700 : 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem'
                         }}
                       >
                         <LayoutGrid size={13} /> Cards
@@ -941,10 +1000,11 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                         onClick={() => setViewMode('TABLE')}
                         title="Tabular View"
                         style={{
-                          padding: '0.35rem 0.65rem', borderRadius: 6, border: 'none',
-                          background: viewMode === 'TABLE' ? '#2563EB' : 'transparent',
-                          color: viewMode === 'TABLE' ? 'white' : '#475569',
-                          fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem'
+                          padding: '0.38rem 0.85rem', borderRadius: 9999, border: 'none',
+                          background: viewMode === 'TABLE' ? '#FFFFFF' : 'transparent',
+                          color: viewMode === 'TABLE' ? '#007AFF' : '#64748B',
+                          boxShadow: viewMode === 'TABLE' ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                          fontSize: '0.76rem', fontWeight: viewMode === 'TABLE' ? 700 : 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem'
                         }}
                       >
                         <List size={13} /> Table
@@ -1192,8 +1252,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                                   )}
                                   <button
                                     type="button"
-                                    className="btn btn-secondary"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                                    style={{ padding: '0.32rem 0.75rem', borderRadius: 9999, border: '1px solid #E2E8F0', background: '#FFFFFF', color: '#0F172A', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
                                     onClick={() => handleOpenEditModal(src)}
                                   >
                                     <Edit2 size={12} />
@@ -1201,8 +1260,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                                   </button>
                                   <button
                                     type="button"
-                                    className="btn btn-logout"
-                                    style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem', width: 'auto', background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', color: '#ef4444' }}
+                                    style={{ padding: '0.32rem 0.75rem', borderRadius: 9999, fontSize: '0.75rem', fontWeight: 600, width: 'auto', background: '#FEF2F2', border: '1px solid #FECACA', color: '#DC2626', cursor: 'pointer' }}
                                     onClick={() => handleAdminDeleteRow(src.stagingId)}
                                   >
                                     Delete
@@ -1233,19 +1291,19 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
 
       {/* Detail Record Modal (Full 360 Customer Profile Breakdown) */}
       {detailsRecord && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000000, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 16, width: '100%', maxWidth: '860px', maxHeight: '92vh', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '1.25rem 1.5rem', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC', borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000000, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '860px', maxHeight: '92vh', display: 'flex', flexDirection: 'column', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '1.25rem 1.75rem', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', background: '#FFFFFF' }}>
               <div>
                 <div style={{ fontSize: '0.68rem', color: '#64748B', fontWeight: 600 }}>Ref No: {cellText(detailsRecord.refNo)}</div>
-                <h3 style={{ margin: '0.15rem 0', fontSize: '1.15rem', fontWeight: 700, fontFamily: 'monospace', color: '#0F172A' }}>{cellText(detailsRecord.accountNo)}</h3>
+                <h3 style={{ margin: '0.15rem 0', fontSize: '1.15rem', fontWeight: 800, fontFamily: 'monospace', color: '#0F172A' }}>{cellText(detailsRecord.accountNo)}</h3>
                 <div style={{ fontSize: '0.82rem', color: '#334155', fontWeight: 600 }}>
                   {cellText(detailsRecord.npayName) !== '—' ? cellText(detailsRecord.npayName) : cellText(detailsRecord.customerName)}
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <RecordStatusBadge row={detailsRecord} />
-                <button onClick={() => setDetailsRecord(null)} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}><XCircle size={18} /></button>
+                <button onClick={() => setDetailsRecord(null)} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><XCircle size={18} /></button>
               </div>
             </div>
 
@@ -1294,8 +1352,8 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
               </div>
             </div>
 
-            <div style={{ padding: '1rem 1.5rem', borderTop: '1px solid #E2E8F0', background: '#F8FAFC', display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }}>
-              <button onClick={() => setDetailsRecord(null)} style={{ padding: '0.55rem 1.25rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 10, cursor: 'pointer', fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>Close</button>
+            <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', background: '#F8FAFC', display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button onClick={() => setDetailsRecord(null)} style={{ padding: '0.55rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: 'pointer', fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>Close</button>
             </div>
           </div>
         </div>
@@ -1310,11 +1368,11 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
           />
           
           {rejectModalOpen && (
-            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-              <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 16, width: '100%', maxWidth: '500px', padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
+            <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+              <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '500px', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#DC2626' }}>Reject Staging Batch</h3>
-                  <button onClick={() => setRejectModalOpen(false)} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}><XCircle size={18} /></button>
+                  <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#DC2626' }}>Reject Staging Batch</h3>
+                  <button onClick={() => setRejectModalOpen(false)} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><XCircle size={18} /></button>
                 </div>
                 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
@@ -1324,7 +1382,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                     <label style={{ fontSize: '0.78rem', color: '#334155', fontWeight: 600 }}>Rejection Reason / Comments</label>
                     <textarea
-                      style={{ width: '100%', minHeight: '100px', padding: '0.65rem 0.8rem', borderRadius: 8, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.85rem', resize: 'vertical', lineHeight: 1.4 }}
+                      style={{ width: '100%', minHeight: '100px', padding: '0.7rem 0.9rem', borderRadius: 12, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.85rem', resize: 'vertical', lineHeight: 1.4 }}
                       placeholder="Explain why this batch is rejected so the officer knows what corrections to make..."
                       value={rejectionReason}
                       onChange={(e) => setRejectionReason(e.target.value)}
@@ -1334,13 +1392,13 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
                   <button
-                    style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', padding: '0.55rem 1.25rem', borderRadius: 8, color: '#475569', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}
+                    style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', padding: '0.6rem 1.35rem', borderRadius: 9999, color: '#475569', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}
                     onClick={() => setRejectModalOpen(false)}
                   >
                     Cancel
                   </button>
                   <button
-                    style={{ background: '#DC2626', border: 'none', padding: '0.55rem 1.25rem', borderRadius: 8, color: 'white', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 1px 2px rgba(220, 38, 38, 0.2)' }}
+                    style={{ background: '#DC2626', border: 'none', padding: '0.6rem 1.35rem', borderRadius: 9999, color: 'white', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700, boxShadow: '0 4px 14px rgba(220, 38, 38, 0.25)' }}
                     onClick={handleConfirmReject}
                   >
                     Reject &amp; Discard
@@ -1352,7 +1410,7 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
         </div>
       ) : (
         /* Pending list View */
-        <div className="card">
+        <div className="card" style={{ borderRadius: '24px', padding: '1.75rem', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>
           <div className="panel-header">
             <h2 className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <FileSpreadsheet className="text-primary" size={18} />
@@ -1389,11 +1447,11 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                 </tbody>
               </table>
             ) : error ? (
-              <div style={{ padding: '2rem', textAlignment: 'center', color: 'var(--danger)' }}>
+              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--danger)' }}>
                 {error}
               </div>
             ) : pendingBatches.length === 0 ? (
-              <div style={{ padding: '3rem 0', textAlignment: 'center', color: 'var(--text-muted)' }}>
+              <div style={{ padding: '3rem 0', textAlign: 'center', color: 'var(--text-muted)' }}>
                 No uploads are currently pending approval. Let officers upload monthly workbooks.
               </div>
             ) : (
@@ -1431,12 +1489,24 @@ const StagingReview = ({ authFetch, onConfirmAction }) => {
                         </td>
                         <td style={{ textAlign: 'right' }}>
                           <button
-                            className="btn btn-primary"
-                            style={{ padding: '0.45rem 1rem', fontSize: '0.8rem', opacity: isApproved ? 0.6 : 1, cursor: isApproved ? 'not-allowed' : 'pointer' }}
+                            style={{
+                              padding: '0.48rem 1.15rem',
+                              fontSize: '0.8rem',
+                              fontWeight: 700,
+                              borderRadius: '9999px',
+                              border: 'none',
+                              background: isApproved ? '#E2E8F0' : '#007AFF',
+                              color: isApproved ? '#64748B' : '#FFFFFF',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.4rem',
+                              boxShadow: isApproved ? 'none' : '0 4px 12px rgba(0, 122, 255, 0.22)',
+                              cursor: isApproved ? 'not-allowed' : 'pointer'
+                            }}
                             onClick={() => !isApproved && handleSelectBatch(batch)}
                             disabled={isApproved}
                           >
-                            <FileText size={12} />
+                            <FileText size={13} />
                             {isApproved ? 'Approved' : 'Review Batch'}
                           </button>
                         </td>
@@ -1491,13 +1561,13 @@ const EditStagingRowModal = ({ isOpen, onClose, row, onSave, loading }) => {
   const isBilling = row.rowType !== 'CUSTOMER_PROFILE';
 
   return (
-    <div className="modal-overlay" style={{ background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(4px)' }}>
-      <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 16, maxWidth: '680px', width: '90%', padding: '1.75rem', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.75rem' }}>
+    <div className="modal-overlay" style={{ background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)' }}>
+      <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, maxWidth: '680px', width: '90%', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '0.85rem' }}>
           <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>
             Correct Data (Row #{row.rowNum || row.index})
           </h3>
-          <button type="button" onClick={onClose} style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)', fontSize: '1.1rem' }}>×</button>
+          <button type="button" onClick={onClose} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', fontSize: '1.1rem' }}>×</button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '0.5rem' }}>
@@ -1752,20 +1822,19 @@ const EditStagingRowModal = ({ isOpen, onClose, row, onSave, loading }) => {
             )}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', paddingTop: '1rem', marginTop: '0.5rem' }}>
             <button
               type="button"
-              className="btn btn-secondary"
               onClick={onClose}
               disabled={loading}
+              style={{ padding: '0.6rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
               disabled={loading}
-              style={{ minWidth: '100px' }}
+              style={{ minWidth: '140px', padding: '0.6rem 1.5rem', background: '#007AFF', border: 'none', color: '#FFFFFF', borderRadius: 9999, cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '0.85rem', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}
             >
               {loading ? 'Saving...' : 'Save & Re-validate'}
             </button>

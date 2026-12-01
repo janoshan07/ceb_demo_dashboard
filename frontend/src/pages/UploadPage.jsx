@@ -530,9 +530,9 @@ const SearchBar = ({
               type="button"
               onClick={handleClear}
               style={{
-                background: 'rgba(255, 255, 255, 0.05)',
+                background: '#F1F5F9',
                 border: 'none',
-                color: '#94a3b8',
+                color: '#64748B',
                 cursor: 'pointer',
                 width: '20px',
                 height: '20px',
@@ -545,12 +545,12 @@ const SearchBar = ({
                 outline: 'none'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.15)';
-                e.currentTarget.style.color = '#f87171';
+                e.currentTarget.style.background = '#FEE2E2';
+                e.currentTarget.style.color = '#DC2626';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.05)';
-                e.currentTarget.style.color = '#94a3b8';
+                e.currentTarget.style.background = '#F1F5F9';
+                e.currentTarget.style.color = '#64748B';
               }}
             >
               <X size={12} />
@@ -5357,16 +5357,16 @@ const UploadPage = () => {
           );
           return (
             <div onClick={() => setEditingMainRow(null)}
-              style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1.5rem' }}>
+              style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1.5rem' }}>
               <div onClick={e => e.stopPropagation()}
-                style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 14, width: 'min(760px, 100%)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.1rem 1.4rem', borderBottom: '1px solid #E2E8F0', position: 'sticky', top: 0, background: '#F8FAFC', zIndex: 1 }}>
+                style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: 'min(760px, 100%)', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.25rem 1.5rem', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', position: 'sticky', top: 0, background: '#FFFFFF', zIndex: 1 }}>
                   <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0F172A' }}><Pencil size={15} color="#2563EB" /> Edit Merged Record</div>
+                    <div style={{ fontWeight: 800, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#0F172A' }}><Pencil size={16} color="#007AFF" /> Edit Merged Record</div>
                     <div style={{ fontSize: '0.75rem', color: '#64748B', marginTop: '0.2rem', fontFamily: 'monospace' }}>Account No: {editingMainRow.accountNo || '—'}</div>
                   </div>
                   <button onClick={() => setEditingMainRow(null)} title="Cancel"
-                    style={{ background: '#F1F5F9', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 8, padding: '0.4rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                    style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#64748B', width: 34, height: 34, borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <X size={16} />
                   </button>
                 </div>
@@ -5397,13 +5397,13 @@ const UploadPage = () => {
                   {fieldInput('Retention Money', 'npayRetentionMoney', 'number')}
                   {fieldInput('Payment', 'npayPayment', 'number')}
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', padding: '1.1rem 1.4rem', borderTop: '1px solid #E2E8F0', position: 'sticky', bottom: 0, background: '#F8FAFC' }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', padding: '1.1rem 1.5rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', position: 'sticky', bottom: 0, background: '#F8FAFC' }}>
                   <button onClick={() => setEditingMainRow(null)}
-                    style={{ background: '#F1F5F9', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 10, padding: '0.55rem 1.25rem', cursor: 'pointer', fontSize: '0.82rem', fontWeight: 600 }}>
+                    style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#475569', borderRadius: 9999, padding: '0.55rem 1.35rem', cursor: 'pointer', fontSize: '0.84rem', fontWeight: 600, boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
                     Cancel
                   </button>
                   <button onClick={handleSaveMainCorrection} disabled={mainRevalidating}
-                    style={{ background: 'linear-gradient(135deg,#6366f1,#4f46e5)', color: 'white', fontWeight: 600, padding: '0.55rem 1.5rem', borderRadius: 10, border: 'none', cursor: mainRevalidating ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', opacity: mainRevalidating ? 0.6 : 1 }}>
+                    style={{ background: '#007AFF', color: 'white', fontWeight: 700, padding: '0.55rem 1.5rem', borderRadius: 9999, border: 'none', cursor: mainRevalidating ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.84rem', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)', opacity: mainRevalidating ? 0.6 : 1 }}>
                     {mainRevalidating ? <><Loader size={14} className="animate-spin" /> Saving...</> : <><Save size={14} /> Save & Revalidate</>}
                   </button>
                 </div>
@@ -5640,10 +5640,10 @@ const UploadPage = () => {
                             const isEditing = editingMismatch && editingMismatch.field === 'name' && String(editingMismatch.accountNo) === acc;
                             return (
                                isEditing ? (
-                                 <tr key={row.rowNum ?? acc ?? i} style={{ borderBottom: '1px solid #E2E8F0', background: 'rgba(99,102,241,0.03)' }}>
-                                   <td colSpan={7} style={{ padding: '1rem', background: 'rgba(15, 23, 42, 0.2)' }}>
+                                 <tr key={row.rowNum ?? acc ?? i} style={{ borderBottom: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                                   <td colSpan={7} style={{ padding: '1rem 1.25rem', background: '#F8FAFC' }}>
                                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                                       <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#818cf8', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                       <div style={{ fontWeight: 700, fontSize: '0.82rem', color: '#007AFF', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                                          <User size={14} />
                                          <span>Customer Name Mismatch (Account No: {row.accountNo || '—'})</span>
                                        </div>
@@ -5660,14 +5660,14 @@ const UploadPage = () => {
                                                disabled={!editMasterActive}
                                                style={{
                                                  flex: 1,
-                                                 padding: '0.4rem 0.65rem',
-                                                 borderRadius: 8,
-                                                 border: `1px solid ${editMasterActive ? 'var(--primary)' : '#F1F5F9'}`,
-                                                 background: editMasterActive ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.03)',
-                                                 color: editMasterActive ? 'white' : 'var(--text-secondary)',
+                                                 padding: '0.45rem 0.75rem',
+                                                 borderRadius: 10,
+                                                 border: `1px solid ${editMasterActive ? '#007AFF' : '#E2E8F0'}`,
+                                                 background: editMasterActive ? '#FFFFFF' : '#F1F5F9',
+                                                 color: editMasterActive ? '#0F172A' : '#64748B',
                                                  fontSize: '0.8rem',
                                                  outline: 'none',
-                                                 boxShadow: editMasterActive ? '0 0 12px rgba(34, 211, 238, 0.15)' : 'none',
+                                                 boxShadow: editMasterActive ? '0 0 0 3px rgba(0, 122, 255, 0.12)' : 'none',
                                                  transition: 'all 0.2s'
                                                }}
                                              />
@@ -5675,11 +5675,11 @@ const UploadPage = () => {
                                                type="button"
                                                onClick={() => setEditMasterActive(!editMasterActive)}
                                                style={{
-                                                 padding: '0.4rem 0.65rem',
-                                                 borderRadius: 8,
-                                                 background: editMasterActive ? 'rgba(34, 211, 238, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                                                 border: `1px solid ${editMasterActive ? 'rgba(34, 211, 238, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
-                                                 color: editMasterActive ? 'var(--primary)' : 'var(--text-secondary)',
+                                                 padding: '0.45rem 0.85rem',
+                                                 borderRadius: 9999,
+                                                 background: editMasterActive ? '#EFF6FF' : '#FFFFFF',
+                                                 border: `1px solid ${editMasterActive ? '#BFDBFE' : '#E2E8F0'}`,
+                                                 color: editMasterActive ? '#007AFF' : '#475569',
                                                  fontSize: '0.75rem',
                                                  fontWeight: 600,
                                                  cursor: 'pointer',
@@ -5706,14 +5706,14 @@ const UploadPage = () => {
                                                disabled={!editUploadedActive}
                                                style={{
                                                  flex: 1,
-                                                 padding: '0.4rem 0.65rem',
-                                                 borderRadius: 8,
-                                                 border: `1px solid ${editUploadedActive ? 'var(--primary)' : '#F1F5F9'}`,
-                                                 background: editUploadedActive ? 'rgba(15, 23, 42, 0.6)' : 'rgba(255, 255, 255, 0.03)',
-                                                 color: editUploadedActive ? 'white' : 'var(--text-secondary)',
+                                                 padding: '0.45rem 0.75rem',
+                                                 borderRadius: 10,
+                                                 border: `1px solid ${editUploadedActive ? '#007AFF' : '#E2E8F0'}`,
+                                                 background: editUploadedActive ? '#FFFFFF' : '#F1F5F9',
+                                                 color: editUploadedActive ? '#0F172A' : '#64748B',
                                                  fontSize: '0.8rem',
                                                  outline: 'none',
-                                                 boxShadow: editUploadedActive ? '0 0 12px rgba(34, 211, 238, 0.15)' : 'none',
+                                                 boxShadow: editUploadedActive ? '0 0 0 3px rgba(0, 122, 255, 0.12)' : 'none',
                                                  transition: 'all 0.2s'
                                                }}
                                              />
@@ -5721,11 +5721,11 @@ const UploadPage = () => {
                                                type="button"
                                                onClick={() => setEditUploadedActive(!editUploadedActive)}
                                                style={{
-                                                 padding: '0.4rem 0.65rem',
-                                                 borderRadius: 8,
-                                                 background: editUploadedActive ? 'rgba(34, 211, 238, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                                                 border: `1px solid ${editUploadedActive ? 'rgba(34, 211, 238, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
-                                                 color: editUploadedActive ? 'var(--primary)' : 'var(--text-secondary)',
+                                                 padding: '0.45rem 0.85rem',
+                                                 borderRadius: 9999,
+                                                 background: editUploadedActive ? '#EFF6FF' : '#FFFFFF',
+                                                 border: `1px solid ${editUploadedActive ? '#BFDBFE' : '#E2E8F0'}`,
+                                                 color: editUploadedActive ? '#007AFF' : '#475569',
                                                  fontSize: '0.75rem',
                                                  fontWeight: 600,
                                                  cursor: 'pointer',
@@ -5751,14 +5751,15 @@ const UploadPage = () => {
                                              display: 'inline-flex',
                                              alignItems: 'center',
                                              gap: '0.35rem',
-                                             padding: '0.45rem 1.1rem',
-                                             borderRadius: 8,
+                                             padding: '0.45rem 1.15rem',
+                                             borderRadius: 9999,
                                              cursor: editMismatchSaving ? 'not-allowed' : 'pointer',
-                                             fontSize: '0.75rem',
+                                             fontSize: '0.76rem',
                                              fontWeight: 700,
-                                             background: 'linear-gradient(135deg,#10b981,#059669)',
+                                             background: '#34C759',
                                              color: 'white',
                                              border: 'none',
+                                             boxShadow: '0 2px 8px rgba(52, 199, 89, 0.25)',
                                              opacity: editMismatchSaving ? 0.6 : 1
                                            }}
                                          >
@@ -5774,13 +5775,13 @@ const UploadPage = () => {
                                              display: 'inline-flex',
                                              alignItems: 'center',
                                              gap: '0.35rem',
-                                             padding: '0.45rem 1.1rem',
-                                             borderRadius: 8,
+                                             padding: '0.45rem 1.15rem',
+                                             borderRadius: 9999,
                                              cursor: 'pointer',
-                                             fontSize: '0.75rem',
-                                             fontWeight: 700,
-                                             background: 'rgba(255, 255, 255, 0.05)',
-                                             border: '1px solid var(--border-color)',
+                                             fontSize: '0.76rem',
+                                             fontWeight: 600,
+                                             background: '#FFFFFF',
+                                             border: '1px solid #E2E8F0',
                                              color: '#475569'
                                            }}
                                          >
@@ -6854,11 +6855,11 @@ const UploadPage = () => {
 
       {/* Batch Details Modal */}
       {batchDetails && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(5, 8, 16, 0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: '500px', padding: '2rem', boxShadow: 'var(--shadow)' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '500px', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>Batch Details</h3>
-              <button onClick={() => setBatchDetails(null)} style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer' }}><X size={18} /></button>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>Batch Details</h3>
+              <button onClick={() => setBatchDetails(null)} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><X size={17} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', fontSize: '0.88rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #E2E8F0', paddingBottom: '0.5rem' }}>
@@ -6902,32 +6903,32 @@ const UploadPage = () => {
                 }}>{batchDetails.status}</span>
               </div>
               {batchDetails.rejectionReason && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '0.75rem', marginTop: '0.25rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', borderTop: '1px solid #E2E8F0', paddingTop: '0.75rem', marginTop: '0.25rem' }}>
                   <span style={{ color: '#ef4444', fontWeight: 600, fontSize: '0.78rem' }}>Rejection Reason</span>
-                  <span style={{ color: '#475569', background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.15)', borderRadius: 8, padding: '0.6rem 0.8rem', fontSize: '0.82rem', lineHeight: 1.4 }}>{batchDetails.rejectionReason}</span>
+                  <span style={{ color: '#475569', background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.15)', borderRadius: 10, padding: '0.6rem 0.8rem', fontSize: '0.82rem', lineHeight: 1.4 }}>{batchDetails.rejectionReason}</span>
                 </div>
               )}
             </div>
-            <button onClick={() => setBatchDetails(null)} style={{ width: '100%', marginTop: '1.5rem', padding: '0.65rem', background: '#F1F5F9', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Close Details</button>
+            <button onClick={() => setBatchDetails(null)} style={{ width: '100%', marginTop: '1.5rem', padding: '0.65rem', background: '#F8FAFC', border: '1px solid #E2E8F0', color: '#0F172A', borderRadius: 9999, cursor: 'pointer', fontWeight: 600 }}>Close Details</button>
           </div>
         </div>
       )}
 
       {/* Edit (Rename) Batch Modal */}
       {editingBatch && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(5, 8, 16, 0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-          <form onSubmit={handleSaveBatchRename} style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: '450px', padding: '2rem', boxShadow: 'var(--shadow)' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <form onSubmit={handleSaveBatchRename} style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '450px', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>Rename Import Batch</h3>
-              <button type="button" onClick={() => setEditingBatch(null)} style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer' }}><X size={18} /></button>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>Rename Import Batch</h3>
+              <button type="button" onClick={() => setEditingBatch(null)} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><X size={17} /></button>
             </div>
             <div style={{ marginBottom: '1.5rem' }}>
-              <label style={{ display: 'block', fontSize: '0.8rem', color: '#475569', marginBottom: '0.5rem', fontWeight: 500 }}>Batch Name (Filename)</label>
-              <input type="text" value={editBatchName} onChange={e => setEditBatchName(e.target.value)} style={{ width: '100%', padding: '0.65rem 0.85rem', borderRadius: 10, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.88rem' }} required placeholder="Enter new filename..." />
+              <label style={{ display: 'block', fontSize: '0.8rem', color: '#475569', marginBottom: '0.5rem', fontWeight: 600 }}>Batch Name (Filename)</label>
+              <input type="text" value={editBatchName} onChange={e => setEditBatchName(e.target.value)} style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: 12, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.88rem' }} required placeholder="Enter new filename..." />
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button type="button" onClick={() => setEditingBatch(null)} style={{ flex: 1, padding: '0.65rem', background: 'transparent', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
-              <button type="submit" style={{ flex: 1, padding: '0.65rem', background: 'var(--primary)', border: 'none', color: 'white', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Save Changes</button>
+              <button type="button" onClick={() => setEditingBatch(null)} style={{ flex: 1, padding: '0.65rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
+              <button type="submit" style={{ flex: 1, padding: '0.65rem', background: '#007AFF', border: 'none', color: 'white', borderRadius: 9999, cursor: 'pointer', fontWeight: 700, boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}>Save Changes</button>
             </div>
           </form>
         </div>
@@ -7092,23 +7093,23 @@ const UploadPage = () => {
 
       {/* Monthly Customer Directory — name & save dialog (post Step 6 approval) */}
       {showDirectoryNaming && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(5, 8, 16, 0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
-          <div style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: '520px', padding: '2rem', boxShadow: 'var(--shadow)' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 999999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '520px', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Archive size={20} color="#10b981" /> Save Monthly Customer Directory</h3>
-              <button type="button" onClick={() => { if (!savingDirectory) setShowDirectoryNaming(false); }} style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer' }}><X size={18} /></button>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Archive size={20} color="#10b981" /> Save Monthly Customer Directory</h3>
+              <button type="button" onClick={() => { if (!savingDirectory) setShowDirectoryNaming(false); }} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><X size={17} /></button>
             </div>
-            <p style={{ margin: '0 0 1.25rem 0', fontSize: '0.82rem', color: '#475569', lineHeight: 1.6 }}>
-              The approved dataset for <strong style={{ color: 'white' }}>{directoryBillingMonth}</strong>{billingContext.division && <> — <strong style={{ color: 'white' }}>{billingContext.division} Division</strong></>} will be archived permanently as a separate monthly snapshot. Enter or edit a name below.
+            <p style={{ margin: '0 0 1.25rem 0', fontSize: '0.84rem', color: '#475569', lineHeight: 1.6 }}>
+              The approved dataset for <strong style={{ color: '#0F172A' }}>{directoryBillingMonth}</strong>{billingContext.division && <> — <strong style={{ color: '#0F172A' }}>{billingContext.division} Division</strong></>} will be archived permanently as a separate monthly snapshot. Enter or edit a name below.
             </p>
             <div style={{ marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontSize: '0.8rem', color: '#475569', marginBottom: '0.5rem', fontWeight: 600 }}>Dataset Name</label>
-              <input type="text" autoFocus value={directoryName} onChange={e => setDirectoryName(e.target.value)} placeholder={`${directoryBillingMonth} Billing`} style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: 10, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.9rem' }} />
+              <input type="text" autoFocus value={directoryName} onChange={e => setDirectoryName(e.target.value)} placeholder={`${directoryBillingMonth} Billing`} style={{ width: '100%', padding: '0.7rem 0.9rem', borderRadius: 12, background: '#FFFFFF', border: '1px solid #CBD5E1', color: '#0F172A', fontSize: '0.9rem' }} />
               <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '0.4rem' }}>Leave blank to use the default: <strong>{directoryBillingMonth} Billing</strong></div>
             </div>
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button type="button" disabled={savingDirectory} onClick={() => setShowDirectoryNaming(false)} style={{ flex: 1, padding: '0.7rem', background: 'transparent', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 10, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 600 }}>Cancel</button>
-              <button type="button" disabled={savingDirectory} onClick={handleConfirmSaveDirectory} style={{ flex: 2, padding: '0.7rem', background: 'linear-gradient(135deg,#10b981,#059669)', border: 'none', color: 'white', borderRadius: 10, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', opacity: savingDirectory ? 0.7 : 1 }}>
+              <button type="button" disabled={savingDirectory} onClick={() => setShowDirectoryNaming(false)} style={{ flex: 1, padding: '0.7rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 600 }}>Cancel</button>
+              <button type="button" disabled={savingDirectory} onClick={handleConfirmSaveDirectory} style={{ flex: 2, padding: '0.7rem', background: '#34C759', border: 'none', color: 'white', borderRadius: 9999, cursor: savingDirectory ? 'not-allowed' : 'pointer', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)', opacity: savingDirectory ? 0.7 : 1 }}>
                 {savingDirectory ? <><Loader size={15} className="animate-spin" /> {saveProgressStage}</> : <><Save size={15} /> Save & Finalize Import</>}
               </button>
             </div>
@@ -7118,11 +7119,11 @@ const UploadPage = () => {
 
       {/* Row Correction Modal */}
       {correctingRow && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(5, 8, 16, 0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: '#FFFFFF', border: '1px solid var(--border-color)', borderRadius: 16, width: '100%', maxWidth: '650px', padding: '2rem', boxShadow: 'var(--shadow)', maxHeight: '90vh', overflowY: 'auto' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 99999, padding: '1.5rem', backdropFilter: 'blur(8px)' }}>
+          <div style={{ background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', borderRadius: 24, width: '100%', maxWidth: '650px', padding: '2rem', boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)', maxHeight: '90vh', overflowY: 'auto' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700 }}>Correct Row #{correctingRow.rowNum || correctingRow.accountNo}</h3>
-              <button onClick={() => setCorrectingRow(null)} style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer' }}><X size={18} /></button>
+              <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800, color: '#0F172A' }}>Correct Row #{correctingRow.rowNum || correctingRow.accountNo}</h3>
+              <button onClick={() => setCorrectingRow(null)} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer' }}><X size={17} /></button>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '1.75rem' }}>
@@ -7374,8 +7375,8 @@ const UploadPage = () => {
             </div>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button onClick={() => setCorrectingRow(null)} style={{ flex: 1, padding: '0.65rem', background: '#F1F5F9', border: '1px solid var(--border-color)', color: '#475569', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
-              <button onClick={handleSaveCorrection} style={{ flex: 1, padding: '0.65rem', background: 'var(--primary)', border: 'none', color: 'white', borderRadius: 10, cursor: 'pointer', fontWeight: 600 }}>Save Edits</button>
+              <button onClick={() => setCorrectingRow(null)} style={{ flex: 1, padding: '0.65rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: 'pointer', fontWeight: 600 }}>Cancel</button>
+              <button onClick={handleSaveCorrection} style={{ flex: 1, padding: '0.65rem', background: '#007AFF', border: 'none', color: 'white', borderRadius: 9999, cursor: 'pointer', fontWeight: 700, boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)' }}>Save Edits</button>
             </div>
           </div>
         </div>
@@ -7431,13 +7432,13 @@ const ProposeEditStagingRowModal = ({ isOpen, onClose, row, onSave, loading }) =
   const isBilling = row.rowType !== 'CUSTOMER_PROFILE';
 
   return (
-    <div className="modal-overlay">
-      <div className="modal-container" style={{ maxWidth: '650px', width: '90%', maxHeight: '90vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
-          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: '#0F172A' }}>
+    <div className="modal-overlay" style={{ background: 'rgba(15, 23, 42, 0.45)', backdropFilter: 'blur(8px)' }}>
+      <div className="modal-container" style={{ maxWidth: '650px', width: '90%', maxHeight: '90vh', overflowY: 'auto', borderRadius: 24, boxShadow: '0 25px 60px -15px rgba(15, 23, 42, 0.22)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(226, 232, 240, 0.8)', paddingBottom: '0.85rem' }}>
+          <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: '#0F172A' }}>
             Propose Row Correction (Row #{row.rowNum || row.index})
           </h3>
-          <button type="button" onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#475569', cursor: 'pointer', fontSize: '1.2rem' }}>×</button>
+          <button type="button" onClick={onClose} style={{ background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', width: 34, height: 34, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748B', cursor: 'pointer', fontSize: '1.1rem' }}>×</button>
         </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginTop: '0.5rem' }}>
@@ -7692,20 +7693,19 @@ const ProposeEditStagingRowModal = ({ isOpen, onClose, row, onSave, loading }) =
             )}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', borderTop: '1px solid rgba(226, 232, 240, 0.8)', paddingTop: '1rem', marginTop: '0.5rem' }}>
             <button
               type="button"
-              className="btn btn-secondary"
               onClick={onClose}
               disabled={loading}
+              style={{ padding: '0.6rem 1.35rem', background: '#FFFFFF', border: '1px solid #E2E8F0', color: '#475569', borderRadius: 9999, cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 600, fontSize: '0.85rem' }}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
               disabled={loading}
-              style={{ minWidth: '130px' }}
+              style={{ minWidth: '140px', padding: '0.6rem 1.5rem', background: '#007AFF', border: 'none', color: 'white', borderRadius: 9999, cursor: loading ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '0.85rem', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
             >
               {loading ? <Loader size={14} className="animate-spin" /> : 'Propose Edits'}
             </button>

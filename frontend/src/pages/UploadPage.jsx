@@ -4972,7 +4972,11 @@ const UploadPage = () => {
       const val = m.display || m.ngen || m.npay;
       return <span>{val}{srcTag(m.source === 'BOTH' ? 'NGEN / NPAY' : m.source)}</span>;
     };
-    const renderPlain = (v) => (v == null || String(v).trim() === '' ? <span style={{ color: '#ef4444', fontStyle: 'italic', fontSize: '0.72rem' }}>Missing</span> : v);
+    const renderPlain = (v, optional = false) => (v == null || String(v).trim() === ''
+      ? (optional
+        ? <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>— (No CEB)</span>
+        : <span style={{ color: '#ef4444', fontStyle: 'italic', fontSize: '0.72rem' }}>Missing</span>)
+      : v);
 
     // ── Duplicate Details panel (display-only) ────────────────────────────────
     // Rendered inside a main record's expanded row. Lists the account's duplicate source records,
@@ -4990,8 +4994,8 @@ const UploadPage = () => {
         key: 'sourceFile', label: 'Source', raw: r => dupNorm(r.sourceFile) + (r.sourceRowNum != null ? `#${r.sourceRowNum}` : ''),
         render: r => r.sourceFile ? <span>{r.sourceFile}{r.sourceRowNum != null ? ` · row ${r.sourceRowNum}` : ''}</span> : '—'
       },
-      { key: 'prevReadingDate', label: 'Prev Reading', raw: r => dupNorm(r.prevReadingDate), render: r => renderPlain(r.prevReadingDate) },
-      { key: 'currReadingDate', label: 'Curr Reading', raw: r => dupNorm(r.currReadingDate), render: r => renderPlain(r.currReadingDate) },
+      { key: 'prevReadingDate', label: 'Prev Reading', raw: r => dupNorm(r.prevReadingDate), render: r => renderPlain(r.prevReadingDate, r.hasCeb === false && Boolean(r.hasNgen && r.hasNpay)) },
+      { key: 'currReadingDate', label: 'Curr Reading', raw: r => dupNorm(r.currReadingDate), render: r => renderPlain(r.currReadingDate, r.hasCeb === false && Boolean(r.hasNgen && r.hasNpay)) },
       { key: 'netType', label: 'Net Type', raw: r => dupNorm(r.ngenNetType ?? r.npayNetType ?? (r.mergedNetType && r.mergedNetType.display)), render: r => renderMergedType(r.mergedNetType) },
       { key: 'kwhImport', label: 'kWh Import', raw: r => dupNorm(r.kwhImport), render: r => r.kwhImport ?? '—' },
       { key: 'kwhExport', label: 'kWh Export', raw: r => dupNorm(r.kwhExport), render: r => r.kwhExport ?? '—' },
@@ -5215,6 +5219,7 @@ const UploadPage = () => {
                     const expanded = mainExpandedRow === rowKey;
                     const dupMembers = rowHasDuplicates(row) ? dupEntriesByAcc[String(row.accountNo ?? '—')] : null;
                     const hasDetail = (row.errors?.length || 0) + (row.warnings?.length || 0) + (row.missingFields?.length || 0) + (row.mismatchFields?.length || 0) > 0 || row.duplicateReason || row.multiplePaymentReason || row.rejectionReason || !!dupMembers;
+                    const cebOptional = row.hasCeb === false && Boolean(row.hasNgen && row.hasNpay);
                     return (
                       <React.Fragment key={rowKey}>
                         <tr onClick={() => setMainExpandedRow(expanded ? null : rowKey)}
@@ -5234,8 +5239,8 @@ const UploadPage = () => {
                           )}
                         </td>
                         <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap', maxWidth: 150, overflow: 'hidden', textOverflow: 'ellipsis' }}>{renderPlain(row.customerName || row.cebName || row.npayName)}</td>
-                        <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>{renderPlain(row.prevReadingDate)}</td>
-                        <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>{renderPlain(row.currReadingDate)}</td>
+                        <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>{renderPlain(row.prevReadingDate, cebOptional)}</td>
+                        <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>{renderPlain(row.currReadingDate, cebOptional)}</td>
                         <td style={{ padding: '0.5rem 0.75rem', whiteSpace: 'nowrap' }}>{renderMergedType(row.mergedNetType)}</td>
                         <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace' }}>{row.kwhImport ?? <span style={{ color: '#ef4444', fontStyle: 'italic', fontSize: '0.72rem' }}>Missing</span>}</td>
                         <td style={{ padding: '0.5rem 0.75rem', fontFamily: 'monospace' }}>{row.kwhExport ?? <span style={{ color: '#ef4444', fontStyle: 'italic', fontSize: '0.72rem' }}>Missing</span>}</td>

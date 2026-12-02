@@ -1,17 +1,24 @@
-import React from 'react';
+import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 
 // Pages & Components
 import Sidebar from './components/Sidebar';
-import Login from './pages/Login';
-import Dashboard from './pages/Dashboard';
-import CustomerDetails from './pages/CustomerDetails';
-import Reports from './pages/Reports';
-import UploadPage from './pages/UploadPage';
-import MonthlyCustomerDirectory from './pages/MonthlyCustomerDirectory';
-import PaymentControlCenter from './pages/PaymentControlCenter';
-import Admin from './pages/Admin';
+
+const Login = lazy(() => import('./pages/Login'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const CustomerDetails = lazy(() => import('./pages/CustomerDetails'));
+const Reports = lazy(() => import('./pages/Reports'));
+const UploadPage = lazy(() => import('./pages/UploadPage'));
+const MonthlyCustomerDirectory = lazy(() => import('./pages/MonthlyCustomerDirectory'));
+const PaymentControlCenter = lazy(() => import('./pages/PaymentControlCenter'));
+const Admin = lazy(() => import('./pages/Admin'));
+
+const RouteLoader = () => (
+  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', color: '#64748B', fontSize: '0.9rem', fontWeight: 500 }}>
+    Loading view...
+  </div>
+);
 
 const ProtectedLayout = ({ children }) => {
   const { user } = useAuth();
@@ -45,7 +52,8 @@ const App = () => {
 
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
         {/* Public Routes */}
         <Route 
           path="/login" 
@@ -133,7 +141,8 @@ const App = () => {
 
         {/* Catch-all Redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 };

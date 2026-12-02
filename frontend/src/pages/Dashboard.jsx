@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
@@ -29,7 +29,6 @@ import {
   ArrowRight,
   Wallet,
   CheckCircle2,
-  ClipboardCheck,
   Search,
   Filter,
   X,
@@ -39,6 +38,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import SVGLineChart from '../components/charts/SVGLineChart';
 import SVGDonutChart from '../components/charts/SVGDonutChart';
+import SVGColumnChart from '../components/charts/SVGColumnChart';
 import ErrorBoundary from '../components/ErrorBoundary';
 
 // ============================================================================
@@ -117,6 +117,28 @@ const IOS_STYLE = {
   }
 };
 
+const LKR_FORMATTER = new Intl.NumberFormat('en-LK', {
+  style: 'currency',
+  currency: 'LKR',
+  maximumFractionDigits: 0
+});
+
+const MONTH_SHORT_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+const SOLAR_DONUT_COLORS = [RGB.blue.base, RGB.green.base, '#5856D6', RGB.red.base];
+
+const DIVISION_COLUMN_COLORS = [RGB.blue.base, RGB.green.base, RGB.indigo.base, '#FF9500', '#5AC8FA', RGB.red.base];
+
+const formatLKR = (val) => LKR_FORMATTER.format(val || 0);
+
+const formatChartLKR = (val) => formatLKR(val).replace('LKR', '').trim();
+
+const getMonthName = (monthNumber) => {
+  const m = Number(monthNumber);
+  if (!Number.isFinite(m) || m < 1 || m > 12) return String(monthNumber || '');
+  return MONTH_SHORT_NAMES[m - 1];
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const { authFetch, user } = useAuth();
@@ -145,6 +167,7 @@ const Dashboard = () => {
   // Ranking view toggle states (Show Top 5 vs All 10)
   const [showAllExporters, setShowAllExporters] = useState(false);
   const [showAllConsumers, setShowAllConsumers] = useState(false);
+  const [actionCenterTab, setActionCenterTab] = useState('SETTLEMENT');
   const [approvalHistory, setApprovalHistory] = useState([]);
 
   const { showToast } = useToast();
@@ -175,26 +198,21 @@ const Dashboard = () => {
       const alertsCountersUrl = isOfficer
         ? '/api/officer/alerts/counters'
         : '/api/admin/alerts/counters';
-      const alertsUrl = isOfficer
-        ? `/api/officer/alerts?severity=${severityFilter}`
-        : `/api/admin/alerts?severity=${severityFilter}`;
       const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
       const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
 
       if (isAdminOrOfficer) {
         setPredictionsLoading(true);
-        setAlertsLoading(true);
       }
 
-      // Fire all API requests in parallel
-      const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, alertsRes, approvalRes] = await Promise.all([
+      // Fire dashboard API requests in parallel (alerts list loads lazily when drawer opens)
+      const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, approvalRes] = await Promise.all([
         authFetch(summaryUrl).catch(() => null),
         isAdminOrOfficer ? authFetch(analyticsUrl).catch(() => null) : Promise.resolve(null),
         trendUrl ? authFetch(trendUrl).catch(() => null) : Promise.resolve(null),
         profileUrl ? authFetch(profileUrl).catch(() => null) : Promise.resolve(null),
         isAdminOrOfficer ? authFetch(predUrl).catch(() => null) : Promise.resolve(null),
         isAdminOrOfficer ? authFetch(alertsCountersUrl).catch(() => null) : Promise.resolve(null),
-        isAdminOrOfficer ? authFetch(alertsUrl).catch(() => null) : Promise.resolve(null),
         user.role === 'OFFICER' ? authFetch('/api/officer/approvals').catch(() => null) : Promise.resolve(null),
       ]);
 
@@ -245,14 +263,10 @@ const Dashboard = () => {
         setPredictions(predData);
       }
 
-      // 6. Process alerts
+      // 6. Process alert counters
       if (cntRes && cntRes.ok) {
         const cntData = await cntRes.json().catch(() => null);
         if (cntData) setAlertCounters(cntData);
-      }
-      if (alertsRes && alertsRes.ok) {
-        const alertsData = await alertsRes.json().catch(() => null);
-        if (alertsData) setAlerts(alertsData);
       }
 
       if (isRefresh) {
@@ -264,13 +278,33 @@ const Dashboard = () => {
       setLoading(false);
       setRefreshing(false);
       setPredictionsLoading(false);
-      setAlertsLoading(false);
     }
-  }, [user, severityFilter, authFetch, showToast]);
+  }, [user, authFetch, showToast]);
 
   useEffect(() => {
     fetchAllDashboardData();
   }, [fetchAllDashboardData]);
+
+  const fetchAlerts = useCallback(async () => {
+    if (!user || (user.role !== 'ADMIN' && user.role !== 'OFFICER')) return;
+    const alertsPrefix = user.role === 'OFFICER' ? '/api/officer/alerts' : '/api/admin/alerts';
+    setAlertsLoading(true);
+    try {
+      const alertsRes = await authFetch(`${alertsPrefix}?severity=${severityFilter}`).catch(() => null);
+      if (alertsRes && alertsRes.ok) {
+        const alertsData = await alertsRes.json().catch(() => null);
+        if (alertsData) setAlerts(alertsData);
+      }
+    } finally {
+      setAlertsLoading(false);
+    }
+  }, [user, severityFilter, authFetch]);
+
+  useEffect(() => {
+    if (alertsDrawerOpen) {
+      fetchAlerts();
+    }
+  }, [alertsDrawerOpen, fetchAlerts]);
 
   const handleResolveAlert = async (alertId) => {
     const alertsPrefix = user?.role === 'OFFICER' ? '/api/officer/alerts' : '/api/admin/alerts';
@@ -462,19 +496,149 @@ const Dashboard = () => {
     }
   };
 
-  const formatLKR = (val) => {
-    return new Intl.NumberFormat('en-LK', {
-      style: 'currency',
-      currency: 'LKR',
-      maximumFractionDigits: 0
-    }).format(val || 0);
-  };
+  const isCustomer = user?.role === 'USER';
 
-  const getMonthName = (monthNumber) => {
-    const m = Number(monthNumber);
-    if (!Number.isFinite(m) || m < 1 || m > 12) return String(monthNumber || '');
-    return new Date(2000, m - 1, 1).toLocaleString('en-US', { month: 'short' });
-  };
+  const maxVal = useMemo(() => (
+    monthlyTrend.length > 0
+      ? Math.max(...monthlyTrend.map(item => isCustomer ? Math.max(item.imports, item.exports) : item.revenue))
+      : 10000
+  ), [monthlyTrend, isCustomer]);
+
+  const revenueChartData = useMemo(() => monthlyTrend.map(item => ({
+    label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
+    value: Number(item.revenue) || 0
+  })), [monthlyTrend]);
+
+  const netUnitChartData = useMemo(() => monthlyTrend.map(item => ({
+    label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
+    value: item.netUnits !== undefined && item.netUnits !== null
+      ? Number(item.netUnits) || 0
+      : (Number(item.exports) || 0) - (Number(item.imports) || 0)
+  })), [monthlyTrend]);
+
+  const topExporters = analytics?.topExporters;
+  const maxExporterValue = useMemo(() => (
+    topExporters?.length > 0
+      ? Math.max(...topExporters.map(e => e.totalExport))
+      : 1
+  ), [topExporters]);
+
+  const topConsumers = analytics?.topConsumers;
+  const maxConsumerValue = useMemo(() => (
+    topConsumers?.length > 0
+      ? Math.max(...topConsumers.map(c => c.totalImport))
+      : 1
+  ), [topConsumers]);
+
+  const solarDistribution = analytics?.solarDistribution;
+  const solarDistributionData = useMemo(() => (solarDistribution || []).map(item => {
+    let uiName = item.solarType;
+    if (item.solarType === 'Net Plus') uiName = 'Net+';
+    if (item.solarType === 'Net Plus Plus') uiName = 'Net++';
+    return {
+      name: uiName,
+      value: item.count
+    };
+  }), [solarDistribution]);
+
+  const filteredAlerts = useMemo(() => (alerts || []).filter(a => {
+    if (!alertSearchTerm) return true;
+    const term = alertSearchTerm.toLowerCase();
+    const acc = String(a.accountNo || '').toLowerCase();
+    const msg = String(a.message || '').toLowerCase();
+    const typ = String(a.alertType || '').toLowerCase();
+    return acc.includes(term) || msg.includes(term) || typ.includes(term);
+  }), [alerts, alertSearchTerm]);
+
+  const unreadImpossibleValueCount = useMemo(
+    () => (alerts || []).filter(a => a.alertType === 'IMPOSSIBLE_VALUE' && a.status === 'UNREAD').length,
+    [alerts]
+  );
+
+  const unreadNetImportCount = useMemo(
+    () => (alerts || []).filter(a => a.alertType === 'NET_IMPORT' && a.status === 'UNREAD').length,
+    [alerts]
+  );
+
+  const settlementChartData = useMemo(() => {
+    const netStatement = Number(stats?.netStatementTotal ?? stats?.totalRevenue ?? 0);
+    const totalPayable = Number(stats?.totalPayable || 0);
+    const totalOnHold = Number(stats?.totalOnHold || 0);
+    const billSetOff = Number(stats?.totalBillSetOff || 0);
+    const stampDuty = Number(stats?.totalStampDuty || 0);
+    const totalDeductions = Number(stats?.totalDeductions ?? (billSetOff + stampDuty));
+    const readyBills = stats?.paymentReadyCount || 0;
+    const holdBills = stats?.onHoldCount || 0;
+    const totalBills = stats?.pendingBillsCount || (readyBills + holdBills);
+    const pct = (part) => (netStatement > 0 ? `${((part / netStatement) * 100).toFixed(1)}%` : '0.0%');
+
+    return [
+      {
+        label: 'Net Statement',
+        tooltipTitle: 'Net Statement Total',
+        value: netStatement,
+        subLabel: `${totalBills.toLocaleString()} bills`,
+        color: RGB.blue.base,
+        tooltipMeta: [
+          { label: 'Total Records', value: totalBills.toLocaleString() },
+          { label: 'Ready + Hold Share', value: pct(totalPayable + totalOnHold) }
+        ]
+      },
+      {
+        label: 'Ready Payout',
+        tooltipTitle: 'Ready for Disbursement',
+        value: totalPayable,
+        subLabel: `${readyBills.toLocaleString()} bills`,
+        color: RGB.green.base,
+        tooltipMeta: [
+          { label: 'Eligible Bills', value: readyBills.toLocaleString() },
+          { label: 'Of Statement', value: pct(totalPayable) }
+        ]
+      },
+      {
+        label: 'On Hold',
+        tooltipTitle: 'Withheld / On-Hold Balance',
+        value: totalOnHold,
+        subLabel: `${holdBills.toLocaleString()} bills`,
+        color: RGB.red.base,
+        tooltipMeta: [
+          { label: 'Held Bills', value: holdBills.toLocaleString() },
+          { label: 'Of Statement', value: pct(totalOnHold) }
+        ]
+      },
+      {
+        label: 'Deductions',
+        tooltipTitle: 'Set-Off & Stamp Duty',
+        value: totalDeductions,
+        subLabel: 'Set-Off & Duty',
+        color: RGB.indigo.base,
+        tooltipMeta: [
+          { label: 'Bill Set-Off', value: formatLKR(billSetOff) },
+          { label: 'Stamp Duty', value: formatLKR(stampDuty) }
+        ]
+      }
+    ];
+  }, [stats]);
+
+  const branchAnalytics = analytics?.branchAnalytics;
+  const divisionChartData = useMemo(() => {
+    if (!branchAnalytics || branchAnalytics.length === 0) return [];
+    return [...branchAnalytics]
+      .sort((a, b) => (Number(b.totalRevenue) || 0) - (Number(a.totalRevenue) || 0))
+      .slice(0, 6)
+      .map((branch, idx) => ({
+        label: branch.branchCode || 'Other',
+        tooltipTitle: `${branch.branchCode || 'Other'} Division`,
+        value: Number(branch.totalRevenue) || 0,
+        subLabel: `${(branch.customerCount || 0).toLocaleString()} cust`,
+        color: DIVISION_COLUMN_COLORS[idx % DIVISION_COLUMN_COLORS.length],
+        tooltipMeta: [
+          { label: 'Customers', value: (branch.customerCount || 0).toLocaleString() },
+          { label: 'Exports', value: `${Math.round(branch.totalExports || 0).toLocaleString()} kWh` },
+          { label: 'Imports', value: `${Math.round(branch.totalImports || 0).toLocaleString()} kWh` }
+        ]
+      }));
+  }, [branchAnalytics]);
 
   if (loading) {
     return (
@@ -540,49 +704,8 @@ const Dashboard = () => {
     );
   }
 
-  const isCustomer = user?.role === 'USER';
-
-  // Customer SVG limits
-  const maxVal = monthlyTrend.length > 0 
-    ? Math.max(...monthlyTrend.map(item => isCustomer ? Math.max(item.imports, item.exports) : item.revenue)) 
-    : 10000;
-
   // Render Admin/Officer advanced analytics view
   if (!isCustomer) {
-    const revenueChartData = monthlyTrend.map(item => ({
-      label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
-      value: Number(item.revenue) || 0
-    }));
-
-    const netUnitChartData = monthlyTrend.map(item => ({
-      label: `${getMonthName(item.month)} '${String(item.year).slice(-2)}`,
-      value: item.netUnits !== undefined && item.netUnits !== null
-        ? Number(item.netUnits) || 0
-        : (Number(item.exports) || 0) - (Number(item.imports) || 0)
-    }));
-
-    const maxExporterValue = analytics?.topExporters?.length > 0 ? Math.max(...analytics.topExporters.map(e => e.totalExport)) : 1;
-    const maxConsumerValue = analytics?.topConsumers?.length > 0 ? Math.max(...analytics.topConsumers.map(c => c.totalImport)) : 1;
-
-    // Map DB solar type strings to UI labels
-    const solarDistributionData = (analytics?.solarDistribution || []).map(item => {
-      let uiName = item.solarType;
-      if (item.solarType === 'Net Plus') uiName = 'Net+';
-      if (item.solarType === 'Net Plus Plus') uiName = 'Net++';
-      return {
-        name: uiName,
-        value: item.count
-      };
-    });
-
-    const filteredAlerts = (alerts || []).filter(a => {
-      if (!alertSearchTerm) return true;
-      const term = alertSearchTerm.toLowerCase();
-      const acc = String(a.accountNo || '').toLowerCase();
-      const msg = String(a.message || '').toLowerCase();
-      const typ = String(a.alertType || '').toLowerCase();
-      return acc.includes(term) || msg.includes(term) || typ.includes(term);
-    });
 
     const hasAlertCounters = alertCounters && typeof alertCounters.critical === 'number';
     const alertCntTotal = hasAlertCounters ? alertCounters.total : '-';
@@ -970,378 +1093,235 @@ const Dashboard = () => {
             </span>
           </div>
 
-          <div style={{ 
-            display: 'grid', 
-            gridTemplateColumns: user?.role === 'ADMIN' ? 'repeat(auto-fit, minmax(320px, 1fr))' : 'repeat(auto-fit, minmax(360px, 1fr))', 
-            gap: '1.25rem' 
-          }}>
-            {/* Card 1: Pending Approvals (ADMIN ONLY - BLUE) */}
-            {user?.role === 'ADMIN' && (
-              <div style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid rgba(226, 232, 240, 0.75)',
-                borderRadius: '24px',
-                padding: '1.6rem 1.7rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-                transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                        Workflow Ingestion Queue
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem' }}>
-                        <span style={{ fontSize: '2rem', fontWeight: 800, color: RGB.slate[900], lineHeight: 1, letterSpacing: '-0.03em', fontFamily: 'monospace' }}>
-                          {stats?.pendingApprovalsCount || 0}
-                        </span>
-                        <span style={{ fontSize: '0.84rem', fontWeight: 600, color: RGB.slate[500] }}>
-                          {(stats?.pendingApprovalsCount || 0) === 1 ? 'approval pending' : 'approvals pending'}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '14px',
-                      backgroundColor: (stats?.pendingApprovalsCount || 0) > 0 ? RGB.blue.light : RGB.green.light,
-                      color: (stats?.pendingApprovalsCount || 0) > 0 ? RGB.blue.base : RGB.green.base,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: (stats?.pendingApprovalsCount || 0) > 0 ? '0 4px 12px rgba(0, 122, 255, 0.15)' : '0 4px 12px rgba(52, 199, 89, 0.15)'
-                    }}>
-                      <ClipboardCheck size={22} />
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Operational & Disbursement Column Chart Card (replaces Queue & Disbursement Readiness cards) */}
+            {(() => {
+              const ready = stats?.paymentReadyCount || 0;
+              const onHold = stats?.onHoldCount || 0;
+              const total = ready + onHold;
+              const readinessPct = total > 0 ? Math.round((ready / total) * 100) : 0;
+              const pendingApprovals = stats?.pendingApprovalsCount || 0;
+              const uploadedBatches = stats?.uploadedFilesCount || 0;
+              const activeChartData = actionCenterTab === 'DIVISION' && divisionChartData.length > 0
+                ? divisionChartData
+                : settlementChartData;
 
-                  {/* List of top 3 pending batches or clean empty state */}
-                  {(stats?.pendingApprovalsCount || 0) > 0 ? (
-                    stats?.latestPendingApprovals?.length > 0 ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                        {stats.latestPendingApprovals.slice(0, 3).map((item, idx) => (
-                          <div key={item.requestId || idx} style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '0.55rem 0.75rem',
-                            backgroundColor: RGB.slate[50],
-                            borderRadius: '12px',
-                            border: `1px solid ${RGB.slate[200]}`,
-                            fontSize: '0.78rem'
-                          }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
-                              <span style={{ fontWeight: 700, color: RGB.slate[900], whiteSpace: 'nowrap' }}>
-                                {item.division || (item.accountNo ? `Acc: ${item.accountNo}` : (item.entityType || 'Batch'))}
-                              </span>
-                              <span style={{ color: RGB.slate[400] }}>•</span>
-                              <span style={{ color: RGB.slate[600], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {item.billingMonth || (item.actionType ? `${item.actionType} ${item.entityType || ''}`.trim() : 'Pending Review')}
-                              </span>
-                            </div>
-                            <span style={{ fontSize: '0.72rem', color: RGB.slate[400], flexShrink: 0, marginLeft: '0.4rem' }}>
-                              {item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.6rem',
-                        padding: '0.85rem 1rem',
-                        backgroundColor: RGB.blue.bgSubtle,
-                        borderRadius: '16px',
-                        marginBottom: '1.25rem',
-                        border: `1px solid ${RGB.blue.border}`
-                      }}>
-                        <Clock size={18} style={{ color: RGB.blue.base }} />
-                        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.blue.base }}>
-                          Pending items awaiting administrative decision
-                        </span>
-                      </div>
-                    )
-                  ) : (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.6rem',
-                      padding: '0.85rem 1rem',
-                      backgroundColor: RGB.green.bgSubtle,
-                      borderRadius: '16px',
-                      marginBottom: '1.25rem',
-                      border: `1px solid ${RGB.green.border}`
-                    }}>
-                      <CheckCircle2 size={18} style={{ color: RGB.green.base }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.green.base }}>
-                        All uploads approved • Queue clear
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <Link
-                  to="/admin?tab=approvals"
+              return (
+                <div
+                  className="lg:col-span-8"
                   style={{
+                    backgroundColor: '#FFFFFF',
+                    border: '1px solid rgba(226, 232, 240, 0.75)',
+                    borderRadius: '24px',
+                    padding: '1.6rem 1.8rem',
                     display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.25rem',
-                    backgroundColor: RGB.blue.base,
-                    color: '#FFFFFF',
-                    borderRadius: '9999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    transition: 'all 0.18s ease',
-                    boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)'
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
+                    transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+                    minWidth: 0
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
                 >
-                  <span>Review Approvals</span>
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
-            )}
-
-            {/* Card 1 for Officer: Monthly Billing Ingestion (BLUE) */}
-            {user?.role === 'OFFICER' && (
-              <div style={{
-                backgroundColor: '#FFFFFF',
-                border: '1px solid rgba(226, 232, 240, 0.75)',
-                borderRadius: '24px',
-                padding: '1.6rem 1.7rem',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-                transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                        Monthly Ingestion Pipeline
-                      </span>
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem' }}>
-                        <span style={{ fontSize: '2rem', fontWeight: 800, color: RGB.slate[900], lineHeight: 1, letterSpacing: '-0.03em', fontFamily: 'monospace' }}>
-                          {stats?.uploadedFilesCount || 0}
-                        </span>
-                        <span style={{ fontSize: '0.84rem', fontWeight: 600, color: RGB.slate[500] }}>
-                          {(stats?.uploadedFilesCount || 0) === 1 ? 'batch ingested' : 'batches ingested'}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{
-                      width: '44px',
-                      height: '44px',
-                      borderRadius: '14px',
-                      backgroundColor: RGB.blue.light,
-                      color: RGB.blue.base,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 4px 12px rgba(0, 122, 255, 0.15)'
-                    }}>
-                      <FileSpreadsheet size={22} />
-                    </div>
-                  </div>
-
-                  {stats?.recentUploads?.length > 0 ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                      {stats.recentUploads.slice(0, 3).map((item, idx) => (
-                        <div key={item.id || idx} style={{
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.85rem', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem' }}>
+                        <div style={{
+                          width: '44px',
+                          height: '44px',
+                          borderRadius: '14px',
+                          backgroundColor: RGB.green.light,
+                          color: RGB.green.base,
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '0.55rem 0.75rem',
-                          backgroundColor: RGB.slate[50],
-                          borderRadius: '12px',
-                          border: `1px solid ${RGB.slate[200]}`,
-                          fontSize: '0.78rem'
+                          justifyContent: 'center',
+                          boxShadow: '0 4px 12px rgba(52, 199, 89, 0.15)',
+                          flexShrink: 0
                         }}>
-                          <span style={{ fontWeight: 600, color: RGB.slate[900], maxWidth: '170px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={item.filename}>
-                            {item.filename || 'Upload Batch'}
-                          </span>
-                          <span style={{ fontSize: '0.72rem', color: RGB.slate[400] }}>
-                            {item.uploadTime ? new Date(item.uploadTime).toLocaleDateString('en-LK', { month: 'short', day: 'numeric' }) : 'Recent'}
-                          </span>
+                          <Wallet size={21} />
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.6rem',
-                      padding: '0.85rem 1rem',
-                      backgroundColor: RGB.blue.bgSubtle,
-                      borderRadius: '16px',
-                      marginBottom: '1.25rem',
-                      border: `1px solid ${RGB.blue.border}`
-                    }}>
-                      <ClipboardCheck size={18} style={{ color: RGB.blue.base }} />
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.blue.base }}>
-                        Ready for monthly spreadsheet ingestion
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <Link
-                  to="/monthly-directory"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.25rem',
-                    backgroundColor: RGB.blue.base,
-                    color: '#FFFFFF',
-                    borderRadius: '9999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    transition: 'all 0.18s ease',
-                    boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
-                >
-                  <span>Open Monthly Billing</span>
-                  <ArrowRight size={15} />
-                </Link>
-              </div>
-            )}
-
-            {/* Card 2: Disbursement Readiness (GREEN & RED) */}
-            <div style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.75)',
-              borderRadius: '24px',
-              padding: '1.6rem 1.7rem',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-              transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-            }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                  <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Disbursement Readiness
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem' }}>
-                      <span style={{ 
-                        fontSize: '2rem', 
-                        fontWeight: 800, 
-                        color: RGB.slate[900], 
-                        lineHeight: 1,
-                        letterSpacing: '-0.03em',
-                        fontFamily: 'monospace'
-                      }}>
-                        {((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0)) > 0
-                          ? Math.round(((stats?.paymentReadyCount || 0) / ((stats?.paymentReadyCount || 0) + (stats?.onHoldCount || 0))) * 100)
-                          : 0}%
-                      </span>
-                      <span style={{ fontSize: '0.84rem', fontWeight: 600, color: RGB.slate[500] }}>
-                        ready for payout
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '14px',
-                    backgroundColor: RGB.green.light,
-                    color: RGB.green.base,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    boxShadow: '0 4px 12px rgba(52, 199, 89, 0.15)'
-                  }}>
-                    <Wallet size={22} />
-                  </div>
-                </div>
-
-                {/* Clean iOS Capsule Progress Bar (Green Ready, Red On-Hold) */}
-                {(() => {
-                  const ready = stats?.paymentReadyCount || 0;
-                  const onHold = stats?.onHoldCount || 0;
-                  const total = ready + onHold;
-                  const readyPct = total > 0 ? (ready / total) * 100 : 0;
-                  const holdPct = total > 0 ? (onHold / total) * 100 : 0;
-                  return (
-                    <div style={{ marginBottom: '1.25rem' }}>
-                      <div style={{ height: '10px', borderRadius: '9999px', backgroundColor: RGB.slate[100], overflow: 'hidden', display: 'flex', border: `1px solid ${RGB.slate[200]}` }}>
-                        {total > 0 ? (
-                          <>
-                            <div style={{ width: `${readyPct}%`, backgroundColor: RGB.green.base, transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} title={`Ready: ${readyPct.toFixed(1)}%`} />
-                            <div style={{ width: `${holdPct}%`, backgroundColor: RGB.red.base, transition: 'width 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }} title={`On Hold: ${holdPct.toFixed(1)}%`} />
-                          </>
-                        ) : (
-                          <div style={{ width: '100%', backgroundColor: RGB.slate[200] }} title="No active payment records" />
-                        )}
-                      </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.85rem', padding: '0.65rem 0.85rem', backgroundColor: RGB.slate[50], borderRadius: '14px', border: '1px solid rgba(241, 245, 249, 0.9)', fontSize: '0.76rem' }}>
                         <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.green.base, boxShadow: '0 0 4px rgba(52, 199, 89, 0.5)' }} />
-                            <span style={{ fontWeight: 700, color: RGB.green.base }}>Ready: {(ready).toLocaleString()} bills</span>
-                          </div>
-                          <div style={{ fontWeight: 800, color: RGB.slate[900], marginLeft: '0.85rem', marginTop: '0.15rem' }}>
-                            {formatLKR(stats?.totalPayable || 0)}
-                          </div>
-                        </div>
-                        <div style={{ textAlign: 'right' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.35rem' }}>
-                            <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.red.base, boxShadow: '0 0 4px rgba(255, 59, 48, 0.5)' }} />
-                            <span style={{ fontWeight: 700, color: RGB.red.base }}>On Hold: {(onHold).toLocaleString()} bills</span>
-                          </div>
-                          <div style={{ fontWeight: 800, color: RGB.slate[900], marginTop: '0.15rem' }}>
-                            {formatLKR(stats?.totalOnHold || 0)}
+                          <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                            {actionCenterTab === 'DIVISION' ? 'Divisional Revenue Overview' : 'Disbursement & Settlement Overview'}
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+                            <span style={{
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              color: RGB.green.base,
+                              backgroundColor: RGB.green.light,
+                              border: `1px solid ${RGB.green.border}`,
+                              padding: '0.2rem 0.65rem',
+                              borderRadius: '9999px'
+                            }}>
+                              {readinessPct}% ready for payout
+                            </span>
+                            {user?.role === 'ADMIN' ? (
+                              <span style={{
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                color: pendingApprovals > 0 ? RGB.blue.base : RGB.green.base,
+                                backgroundColor: pendingApprovals > 0 ? RGB.blue.light : RGB.green.light,
+                                border: `1px solid ${pendingApprovals > 0 ? RGB.blue.border : RGB.green.border}`,
+                                padding: '0.2rem 0.65rem',
+                                borderRadius: '9999px'
+                              }}>
+                                {pendingApprovals} {pendingApprovals === 1 ? 'approval pending' : 'approvals pending'}
+                              </span>
+                            ) : (
+                              <span style={{
+                                fontSize: '0.74rem',
+                                fontWeight: 700,
+                                color: RGB.blue.base,
+                                backgroundColor: RGB.blue.light,
+                                border: `1px solid ${RGB.blue.border}`,
+                                padding: '0.2rem 0.65rem',
+                                borderRadius: '9999px'
+                              }}>
+                                {uploadedBatches} {uploadedBatches === 1 ? 'batch ingested' : 'batches ingested'}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })()}
-              </div>
 
-              <Link
-                to="/payments"
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  padding: '0.65rem 1.25rem',
-                  backgroundColor: RGB.green.base,
-                  color: '#FFFFFF',
-                  borderRadius: '9999px',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                  textDecoration: 'none',
-                  transition: 'all 0.18s ease',
-                  boxShadow: '0 4px 14px rgba(52, 199, 89, 0.25)'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.green.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.green.base; e.currentTarget.style.transform = 'translateY(0)'; }}
-              >
-                <span>Manage Payments</span>
-                <ArrowRight size={15} />
-              </Link>
-            </div>
+                      {/* iOS Segmented Pill Switcher */}
+                      <div style={{ display: 'flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '9999px', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
+                        {[
+                          { key: 'SETTLEMENT', label: 'Settlement' },
+                          { key: 'DIVISION', label: 'By Division' }
+                        ].map((tab) => {
+                          const isActive = actionCenterTab === tab.key;
+                          return (
+                            <button
+                              key={tab.key}
+                              type="button"
+                              onClick={() => setActionCenterTab(tab.key)}
+                              style={{
+                                background: isActive ? '#FFFFFF' : 'transparent',
+                                color: isActive ? RGB.slate[900] : RGB.slate[600],
+                                border: 'none',
+                                borderRadius: '9999px',
+                                padding: '0.35rem 0.85rem',
+                                fontSize: '0.74rem',
+                                fontWeight: isActive ? 700 : 600,
+                                cursor: 'pointer',
+                                boxShadow: isActive ? '0 2px 5px rgba(0,0,0,0.06)' : 'none',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              {tab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <SVGColumnChart
+                      data={activeChartData}
+                      valueFormatter={formatLKR}
+                    />
+                  </div>
+
+                  {/* Summary Strip + Action Links */}
+                  <div style={{
+                    marginTop: '1rem',
+                    paddingTop: '0.95rem',
+                    borderTop: '1px solid rgba(226, 232, 240, 0.75)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.75rem'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', fontSize: '0.78rem' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, color: RGB.green.base }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.green.base }} />
+                        Ready: {ready.toLocaleString()} ({formatLKR(stats?.totalPayable || 0)})
+                      </span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontWeight: 700, color: RGB.red.base }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: RGB.red.base }} />
+                        On Hold: {onHold.toLocaleString()} ({formatLKR(stats?.totalOnHold || 0)})
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                      {user?.role === 'ADMIN' ? (
+                        <Link
+                          to="/admin?tab=approvals"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            padding: '0.52rem 1.05rem',
+                            backgroundColor: RGB.blue.base,
+                            color: '#FFFFFF',
+                            borderRadius: '9999px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                            transition: 'all 0.18s ease',
+                            boxShadow: '0 4px 12px rgba(0, 122, 255, 0.22)'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
+                        >
+                          <span>Review Approvals</span>
+                          <ArrowRight size={14} />
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/monthly-directory"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            padding: '0.52rem 1.05rem',
+                            backgroundColor: RGB.blue.base,
+                            color: '#FFFFFF',
+                            borderRadius: '9999px',
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                            transition: 'all 0.18s ease',
+                            boxShadow: '0 4px 12px rgba(0, 122, 255, 0.22)'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
+                        >
+                          <span>Open Monthly Billing</span>
+                          <ArrowRight size={14} />
+                        </Link>
+                      )}
+                      <Link
+                        to="/payments"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.52rem 1.05rem',
+                          backgroundColor: RGB.green.base,
+                          color: '#FFFFFF',
+                          borderRadius: '9999px',
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          textDecoration: 'none',
+                          transition: 'all 0.18s ease',
+                          boxShadow: '0 4px 12px rgba(52, 199, 89, 0.22)'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.green.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.green.base; e.currentTarget.style.transform = 'translateY(0)'; }}
+                      >
+                        <span>Manage Payments</span>
+                        <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
 
             {/* Card 3: Data Quality & Anomaly Summary (BLUE & RED) */}
-            <div style={{
+            <div className="lg:col-span-4" style={{
               backgroundColor: '#FFFFFF',
               border: '1px solid rgba(226, 232, 240, 0.75)',
               borderRadius: '24px',
@@ -1350,7 +1330,8 @@ const Dashboard = () => {
               flexDirection: 'column',
               justifyContent: 'space-between',
               boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-              transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
+              transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
+              minWidth: 0
             }}>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
@@ -1540,7 +1521,7 @@ const Dashboard = () => {
               fillColorStart="rgba(0, 122, 255, 0.22)"
               fillColorEnd="rgba(0, 122, 255, 0)"
               tooltipSuffix=" LKR"
-              formatter={(val) => formatLKR(val).replace('LKR', '').trim()}
+              formatter={formatChartLKR}
             />
           </div>
 
@@ -1791,7 +1772,7 @@ const Dashboard = () => {
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <SVGDonutChart
                 data={solarDistributionData}
-                colors={[RGB.blue.base, RGB.green.base, '#5856D6', RGB.red.base]}
+                colors={SOLAR_DONUT_COLORS}
                 centerLabel="Customers"
               />
             </div>
@@ -2517,7 +2498,7 @@ const Dashboard = () => {
                           }}
                           title="Recheck physical values and resolve false negatives"
                         >
-                          Resolve False Negatives ({alertCntCritical !== '-' ? alertCntCritical : (alerts || []).filter(a => a.alertType === 'IMPOSSIBLE_VALUE' && a.status === 'UNREAD').length})
+                          Resolve False Negatives ({alertCntCritical !== '-' ? alertCntCritical : unreadImpossibleValueCount})
                         </button>
                         <button
                           disabled={isBulkResolving}
@@ -2534,7 +2515,7 @@ const Dashboard = () => {
                           }}
                           title="Bulk resolve NET_IMPORT alerts"
                         >
-                          Resolve Net Imports ({(alerts || []).filter(a => a.alertType === 'NET_IMPORT' && a.status === 'UNREAD').length})
+                          Resolve Net Imports ({unreadNetImportCount})
                         </button>
                         <button
                           disabled={isBulkResolving || orphanAlertCount === 0}

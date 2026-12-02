@@ -3293,8 +3293,10 @@ public class MultiFileImportService {
 
                 // ── 5. Missing value detection across the three files ──
                 if (!hasCeb) {
-                    errors.add("No CEB Assist data found for this account");
-                    missingFields.add("CEB Assist record");
+                    if (!(hasNgen && hasNpay)) {
+                        errors.add("No CEB Assist data found for this account");
+                        missingFields.add("CEB Assist record");
+                    }
                 } else {
                     if (isBlank(prevReadingDate)) { missingFields.add("Previous Reading Date (CEB)"); errors.add("Missing value: Previous Reading Date (CEB)"); }
                     if (isBlank(currReadingDate)) { missingFields.add("Current Reading Date (CEB)"); errors.add("Missing value: Current Reading Date (CEB)"); }
@@ -3376,7 +3378,7 @@ public class MultiFileImportService {
                     row.put("rejected", true);
                     row.put("rejectionReason", "Incomplete merge — missing both NGEN generation and NPAY payment records");
                 } else {
-                    if (!hasCeb) {
+                    if (!hasCeb && !(hasNgen && hasNpay)) {
                         warnings.add("Reading dates missing from CEB Assist");
                     }
                     if (isMissingNpay) {
@@ -4785,8 +4787,12 @@ public class MultiFileImportService {
         row.put("payment", effectiveNum(hasNpay, npayPayment, ngenPaymentSettled));
 
         // Missing value detection across the three files
-        if (!hasCeb) { errors.add("No CEB Assist data found for this account"); missingFields.add("CEB Assist record"); }
-        else {
+        if (!hasCeb) {
+            if (!(hasNgen && hasNpay)) {
+                errors.add("No CEB Assist data found for this account");
+                missingFields.add("CEB Assist record");
+            }
+        } else {
             if (isBlank(prevReadingDate)) { missingFields.add("Previous Reading Date (CEB)"); errors.add("Missing value: Previous Reading Date (CEB)"); }
             if (isBlank(currReadingDate)) { missingFields.add("Current Reading Date (CEB)"); errors.add("Missing value: Current Reading Date (CEB)"); }
         }
@@ -4844,7 +4850,7 @@ public class MultiFileImportService {
         } else {
             row.remove("rejected");
             row.remove("rejectionReason");
-            if (!hasCeb) {
+            if (!hasCeb && !(hasNgen && hasNpay)) {
                 warnings.add("Reading dates missing from CEB Assist");
             }
         }
@@ -5440,6 +5446,12 @@ public class MultiFileImportService {
                 if (acc != null && !acc.trim().isEmpty() && !primaryRowByAccount.containsKey(acc.trim())) {
                     primaryRowByAccount.put(acc.trim(), row);
                 }
+                if (safeParseDate(strVal(row.get("prevReadingDate"))) == null && safeParseDate(strVal(row.get("fromDate"))) == null) {
+                    row.put("fromDate", LocalDate.now().withDayOfMonth(1).toString());
+                }
+                if (safeParseDate(strVal(row.get("currReadingDate"))) == null && safeParseDate(strVal(row.get("toDate"))) == null) {
+                    row.put("toDate", LocalDate.now().toString());
+                }
                 String[] validation = stagedValidation(row, mapper);
                 if ("INVALID".equals(validation[0])) stagedErrorRows++;
 
@@ -5500,6 +5512,12 @@ public class MultiFileImportService {
                         row.put("prevReadingDate", primaryRow.get("prevReadingDate"));
                         row.put("currReadingDate", primaryRow.get("currReadingDate"));
                     }
+                }
+                if (safeParseDate(strVal(row.get("prevReadingDate"))) == null && safeParseDate(strVal(row.get("fromDate"))) == null) {
+                    row.put("fromDate", LocalDate.now().withDayOfMonth(1).toString());
+                }
+                if (safeParseDate(strVal(row.get("currReadingDate"))) == null && safeParseDate(strVal(row.get("toDate"))) == null) {
+                    row.put("toDate", LocalDate.now().toString());
                 }
 
                 String[] validation = stagedValidation(row, mapper);

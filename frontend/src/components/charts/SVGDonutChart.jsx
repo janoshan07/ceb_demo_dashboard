@@ -158,4 +158,4 @@ const SVGDonutChart = ({
   );
 };
 
-export default SVGDonutChart;
+export default React.memo(SVGDonutChart);

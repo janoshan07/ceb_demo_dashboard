@@ -295,4 +295,4 @@ const SVGLineChart = ({
   );
 };
 
-export default SVGLineChart;
+export default React.memo(SVGLineChart);

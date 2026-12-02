@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, useCallback, useRef } from 'react';
+import { createContext, useState, useContext, useCallback, useRef, useMemo } from 'react';
 import AdminPasswordDialog from '../components/AdminPasswordDialog';
 
 const AuthContext = createContext(null);
@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }) => {
     resolve?.(password);
   };
 
-  const login = async (username, password) => {
+  const login = useCallback(async (username, password) => {
     setLoading(true);
     setError(null);
     
@@ -83,14 +83,14 @@ export const AuthProvider = ({ children }) => {
       setLoading(false);
       return { error: err.message || 'Connection error. Make sure backend is running.' };
     }
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     sessionStorage.removeItem('ceb_user');
-  };
+  }, []);
 
-  const authFetch = async (url, options = {}) => {
+  const authFetch = useCallback(async (url, options = {}) => {
     const token = user?.token;
     const headers = { ...options.headers };
     
@@ -177,10 +177,15 @@ export const AuthProvider = ({ children }) => {
     }
 
     return response;
-  };
+  }, [user?.token, user?.role, logout, requestAdminPassword]);
+
+  const contextValue = useMemo(
+    () => ({ user, login, logout, authFetch, loading, error, setError }),
+    [user, login, logout, authFetch, loading, error]
+  );
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, authFetch, loading, error, setError }}>
+    <AuthContext.Provider value={contextValue}>
       {children}
       {adminPasswordPrompt && (
         <AdminPasswordDialog

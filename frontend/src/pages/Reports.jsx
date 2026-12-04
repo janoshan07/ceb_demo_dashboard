@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
@@ -10,7 +9,6 @@ import {
   Calendar,
   AlertCircle,
   Download,
-  ArrowLeft,
   Filter,
   FileText,
   Building,
@@ -27,9 +25,10 @@ import {
 import SVGLineChart from '../components/charts/SVGLineChart';
 import SVGDonutChart from '../components/charts/SVGDonutChart';
 import PaymentReadyReportView from '../components/PaymentReadyReportView';
+import PageHeader from '../components/PageHeader';
+import ModernSelect from '../components/ModernSelect';
 
 const Reports = () => {
-  const navigate = useNavigate();
   const { authFetch } = useAuth();
   
   // States
@@ -404,8 +403,32 @@ const Reports = () => {
   ];
 
   return (
-    <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '1.25rem 1.5rem 2.5rem 1.5rem' }}>
+    <div className="page-wrapper reports-page-wrapper animate-fade-in" style={{ maxWidth: '100%', width: '100%', minWidth: 0, minHeight: '100%', display: 'flex', flexDirection: 'column', boxSizing: 'border-box', margin: '0 auto', padding: '1rem 1.25rem 1.5rem 1.25rem' }}>
       <style>{`
+        .reports-layout-grid {
+          display: flex;
+          flex-direction: column;
+          gap: 1.15rem;
+          width: 100%;
+          min-width: 0;
+          flex: 1;
+        }
+        .reports-directory-grid {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 0.5rem;
+          width: 100%;
+        }
+        @media (max-width: 1200px) {
+          .reports-directory-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 640px) {
+          .reports-directory-grid {
+            grid-template-columns: minmax(0, 1fr);
+          }
+        }
         @media print {
           body {
             background-color: white !important;
@@ -441,26 +464,28 @@ const Reports = () => {
         .reports-sidebar-btn {
           display: flex;
           align-items: center;
-          gap: 0.75rem;
-          padding: 0.7rem 0.85rem;
-          border: none;
+          gap: 0.6rem;
+          padding: 0.55rem 0.75rem;
+          border: 1px solid transparent;
           border-radius: 12px;
-          background-color: transparent;
+          background-color: #f8fafc;
           color: #475569;
           cursor: pointer;
           font-weight: 500;
           text-align: left;
           transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
           width: 100%;
+          min-width: 0;
           position: relative;
         }
         .reports-sidebar-btn:hover {
-          background-color: #f8fafc;
+          background-color: #f1f5f9;
           color: #0f172a;
-          transform: translateX(2px);
+          transform: translateY(-1px);
         }
         .reports-sidebar-btn.active {
           background-color: #eff6ff;
+          border-color: rgba(0, 122, 255, 0.2);
           color: #007aff;
           font-weight: 700;
         }
@@ -498,190 +523,88 @@ const Reports = () => {
         }
       `}</style>
 
-      {/* Modern Back Button */}
-      <button 
-        onClick={() => navigate('/')} 
-        className="back-btn no-print"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.45rem',
-          padding: '0.5rem 1.25rem',
-          borderRadius: '9999px',
-          border: '1px solid rgba(226, 232, 240, 0.8)',
-          backgroundColor: '#ffffff',
-          color: '#0f172a',
-          fontSize: '0.84rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-          transition: 'all 0.15s ease',
-          marginBottom: '1.25rem'
-        }}
-      >
-        <ArrowLeft size={15} style={{ color: '#007aff' }} />
-        <span>Back to Dashboard</span>
-      </button>
+      {/* Top Header Row: Executive Page Header */}
+      <PageHeader
+        icon={FileText}
+        accent="blue"
+        eyebrow="Enterprise Reporting"
+        title="Advanced Report Center"
+        badge={<span className="ph-badge">5 Divisions</span>}
+        subtitle="Formulate financial ledgers, audit grid performance, and trace anomaly logs across all Eastern Province divisions."
+        actions={
+          reportType !== 'PAYMENT_READY' ? (
+            <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }} className="no-print">
+              <button
+                type="button"
+                className="ph-action-btn"
+                onClick={exportToExcel}
+                disabled={isExporting || isPrinting || reportData.length === 0}
+                title="Download Excel Spreadsheet (.xls)"
+              >
+                {isExporting ? <RefreshCw size={14} className="animate-spin text-success" /> : <Download size={14} style={{ color: '#16A34A' }} />}
+                <span>Export Excel</span>
+              </button>
 
-      {/* Modern Executive Page Header */}
-      <div className="page-header" style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        marginBottom: '1.5rem',
-        flexWrap: 'wrap',
-        gap: '1rem',
-        paddingBottom: '0.5rem'
-      }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.25rem' }}>
-            <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.03em', margin: 0 }}>
-              Advanced Report Center
-            </h1>
-            <span style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              padding: '3px 10px',
-              borderRadius: '9999px',
-              fontSize: '0.72rem',
-              fontWeight: 700,
-              backgroundColor: 'rgba(0, 122, 255, 0.1)',
-              color: '#007aff',
-              border: '1px solid rgba(0, 122, 255, 0.25)',
-              letterSpacing: '0.04em'
-            }}>
-              ENTERPRISE REPORTING
-            </span>
-          </div>
-          <p style={{ fontSize: '0.88rem', color: '#64748b', margin: 0, fontWeight: 500 }}>
-            Formulate financial ledgers, audit grid performance, and trace anomaly logs across all Eastern Province divisions.
-          </p>
-        </div>
+              <button
+                type="button"
+                className="ph-action-btn"
+                onClick={exportToCSV}
+                disabled={isExporting || isPrinting || reportData.length === 0}
+                title="Download CSV file"
+              >
+                {isExporting ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} style={{ color: '#2563EB' }} />}
+                <span>Export CSV</span>
+              </button>
 
-        {reportType !== 'PAYMENT_READY' && (
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }} className="no-print">
-            <button
-              className="btn btn-secondary"
-              style={{
-                padding: '0.55rem 1.25rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
-              }}
-              onClick={exportToExcel}
-              disabled={isExporting || isPrinting || reportData.length === 0}
-              title="Download Excel Spreadsheet (.xls)"
-            >
-              {isExporting ? <RefreshCw size={14} className="animate-spin text-success" /> : <Download size={14} style={{ color: '#34c759' }} />}
-              <span>Export Excel</span>
-            </button>
+              <button
+                type="button"
+                className="ph-action-btn"
+                onClick={handlePrint}
+                disabled={isPrinting || isExporting || reportData.length === 0}
+                title="Export report as formatted PDF"
+              >
+                <Download size={14} style={{ color: '#4F46E5' }} />
+                <span>Export PDF</span>
+              </button>
 
-            <button
-              className="btn btn-secondary"
-              style={{
-                padding: '0.55rem 1.25rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
-              }}
-              onClick={exportToCSV}
-              disabled={isExporting || isPrinting || reportData.length === 0}
-              title="Download CSV file"
-            >
-              {isExporting ? <RefreshCw size={14} className="animate-spin" /> : <Download size={14} style={{ color: '#007aff' }} />}
-              <span>Export CSV</span>
-            </button>
+              <button
+                type="button"
+                className="ph-action-btn ph-action-btn--primary"
+                onClick={handlePrint}
+                disabled={isPrinting || isExporting || reportData.length === 0}
+                title="Open browser print dialog"
+              >
+                {isPrinting ? <RefreshCw size={14} className="animate-spin" /> : <Printer size={14} />}
+                <span>{isPrinting ? 'Preparing Print...' : 'Print Report'}</span>
+              </button>
+            </div>
+          ) : null
+        }
+      />
 
-            <button
-              className="btn btn-secondary"
-              style={{
-                padding: '0.55rem 1.25rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
-              }}
-              onClick={handlePrint}
-              disabled={isPrinting || isExporting || reportData.length === 0}
-              title="Export report as formatted PDF"
-            >
-              <Download size={14} style={{ color: '#5856d6' }} />
-              <span>Export PDF</span>
-            </button>
-
-            <button
-              className="btn btn-primary"
-              style={{
-                padding: '0.55rem 1.35rem',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                backgroundColor: '#007aff',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '9999px',
-                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
-                cursor: (isExporting || isPrinting || reportData.length === 0) ? 'not-allowed' : 'pointer'
-              }}
-              onClick={handlePrint}
-              disabled={isPrinting || isExporting || reportData.length === 0}
-              title="Open browser print dialog"
-            >
-              {isPrinting ? <RefreshCw size={14} className="animate-spin" /> : <Printer size={14} />}
-              <span>{isPrinting ? 'Preparing Print...' : 'Print Report'}</span>
-            </button>
-          </div>
-        )}
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: '270px 1fr', gap: '1.5rem', alignItems: 'start' }}>
-        {/* Modern Sidebar Tabs */}
+      <div className="reports-layout-grid">
+        {/* Horizontal Report Directory Header & Selector */}
         <div 
           className="reports-sidebar no-print" 
           style={{ 
             background: '#ffffff',
             border: '1px solid rgba(226, 232, 240, 0.75)',
-            borderRadius: '24px',
-            padding: '1.25rem',
+            borderRadius: '20px',
+            padding: '0.9rem 1.1rem',
             boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
             display: 'flex', 
             flexDirection: 'column', 
-            gap: '0.35rem' 
+            gap: '0.65rem',
+            width: '100%',
+            boxSizing: 'border-box'
           }}
         >
           <div style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '0.4rem 0.5rem 0.65rem 0.5rem',
-            borderBottom: '1px solid #f1f5f9',
-            marginBottom: '0.35rem'
+            padding: '0 0.25rem 0.5rem 0.25rem',
+            borderBottom: '1px solid #f1f5f9'
           }}>
             <span style={{ fontSize: '0.72rem', fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
               Report Directory
@@ -689,7 +612,7 @@ const Reports = () => {
             <span style={{
               fontSize: '0.7rem',
               fontWeight: 700,
-              padding: '2px 7px',
+              padding: '2px 8px',
               borderRadius: '10px',
               backgroundColor: '#f1f5f9',
               color: '#475569'
@@ -698,129 +621,121 @@ const Reports = () => {
             </span>
           </div>
 
-          {reportTypes.map((type) => {
-            const Icon = type.icon;
-            const isActive = reportType === type.id;
-            return (
-              <button
-                key={type.id}
-                onClick={() => setReportType(type.id)}
-                className={`reports-sidebar-btn ${isActive ? 'active' : ''}`}
-              >
-                <div style={{
-                  width: '30px',
-                  height: '30px',
-                  borderRadius: '7px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: isActive ? '#dbeafe' : '#f8fafc',
-                  color: isActive ? '#2563eb' : '#64748b',
-                  flexShrink: 0,
-                  transition: 'all 0.15s ease'
-                }}>
-                  <Icon size={16} />
-                </div>
-
-                <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span style={{ 
-                    fontSize: '0.85rem', 
-                    whiteSpace: 'nowrap', 
-                    overflow: 'hidden', 
-                    textOverflow: 'ellipsis' 
+          <div className="reports-directory-grid">
+            {reportTypes.map((type) => {
+              const Icon = type.icon;
+              const isActive = reportType === type.id;
+              return (
+                <button
+                  key={type.id}
+                  onClick={() => setReportType(type.id)}
+                  className={`reports-sidebar-btn ${isActive ? 'active' : ''}`}
+                >
+                  <div style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '7px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: isActive ? '#dbeafe' : '#ffffff',
+                    color: isActive ? '#2563eb' : '#64748b',
+                    flexShrink: 0,
+                    transition: 'all 0.15s ease'
                   }}>
-                    {type.label}
-                  </span>
-                  {type.badge && (
-                    <span style={{
-                      fontSize: '0.65rem',
-                      fontWeight: 700,
-                      padding: '2px 6px',
-                      borderRadius: '8px',
-                      backgroundColor: type.badgeBg,
-                      color: type.badgeColor,
-                      border: `1px solid ${type.badgeColor}30`,
-                      marginLeft: '6px'
+                    <Icon size={15} />
+                  </div>
+
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
+                    <span style={{ 
+                      fontSize: '0.82rem', 
+                      whiteSpace: 'nowrap', 
+                      overflow: 'hidden', 
+                      textOverflow: 'ellipsis' 
                     }}>
-                      {type.badge}
+                      {type.label}
                     </span>
-                  )}
-                </div>
-              </button>
-            );
-          })}
+                    {type.badge && (
+                      <span style={{
+                        fontSize: '0.62rem',
+                        fontWeight: 700,
+                        padding: '2px 6px',
+                        borderRadius: '8px',
+                        backgroundColor: type.badgeBg,
+                        color: type.badgeColor,
+                        border: `1px solid ${type.badgeColor}30`,
+                        flexShrink: 0
+                      }}>
+                        {type.badge}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* View Grid */}
+        {/* Full-Width Report Content directly below Report Directory */}
         {reportType === 'PAYMENT_READY' ? (
           <PaymentReadyReportView authFetch={authFetch} showToast={showToast} branches={branches} />
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0, width: '100%', flex: 1 }}>
           {/* Modern Filters Card */}
           <div 
             className="no-print" 
             style={{ 
               background: '#ffffff',
-              border: '1px solid rgba(226, 232, 240, 0.75)',
-              borderRadius: '24px',
-              padding: '1.4rem 1.6rem',
-              boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
+              border: '1px solid #E2E8F0',
+              borderRadius: '14px',
+              padding: '1rem 1.25rem',
+              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)'
             }}
           >
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', alignItems: 'flex-end' }}>
-              <div style={{ flex: 1, minWidth: '160px' }}>
-                <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'flex-end' }}>
+              <div style={{ flex: 1, minWidth: '180px' }}>
+                <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
                   Billing Month
                 </label>
-                <select 
-                  value={billingMonth} 
-                  onChange={(e) => setBillingMonth(e.target.value)} 
-                  className="report-filter-input"
-                >
-                  <option value="ALL">All Billing Months</option>
-                  {availableMonths.map(m => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
+                <ModernSelect
+                  ariaLabel="Billing Month"
+                  icon={Calendar}
+                  value={billingMonth}
+                  onChange={(val) => setBillingMonth(val)}
+                  options={[
+                    { value: 'ALL', label: 'All Billing Months' },
+                    ...availableMonths.map((m) => ({ value: m, label: m }))
+                  ]}
+                />
               </div>
 
               {reportType !== 'BRANCH_PERFORMANCE' && (
-                <div style={{ flex: 1, minWidth: '160px' }}>
-                  <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+                <div style={{ flex: 1, minWidth: '180px' }}>
+                  <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
                     Divisional Branch
                   </label>
-                  <select 
-                    value={branchCode} 
-                    onChange={(e) => setBranchCode(e.target.value)} 
-                    className="report-filter-input"
-                  >
-                    <option value="">All Branches</option>
-                    {branches.map(b => (
-                      <option key={b} value={b}>{b}</option>
-                    ))}
-                  </select>
+                  <ModernSelect
+                    ariaLabel="Divisional Branch"
+                    icon={Building}
+                    value={branchCode}
+                    onChange={(val) => setBranchCode(val)}
+                    options={[
+                      { value: '', label: 'All Branches' },
+                      ...branches.map((b) => ({ value: b, label: b }))
+                    ]}
+                  />
                 </div>
               )}
 
               <button 
+                type="button"
                 onClick={fetchReport}
                 disabled={loading}
+                className="ph-action-btn ph-action-btn--primary"
                 style={{ 
-                  height: 42, 
-                  padding: '0 1.6rem', 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: '0.5rem', 
-                  fontSize: '0.86rem',
-                  fontWeight: 700,
-                  backgroundColor: '#007aff',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '9999px',
-                  boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
-                  cursor: loading ? 'not-allowed' : 'pointer',
-                  opacity: loading ? 0.7 : 1,
-                  transition: 'all 0.15s ease'
+                  height: 38, 
+                  padding: '0 1.25rem', 
+                  borderRadius: '10px',
                 }}
               >
                 <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -914,11 +829,15 @@ const Reports = () => {
               background: '#ffffff',
               border: '1px solid rgba(226, 232, 240, 0.75)',
               borderRadius: '24px',
-              padding: '1.75rem',
+              padding: '1.35rem',
+              minWidth: 0,
+              width: '100%',
+              flex: 1,
+              boxSizing: 'border-box',
               boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
             }}
           >
-            <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>
+            <div className="panel-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1.15rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <div style={{ width: '28px', height: '28px', borderRadius: '6px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <FileText size={15} />
@@ -948,7 +867,7 @@ const Reports = () => {
               </div>
             ) : (
               <>
-                <div className="table-container" style={{ maxHeight: '520px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
+                <div className="table-container" style={{ maxHeight: '62vh', minHeight: '300px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
                 <table className="custom-table" style={{ fontSize: '0.85rem', width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     {reportType === 'MONTHLY_REVENUE' && (

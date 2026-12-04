@@ -1,0 +1,153 @@
+/* ============================================================
+   ModernSelect — Sleek Accessible Custom Dropdown Control
+   ============================================================ */
+
+.ms-wrap {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.ms-trigger {
+  width: 100%;
+  height: 38px;
+  padding: 0 0.7rem 0 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  cursor: pointer;
+  outline: none;
+  text-align: left;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ms-trigger:hover {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+
+.ms-trigger.is-open {
+  background: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.ms-trigger.is-filtered {
+  background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+
+.ms-trigger-left {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.ms-trigger-icon {
+  color: #64748B;
+  flex-shrink: 0;
+  transition: color 0.15s ease;
+}
+
+.ms-trigger.is-open .ms-trigger-icon {
+  color: #2563EB;
+}
+
+.ms-trigger-value {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #0F172A;
+}
+
+.ms-chevron {
+  color: #64748B;
+  flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+}
+
+.ms-trigger.is-open .ms-chevron {
+  transform: rotate(180deg);
+  color: #2563EB;
+}
+
+.ms-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  min-width: 180px;
+  max-height: 248px;
+  overflow-y: auto;
+  z-index: 1200;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 12px 30px -4px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: msMenuIn 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes msMenuIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ms-option {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #334155;
+  font-size: 0.81rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ms-option:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+.ms-option.is-selected {
+  background: #EFF6FF;
+  color: #2563EB;
+  font-weight: 700;
+}
+
+.ms-option-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ms-check {
+  color: #2563EB;
+  flex-shrink: 0;
+}

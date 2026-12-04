@@ -36,6 +36,8 @@ import {
   RotateCcw,
   MoreHorizontal
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
+import './CustomerDirectoryToolbar.css';
 
 const DIVISIONS = ['ALL', 'Ampara', 'Batticaloa', 'Trincomalee', 'Valaichenai', 'Kalmunai'];
 
@@ -44,7 +46,7 @@ const formatLKR = (val) => {
   return 'LKR ' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
-const CustomSelect = ({ label, value, onChange, options, icon: Icon, activeColor = '#2563eb' }) => {
+const CustomSelect = ({ label, value, onChange, options, icon: Icon, activeColor = '#2563EB', size = 'sm' }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);
 
@@ -66,30 +68,15 @@ const CustomSelect = ({ label, value, onChange, options, icon: Icon, activeColor
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.35rem',
-          background: isFiltered ? 'rgba(59, 130, 246, 0.08)' : '#F8FAFC',
-          border: isFiltered
-            ? '1px solid rgba(59, 130, 246, 0.4)'
-            : (isOpen ? '1px solid #94A3B8' : '1px solid #E2E8F0'),
-          borderRadius: '7px',
-          padding: '0.24rem 0.55rem',
-          cursor: 'pointer',
-          outline: 'none',
-          boxShadow: isOpen ? '0 0 0 2px rgba(59, 130, 246, 0.15)' : 'none',
-          transition: 'all 0.15s ease',
-          userSelect: 'none'
-        }}
+        className={`cd-custom-select-btn${size === 'md' ? ' cd-custom-select-btn--md' : ''}${isFiltered ? ' is-filtered' : ''}${isOpen ? ' is-open' : ''}`}
       >
-        {Icon && <Icon size={14} style={{ color: isFiltered ? activeColor : '#0284c7' }} />}
+        {Icon && <Icon size={12} style={{ color: isFiltered ? activeColor : '#64748B', flexShrink: 0 }} />}
         {label && (
-          <span style={{ fontSize: '0.74rem', fontWeight: 600, color: isFiltered ? activeColor : '#64748B' }}>
+          <span style={{ fontSize: '0.73rem', fontWeight: 600, color: isFiltered ? activeColor : '#64748B', whiteSpace: 'nowrap' }}>
             {label}:
           </span>
         )}
-        <span style={{ fontSize: '0.78rem', fontWeight: 600, color: isFiltered ? activeColor : '#1E293B', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: size === 'md' ? '0.78rem' : '0.75rem', fontWeight: 600, color: isFiltered ? activeColor : '#0F172A', whiteSpace: 'nowrap' }}>
           {selectedOption.label}
         </span>
         <ChevronDown
@@ -97,7 +84,8 @@ const CustomSelect = ({ label, value, onChange, options, icon: Icon, activeColor
           style={{
             color: isFiltered ? activeColor : '#64748B',
             transform: isOpen ? 'rotate(180deg)' : 'none',
-            transition: 'transform 0.15s ease'
+            transition: 'transform 0.15s ease',
+            flexShrink: 0
           }}
         />
       </button>
@@ -186,7 +174,6 @@ const PaymentControlCenter = () => {
   const [multiPaymentFilter, setMultiPaymentFilter] = useState(false);
   const [currentPage, setCurrentPage] = useState(0);
   const [pageSize, setPageSize] = useState(15);
-  const [searchFocused, setSearchFocused] = useState(false);
 
   // ── Canonical Data State ───────────────────────────────────────────
   const [summary, setSummary] = useState({
@@ -430,6 +417,16 @@ const PaymentControlCenter = () => {
     else fetchCustomers();
   };
 
+  const hasActiveFilters =
+    statusFilter !== 'ALL' ||
+    validationFilter !== 'ALL' ||
+    holdReasonFilter !== 'ALL' ||
+    netTypeFilter !== 'ALL' ||
+    multiPaymentFilter ||
+    division !== 'ALL' ||
+    billingPeriod !== 'ALL' ||
+    Boolean(searchQuery);
+
   const handleResetFilters = () => {
     setBillingPeriod('ALL');
     setDivision('ALL');
@@ -442,6 +439,67 @@ const PaymentControlCenter = () => {
     setSearchQuery('');
     setCurrentPage(0);
   };
+
+  const workflowTabs = useMemo(() => ([
+    {
+      key: 'ALL',
+      label: 'All Records',
+      count: summary.totalCustomers || summary.customerCount || 0,
+      icon: User,
+      activeColor: '#0F172A',
+      pillBg: '#E2E8F0',
+      pillColor: '#334155',
+      onClick: () => { setActiveTab('ALL'); setCurrentPage(0); }
+    },
+    {
+      key: 'READY',
+      label: 'Payment Ready',
+      count: summary.paymentReadyCount ?? 0,
+      icon: CheckCircle2,
+      activeColor: '#16A34A',
+      pillBg: '#DCFCE7',
+      pillColor: '#166534',
+      onClick: () => { setActiveTab('READY'); setCurrentPage(0); }
+    },
+    {
+      key: 'ON_HOLD',
+      label: 'On Hold',
+      count: summary.onHoldCount ?? 0,
+      icon: AlertTriangle,
+      activeColor: '#D97706',
+      pillBg: '#FEF3C7',
+      pillColor: '#B45309',
+      onClick: () => { setActiveTab('ON_HOLD'); setCurrentPage(0); }
+    },
+    {
+      key: 'REVIEW',
+      label: 'Requires Review',
+      count: summary.reviewCount ?? 0,
+      icon: Clock,
+      activeColor: '#5856D6',
+      pillBg: '#EEF2FF',
+      pillColor: '#4338CA',
+      onClick: () => { setActiveTab('REVIEW'); setCurrentPage(0); }
+    },
+    {
+      key: 'BATCHES',
+      label: 'Payment Batches',
+      count: batches.length,
+      icon: Layers,
+      activeColor: '#2563EB',
+      pillBg: '#DBEAFE',
+      pillColor: '#1D4ED8',
+      onClick: () => { setActiveTab('BATCHES'); setSelectedRecords(new Set()); }
+    },
+    {
+      key: 'HISTORY',
+      label: 'Payment History',
+      count: null,
+      icon: FileCheck2,
+      activeColor: '#059669',
+      onClick: () => { setActiveTab('HISTORY'); setSelectedRecords(new Set()); }
+    }
+  ]), [summary, batches.length]);
 
   // Helper to generate pagination page numbers layout
   const getPageNumbers = () => {
@@ -821,61 +879,25 @@ const PaymentControlCenter = () => {
   }, [customersData.content, selectedRecords]);
 
   return (
-    <div className="page-wrapper" style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '1.75rem 2rem 3.5rem 2rem' }}>
+    <div className="page-wrapper" style={{ minHeight: '100vh', background: 'var(--bg-primary)', padding: '1.5rem 2rem 3.5rem 2rem' }}>
       {/* ── HEADER ───────────────────────────────────────────────────── */}
-      <div style={{ marginBottom: '1.75rem', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', marginBottom: '0.35rem' }}>
-            <div style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: '16px',
-              background: 'rgba(0, 122, 255, 0.1)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: '1px solid rgba(0, 122, 255, 0.2)',
-              boxShadow: '0 4px 14px rgba(0, 122, 255, 0.15)'
-            }}>
-              <CreditCard size={24} style={{ color: '#007AFF' }} />
-            </div>
-            <div>
-              <h1 style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
-                Payment Control Center
-              </h1>
-            </div>
-          </div>
-          <p style={{ color: '#64748B', fontSize: '0.9rem', margin: 0, fontWeight: 500 }}>
-            Central Enterprise Payment Verification, Month-Wise Settlement & Batch Approval Console
-          </p>
-        </div>
-
-        {/* Global Toolbar Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+      <PageHeader
+        icon={CreditCard}
+        accent="blue"
+        eyebrow="Settlement Console • Eastern Province"
+        title="Payment Control Center"
+        subtitle="Central enterprise payment verification, month-wise settlement & batch approval console."
+        actions={
           <button
+            type="button"
             onClick={handleRefresh}
-            className="btn"
-            style={{
-              background: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              color: '#0F172A',
-              padding: '0.6rem 1.25rem',
-              borderRadius: '9999px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '0.86rem',
-              boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-              transition: 'all 0.2s ease'
-            }}
+            className="ph-action-btn"
           >
-            <RefreshCw size={15} className={loading || actionLoading ? 'animate-spin' : ''} style={{ color: '#007AFF' }} />
+            <RefreshCw size={14} className={loading || actionLoading ? 'animate-spin' : ''} style={{ color: '#2563EB' }} />
             <span>Refresh</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* ── 1. CANONICAL SUMMARY CARDS (6 CARDS IN EXACT ORDER) ──────── */}
       {(() => {
@@ -1133,148 +1155,72 @@ const PaymentControlCenter = () => {
         );
       })()}
 
-      {/* ── 2. FILTER BAR & DIVISION CONTROLS ─────────────────────────── */}
-      <div style={{
-        background: '#FFFFFF',
-        borderRadius: '24px',
-        padding: '1.25rem 1.5rem',
-        marginBottom: '1.5rem',
-        border: '1px solid rgba(226, 232, 240, 0.75)',
-        boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem'
-      }}>
-        {/* Upper Filter Row: Month, Division, Search */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.85rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.85rem' }}>
-            {/* Billing Month Selector */}
+      {/* ── 2. COMPACT UNIFIED FILTER & SEARCH TOOLBAR ────────────────── */}
+      <div className="cd-toolbar-card" style={{ marginBottom: '0.85rem' }}>
+        {/* Row 1: Search, Billing Month, Division */}
+        <div className="cd-toolbar-row" style={{ justifyContent: 'space-between' }}>
+          <div className="cd-search-input-wrap" style={{ flex: '1 1 260px', minWidth: '230px' }}>
+            <Search size={14} className="cd-search-icon" />
+            <input
+              type="text"
+              className="cd-search-input"
+              placeholder="Search Account No or Customer Name..."
+              value={searchQuery}
+              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(0); }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                className="cd-search-clear-btn"
+                onClick={() => { setSearchQuery(''); setCurrentPage(0); }}
+                title="Clear search"
+                aria-label="Clear search"
+              >
+                <X size={11} />
+              </button>
+            )}
+          </div>
+
+          <div className="cd-toolbar-cluster">
             <CustomSelect
               label="Month"
               value={billingPeriod}
               onChange={(val) => { setBillingPeriod(val); setCurrentPage(0); }}
               options={monthOptions}
               icon={Calendar}
+              size="md"
             />
 
-            {/* Division Segmented Control Pills */}
-            <div style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              background: '#F1F5F9',
-              borderRadius: '9999px',
-              padding: '3px',
-              gap: '2px',
-              border: '1px solid #E2E8F0'
-            }}>
-              <Building size={14} style={{ color: '#64748B', marginLeft: '0.5rem', marginRight: '0.2rem' }} />
-              {DIVISIONS.map(div => {
-                const isActive = division === div;
-                return (
-                  <button
-                    key={div}
-                    onClick={() => { setDivision(div); setCurrentPage(0); }}
-                    style={{
-                      background: isActive ? '#FFFFFF' : 'transparent',
-                      border: 'none',
-                      color: isActive ? '#007AFF' : '#64748B',
-                      boxShadow: isActive ? '0 1px 4px rgba(15, 23, 42, 0.08)' : 'none',
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: '9999px',
-                      fontSize: '0.82rem',
-                      fontWeight: isActive ? 700 : 500,
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease',
-                      whiteSpace: 'nowrap'
-                    }}
-                  >
-                    {div}
-                  </button>
-                );
-              })}
+            <div className="cd-toolbar-cluster" style={{ gap: '0.4rem' }}>
+              <span className="cd-toolbar-label">
+                <Building size={12} /> Division:
+              </span>
+              <div className="cd-segmented">
+                {DIVISIONS.map(div => {
+                  const isActive = division === div;
+                  return (
+                    <button
+                      key={div}
+                      type="button"
+                      onClick={() => { setDivision(div); setCurrentPage(0); }}
+                      className={`cd-seg-btn${isActive ? ' is-active-blue' : ''}`}
+                    >
+                      {div === 'ALL' ? 'All' : div}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-
-          {/* Search Box */}
-          <div
-            className="pcc-search-box"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              background: '#FFFFFF',
-              borderRadius: '9999px',
-              padding: '0.4rem 1rem',
-              border: searchFocused ? '1.5px solid #007AFF' : '1px solid #CBD5E1',
-              boxShadow: searchFocused
-                ? '0 0 0 3px rgba(0, 122, 255, 0.12)'
-                : 'none',
-              minWidth: '290px',
-              height: '38px',
-              transition: 'all 0.2s ease'
-            }}
-          >
-            <Search
-              size={15}
-              className="pcc-search-icon"
-              style={{
-                color: searchFocused ? '#007AFF' : '#94A3B8',
-                marginRight: '0.5rem',
-                flexShrink: 0,
-                transition: 'all 0.2s ease'
-              }}
-            />
-            <input
-              type="text"
-              className="search-bar-input-override pcc-search-input"
-              placeholder="Search Account No or Customer Name..."
-              value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(0); }}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                boxShadow: 'none',
-                color: '#0F172A',
-                fontSize: '0.84rem',
-                width: '100%',
-                padding: 0
-              }}
-            />
-            {searchQuery && (
-              <X
-                size={14}
-                style={{
-                  color: '#94A3B8',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  transition: 'color 0.2s ease'
-                }}
-                onClick={() => setSearchQuery('')}
-              />
-            )}
           </div>
         </div>
 
-        {/* Lower Filter Row: Detailed Criteria Filters */}
-        <div style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '0.75rem',
-          paddingTop: '0.85rem',
-          borderTop: '1px solid #F1F5F9'
-        }}>
-          {/* Left: Filter Pills */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748B', marginRight: '0.2rem' }}>
-              <Filter size={13} />
-              <span style={{ fontSize: '0.76rem', fontWeight: 700, letterSpacing: '0.02em', textTransform: 'uppercase' }}>Filters</span>
-            </div>
+        {/* Row 2: Detailed Criteria Filters + Multi-Payment + Conditional Reset */}
+        <div className="cd-toolbar-row cd-toolbar-row--secondary">
+          <div className="cd-toolbar-cluster" style={{ gap: '0.45rem' }}>
+            <span className="cd-toolbar-label">
+              <Filter size={12} /> Filters:
+            </span>
 
-            {/* Payment Status Filter */}
             <CustomSelect
               label="Payment"
               value={statusFilter}
@@ -1282,7 +1228,6 @@ const PaymentControlCenter = () => {
               options={paymentStatusOptions}
             />
 
-            {/* Validation Status Filter */}
             <CustomSelect
               label="Validation"
               value={validationFilter}
@@ -1290,7 +1235,6 @@ const PaymentControlCenter = () => {
               options={validationOptions}
             />
 
-            {/* Hold Reason Filter */}
             <CustomSelect
               label="Hold Reason"
               value={holdReasonFilter}
@@ -1298,7 +1242,6 @@ const PaymentControlCenter = () => {
               options={holdReasonOptions}
             />
 
-            {/* Net Type Filter */}
             <CustomSelect
               label="Net Type"
               value={netTypeFilter}
@@ -1306,220 +1249,69 @@ const PaymentControlCenter = () => {
               options={netTypeOptions}
             />
 
-            {/* Multi-Payment Customers Filter Toggle */}
             <button
+              type="button"
               onClick={() => { setMultiPaymentFilter(!multiPaymentFilter); setCurrentPage(0); }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                background: multiPaymentFilter ? 'rgba(88, 86, 214, 0.12)' : '#F8FAFC',
-                border: multiPaymentFilter ? '1px solid #5856D6' : '1px solid #E2E8F0',
-                color: multiPaymentFilter ? '#5856D6' : '#475569',
-                padding: '0.3rem 0.85rem',
-                borderRadius: '9999px',
-                fontSize: '0.78rem',
-                fontWeight: multiPaymentFilter ? 700 : 600,
-                cursor: 'pointer',
-                boxShadow: multiPaymentFilter ? '0 2px 8px rgba(88, 86, 214, 0.15)' : 'none',
-                transition: 'all 0.15s ease',
-                whiteSpace: 'nowrap'
-              }}
+              className={`cd-multi-toggle${multiPaymentFilter ? ' is-active' : ''}`}
               title="Show only customers with multiple payment records (e.g. released hold payments + current cycle)"
             >
-              <Layers size={13} style={{ color: multiPaymentFilter ? '#5856D6' : '#64748B' }} />
-              <span>Multi-Payment ({summary.multiPaymentCustomersCount || 0})</span>
-              {multiPaymentFilter && <Check size={12} style={{ color: '#5856D6' }} />}
+              <Layers size={12} />
+              <span>Multi-Payment ({(summary.multiPaymentCustomersCount || 0).toLocaleString()})</span>
+              {multiPaymentFilter && <Check size={12} />}
             </button>
           </div>
 
-          {/* Right: Reset Filters button */}
-          <button
-            onClick={handleResetFilters}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              background: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#F1F5F9' : 'transparent',
-              border: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '1px solid #CBD5E1' : '1px solid transparent',
-              color: (statusFilter !== 'ALL' || validationFilter !== 'ALL' || holdReasonFilter !== 'ALL' || netTypeFilter !== 'ALL' || multiPaymentFilter || division !== 'ALL' || billingPeriod !== 'ALL' || searchQuery) ? '#1E293B' : '#94A3B8',
-              borderRadius: '9999px',
-              padding: '0.3rem 0.8rem',
-              fontSize: '0.78rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.15s ease',
-              whiteSpace: 'nowrap'
-            }}
-            title="Reset all filters and search"
-          >
-            <RotateCcw size={12} />
-            <span>Reset Filters</span>
-          </button>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="cd-reset-btn"
+              style={{ height: '30px', padding: '0 0.65rem' }}
+              title="Reset all filters and search"
+            >
+              <RotateCcw size={12} />
+              <span>Reset</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* ── 3. WORKFLOW TABS (Apple Segmented Pill Slider) ──────────────── */}
-      <div style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-        backgroundColor: '#F1F5F9',
-        padding: '4px',
-        borderRadius: '9999px',
-        border: '1px solid rgba(226, 232, 240, 0.8)',
-        marginBottom: '1.5rem',
-        overflowX: 'auto',
-        maxWidth: '100%'
-      }}>
-        {/* Tab 1: ALL */}
-        <button
-          onClick={() => { setActiveTab('ALL'); setCurrentPage(0); }}
-          style={{
-            background: activeTab === 'ALL' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'ALL' ? '#0F172A' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'ALL' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'ALL' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <User size={14} />
-          <span>All Records ({summary.totalCustomers || summary.customerCount || 0})</span>
-        </button>
-
-        {/* Tab 2: READY */}
-        <button
-          onClick={() => { setActiveTab('READY'); setCurrentPage(0); }}
-          style={{
-            background: activeTab === 'READY' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'READY' ? '#34C759' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'READY' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'READY' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <CheckCircle2 size={14} />
-          <span>Payment Ready ({summary.paymentReadyCount})</span>
-        </button>
-
-        {/* Tab 3: ON_HOLD */}
-        <button
-          onClick={() => { setActiveTab('ON_HOLD'); setCurrentPage(0); }}
-          style={{
-            background: activeTab === 'ON_HOLD' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'ON_HOLD' ? '#FF9500' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'ON_HOLD' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'ON_HOLD' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <AlertTriangle size={14} />
-          <span>On Hold ({summary.onHoldCount})</span>
-        </button>
-
-        {/* Tab 4: REVIEW */}
-        <button
-          onClick={() => { setActiveTab('REVIEW'); setCurrentPage(0); }}
-          style={{
-            background: activeTab === 'REVIEW' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'REVIEW' ? '#5856D6' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'REVIEW' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'REVIEW' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <Clock size={14} />
-          <span>Requires Review ({summary.reviewCount})</span>
-        </button>
-
-        {/* Tab 5: BATCHES */}
-        <button
-          onClick={() => { setActiveTab('BATCHES'); setSelectedRecords(new Set()); }}
-          style={{
-            background: activeTab === 'BATCHES' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'BATCHES' ? '#007AFF' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'BATCHES' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'BATCHES' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <Layers size={14} />
-          <span>Payment Batches ({batches.length})</span>
-        </button>
-
-        {/* Tab 6: HISTORY */}
-        <button
-          onClick={() => { setActiveTab('HISTORY'); setSelectedRecords(new Set()); }}
-          style={{
-            background: activeTab === 'HISTORY' ? '#FFFFFF' : 'transparent',
-            border: 'none',
-            color: activeTab === 'HISTORY' ? '#34C759' : '#64748B',
-            padding: '0.45rem 1rem',
-            borderRadius: '9999px',
-            fontSize: '0.82rem',
-            fontWeight: activeTab === 'HISTORY' ? 700 : 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.4rem',
-            boxShadow: activeTab === 'HISTORY' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-            transition: 'all 0.15s ease',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          <FileCheck2 size={14} />
-          <span>Payment History</span>
-        </button>
+      {/* ── 3. COMPACT WORKFLOW TABS ────────────────────────────────────── */}
+      <div className="cd-workflow-tabs" role="tablist" aria-label="Payment workflow views">
+        {workflowTabs.map((tab) => {
+          const IconComp = tab.icon;
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={tab.onClick}
+              className={`cd-workflow-tab${isActive ? ' is-active' : ''}`}
+              style={isActive ? { color: tab.activeColor } : undefined}
+            >
+              <IconComp size={13} />
+              <span>{tab.label}</span>
+              {tab.count !== null && (
+                <span
+                  className="cd-workflow-count"
+                  style={{
+                    background: isActive ? tab.pillBg : '#E2E8F0',
+                    color: isActive ? tab.pillColor : '#475569',
+                  }}
+                >
+                  {Number(tab.count).toLocaleString()}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* ── 4. MAIN DATA TABLE (ALL, READY, ON_HOLD, REVIEW) ──────────── */}
       {activeTab !== 'BATCHES' && activeTab !== 'HISTORY' && (
-        <div style={{ background: '#FFFFFF', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem' }}>
+        <div style={{ background: '#FFFFFF', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem' }}>
           {/* Table Header Controls */}
           <div style={{
             padding: '0.85rem 1.25rem',

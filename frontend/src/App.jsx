@@ -1,6 +1,10 @@
 import { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+
+const Router = typeof window !== 'undefined' && window.location.protocol === 'file:'
+  ? HashRouter
+  : BrowserRouter;
 
 // Pages & Components
 import Sidebar from './components/Sidebar';
@@ -51,7 +55,7 @@ const App = () => {
   const { user } = useAuth();
 
   return (
-    <BrowserRouter>
+    <Router>
       <Suspense fallback={<RouteLoader />}>
         <Routes>
         {/* Public Routes */}
@@ -143,7 +147,7 @@ const App = () => {
         <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </BrowserRouter>
+    </Router>
   );
 };
 

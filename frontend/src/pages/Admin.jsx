@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
-  ShieldAlert, 
+  ShieldAlert,
+  ShieldCheck,
   Users, 
   ListTodo, 
   UserPlus, 
@@ -22,6 +23,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import StagingReview from './StagingReview';
+import PageHeader from '../components/PageHeader';
 
 // Client-side Hash Cache for instant 0ms tab switching and audit log rendering
 const auditLogsHashCache = new Map();
@@ -412,41 +414,14 @@ const Admin = () => {
   }
 
   return (
-    <div className="page-wrapper animate-fade-in" style={{ padding: '1.75rem 2rem 3.5rem 2rem' }}>
-      <button 
-        onClick={() => navigate('/')} 
-        className="back-btn"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.45rem',
-          padding: '0.5rem 1.25rem',
-          borderRadius: '9999px',
-          border: '1px solid rgba(226, 232, 240, 0.8)',
-          backgroundColor: '#ffffff',
-          color: '#0f172a',
-          fontSize: '0.84rem',
-          fontWeight: 600,
-          cursor: 'pointer',
-          boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-          transition: 'all 0.15s ease',
-          marginBottom: '1.25rem'
-        }}
-      >
-        <ArrowLeft size={15} style={{ color: '#007aff' }} />
-        <span>Back to Dashboard</span>
-      </button>
-
-      <div className="page-header" style={{ marginBottom: '1.75rem' }}>
-        <div>
-          <h1 className="page-title" style={{ fontSize: '1.9rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.03em', margin: 0 }}>
-            Admin Management Panel
-          </h1>
-          <p className="page-subtitle" style={{ color: '#64748B', fontSize: '0.9rem', margin: '0.35rem 0 0 0', fontWeight: 500 }}>
-            Configure system users, assign role-based access control, and manage billing change requests.
-          </p>
-        </div>
-      </div>
+    <div className="page-wrapper animate-fade-in" style={{ padding: '1.5rem 2rem 3.5rem 2rem' }}>
+      <PageHeader
+        icon={ShieldCheck}
+        accent="indigo"
+        eyebrow="System Governance"
+        title="Admin Management Panel"
+        subtitle="Configure system users, assign role-based access control, and manage billing change requests."
+      />
 
       {userError && (
         <div className="login-error" style={{ marginBottom: '1.5rem', borderRadius: '16px' }}>

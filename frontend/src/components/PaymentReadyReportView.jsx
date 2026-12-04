@@ -17,6 +17,7 @@ import {
   ChevronsLeft,
   ChevronsRight
 } from 'lucide-react';
+import ModernSelect from './ModernSelect';
 
 const PaymentReadyReportView = ({ authFetch, showToast }) => {
   // Filter States
@@ -231,7 +232,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
   const endIndex = isAll ? totalRows : Math.min(validCurrentPage * effectivePageSize, totalRows);
 
   return (
-    <div className="payment-ready-container animate-fade-in">
+    <div className="payment-ready-container animate-fade-in" style={{ minWidth: 0, width: '100%', maxWidth: '100%', flex: 1, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
       <style>{`
         /* Landscape Print Rules */
         @media print {
@@ -285,7 +286,84 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
           }
         }
 
+        .payment-ready-container,
+        .payment-ready-container > div {
+          min-width: 0;
+          box-sizing: border-box;
+        }
+
+        .payment-ready-filter-grid {
+          margin-top: 1rem;
+          padding-top: 1rem;
+          border-top: 1px solid #F1F5F9;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+          gap: 0.75rem;
+          align-items: flex-end;
+        }
+
+        .payment-ready-filter-grid > div {
+          min-width: 0;
+        }
+
+        .pr-filter-input {
+          width: 100%;
+          height: 38px;
+          font-size: 0.82rem;
+          font-weight: 500;
+          padding-left: 2.15rem;
+          padding-right: 0.75rem;
+          border-radius: 10px;
+          border: 1px solid #E2E8F0;
+          background-color: #F8FAFC;
+          color: #0F172A;
+          outline: none;
+          box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+          transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .pr-filter-input:hover {
+          background-color: #FFFFFF;
+          border-color: #CBD5E1;
+        }
+
+        .pr-filter-input:focus {
+          background-color: #FFFFFF;
+          border-color: #2563EB;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .payment-ready-kpi-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+          gap: 1rem;
+          margin-bottom: 1.15rem;
+          width: 100%;
+          min-width: 0;
+        }
+
+        .payment-ready-kpi-card {
+          background: #ffffff;
+          border: 1px solid rgba(226, 232, 240, 0.75);
+          border-radius: 20px;
+          padding: 1.15rem 1.25rem;
+          box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+          transition: all 0.2s ease;
+          display: flex;
+          justify-content: space-between;
+          align-items: flex-start;
+          gap: 0.75rem;
+          min-width: 0;
+          box-sizing: border-box;
+        }
+
+        .payment-ready-kpi-card > div:first-child {
+          min-width: 0;
+        }
+
         .slip-table-container {
+          width: 100%;
+          max-width: 100%;
           overflow-x: auto;
           background: #ffffff;
           border-radius: 6px;
@@ -296,13 +374,20 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
           width: 100%;
           border-collapse: collapse;
           font-family: Arial, -apple-system, BlinkMacSystemFont, sans-serif;
-          font-size: 11px;
+          font-size: 10.25px;
           color: #1a202c;
+          font-variant-numeric: tabular-nums;
         }
 
         .slip-table th, .slip-table td {
           border: 1px solid #cbd5e1;
-          padding: 5px 6px;
+          padding: 4px 4px;
+        }
+
+        .slip-table td.cell-center,
+        .slip-table td.cell-right,
+        .slip-table td.exp-code-cell {
+          white-space: nowrap;
         }
 
         .slip-table thead th {
@@ -311,7 +396,7 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
           font-weight: 700;
           text-align: center;
           vertical-align: middle;
-          font-size: 10.5px;
+          font-size: 9.75px;
           line-height: 1.2;
         }
 
@@ -347,61 +432,48 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
       <div 
         className="no-print" 
         style={{ 
-          padding: '1.4rem 1.65rem', 
-          marginBottom: '1.5rem', 
+          padding: '1rem 1.25rem', 
+          marginBottom: '1rem', 
           background: '#ffffff', 
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '24px',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)'
+          border: '1px solid #E2E8F0',
+          borderRadius: '14px',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)'
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em', margin: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0F172A', letterSpacing: '-0.02em', margin: 0 }}>
                 Payment Ready Report
               </h2>
               <span style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                padding: '3px 10px',
-                borderRadius: '9999px',
-                fontSize: '0.72rem',
+                padding: '2px 9px',
+                borderRadius: '6px',
+                fontSize: '0.7rem',
                 fontWeight: 700,
-                backgroundColor: '#ecfdf5',
+                backgroundColor: '#ECFDF5',
                 color: '#059669',
-                border: '1px solid #a7f3d0'
+                border: '1px solid #A7F3D0'
               }}>
-                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }}></span>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', display: 'inline-block' }}></span>
                 STATUS: READY
                 <Lock size={11} style={{ marginLeft: '1px', opacity: 0.8 }} />
               </span>
             </div>
-            <p style={{ fontSize: '0.86rem', color: '#64748b', margin: '4px 0 0 0', fontWeight: 500 }}>
+            <p style={{ fontSize: '0.81rem', color: '#64748B', margin: '3px 0 0 0', fontWeight: 400 }}>
               Authoritative slip transaction listing of accounts validated and ready for payment disbursement.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
             <button
+              type="button"
               onClick={handleExportExcel}
               disabled={exportingExcel || isPrinting || loading || records.length === 0}
-              className="btn btn-secondary"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1.25rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                cursor: (exportingExcel || isPrinting || loading || records.length === 0) ? 'not-allowed' : 'pointer'
-              }}
+              className="ph-action-btn"
             >
               {exportingExcel ? (
                 <>
@@ -410,211 +482,130 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
                 </>
               ) : (
                 <>
-                  <FileSpreadsheet size={15} style={{ color: '#34c759' }} />
+                  <FileSpreadsheet size={14} style={{ color: '#16A34A' }} />
                   <span>Export Excel</span>
                 </>
               )}
             </button>
 
             <button
+              type="button"
               onClick={handlePrint}
               disabled={isPrinting || exportingExcel || loading || records.length === 0}
-              className="btn btn-secondary"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1.25rem',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                cursor: (isPrinting || exportingExcel || loading || records.length === 0) ? 'not-allowed' : 'pointer'
-              }}
+              className="ph-action-btn"
             >
               {isPrinting ? (
                 <>
-                  <RefreshCw size={14} className="animate-spin" style={{ color: '#007aff' }} />
+                  <RefreshCw size={14} className="animate-spin" style={{ color: '#2563EB' }} />
                   <span>Generating PDF...</span>
                 </>
               ) : (
                 <>
-                  <Download size={14} style={{ color: '#5856d6' }} />
+                  <Download size={14} style={{ color: '#4F46E5' }} />
                   <span>Export PDF</span>
                 </>
               )}
             </button>
 
             <button
+              type="button"
               onClick={handlePrint}
               disabled={isPrinting || exportingExcel || loading || records.length === 0}
-              className="btn btn-primary"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                padding: '0.55rem 1.35rem',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                backgroundColor: '#007aff',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '9999px',
-                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
-                cursor: (isPrinting || exportingExcel || loading || records.length === 0) ? 'not-allowed' : 'pointer'
-              }}
+              className="ph-action-btn ph-action-btn--primary"
             >
-              <Printer size={15} />
+              <Printer size={14} />
               <span>Print Report</span>
             </button>
           </div>
         </div>
 
         {/* Filter Toolbar */}
-        <div style={{
-          marginTop: '1.25rem',
-          paddingTop: '1.25rem',
-          borderTop: '1px solid #f1f5f9',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
-          gap: '1rem',
-          alignItems: 'flex-end'
-        }}>
+        <div className="payment-ready-filter-grid">
           {/* Billing Month Dropdown */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
               Billing Month
             </label>
-            <select
+            <ModernSelect
+              ariaLabel="Billing Month"
+              icon={Calendar}
               value={billingMonth}
-              onChange={(e) => setBillingMonth(e.target.value)}
-              style={{
-                width: '100%',
-                height: '42px',
-                fontSize: '0.85rem',
-                borderRadius: '9999px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-                padding: '0 1rem',
-                color: '#0f172a',
-                outline: 'none',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              <option value="ALL">All Billing Months</option>
-              {availableMonths.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
+              onChange={(val) => setBillingMonth(val)}
+              options={[
+                { value: 'ALL', label: 'All Billing Months' },
+                ...availableMonths.map((m) => ({ value: m, label: m }))
+              ]}
+            />
           </div>
 
           {/* Division Dropdown */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
               Division
             </label>
-            <select
+            <ModernSelect
+              ariaLabel="Division"
+              icon={Building}
               value={division}
-              onChange={(e) => setDivision(e.target.value)}
-              style={{
-                width: '100%',
-                height: '42px',
-                fontSize: '0.85rem',
-                borderRadius: '9999px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-                padding: '0 1rem',
-                color: '#0f172a',
-                outline: 'none',
-                transition: 'all 0.15s ease'
-              }}
-            >
-              {divisionsList.map((d) => (
-                <option key={d} value={d}>
-                  {d === 'ALL' ? 'All Divisions' : d}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setDivision(val)}
+              options={divisionsList.map((d) => ({
+                value: d,
+                label: d === 'ALL' ? 'All Divisions' : d
+              }))}
+            />
           </div>
 
           {/* Account Number Search */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
               Account Number
             </label>
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
+                className="pr-filter-input"
                 placeholder="Search Account No..."
                 value={accountNo}
                 onChange={(e) => setAccountNo(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchReport()}
-                style={{
-                  width: '100%',
-                  height: '42px',
-                  fontSize: '0.85rem',
-                  paddingLeft: '2.3rem',
-                  paddingRight: '1rem',
-                  borderRadius: '9999px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#0f172a',
-                  outline: 'none',
-                  transition: 'all 0.15s ease'
-                }}
               />
-              <Search size={14} style={{ position: 'absolute', left: '12px', top: '14px', color: '#94a3b8' }} />
+              <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }} />
             </div>
           </div>
 
           {/* Customer Name Search */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
               Customer Name
             </label>
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
+                className="pr-filter-input"
                 placeholder="Search Customer Name..."
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && fetchReport()}
-                style={{
-                  width: '100%',
-                  height: '42px',
-                  fontSize: '0.85rem',
-                  paddingLeft: '2.3rem',
-                  paddingRight: '1rem',
-                  borderRadius: '9999px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#ffffff',
-                  color: '#0f172a',
-                  outline: 'none',
-                  transition: 'all 0.15s ease'
-                }}
               />
-              <Search size={14} style={{ position: 'absolute', left: '12px', top: '14px', color: '#94a3b8' }} />
+              <Search size={14} style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }} />
             </div>
           </div>
 
           {/* Payment Status (Locked Display) */}
           <div>
-            <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '0.69rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '5px' }}>
               Payment Status
             </label>
             <div style={{
-              height: '42px',
+              height: '38px',
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              padding: '0 16px',
-              background: '#f8fafc',
-              border: '1px solid #cbd5e1',
-              borderRadius: '9999px',
-              fontSize: '0.82rem',
+              padding: '0 12px',
+              background: '#ECFDF5',
+              border: '1px solid #A7F3D0',
+              borderRadius: '10px',
+              fontSize: '0.8rem',
               fontWeight: 600,
               color: '#059669'
             }}>
@@ -626,28 +617,19 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
           {/* Refresh / Apply Button */}
           <div>
             <button
+              type="button"
               onClick={fetchReport}
               disabled={loading}
-              className="btn btn-secondary"
+              className="ph-action-btn"
               style={{
                 width: '100%',
-                height: '42px',
-                display: 'flex',
-                alignItems: 'center',
+                height: '38px',
                 justifyContent: 'center',
-                gap: '6px',
-                fontSize: '0.86rem',
-                fontWeight: 600,
-                backgroundColor: '#ffffff',
-                border: '1px solid rgba(226, 232, 240, 0.8)',
-                borderRadius: '9999px',
-                color: '#0f172a',
-                cursor: loading ? 'not-allowed' : 'pointer',
-                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-                transition: 'all 0.15s ease'
+                borderRadius: '10px',
+                fontSize: '0.82rem',
               }}
             >
-              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: '#007aff' }} />
+              <RefreshCw size={14} className={loading ? 'animate-spin' : ''} style={{ color: '#2563EB' }} />
               <span>Apply Filters</span>
             </button>
           </div>
@@ -656,106 +638,60 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
 
       {/* Summary KPI Ribbon */}
       <div 
-        className="metrics-grid no-print" 
-        style={{ 
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', 
-          gap: '1rem',
-          marginBottom: '1.5rem' 
-        }}
+        className="metrics-grid payment-ready-kpi-grid no-print" 
       >
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '20px',
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-          transition: 'all 0.2s ease',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start'
-        }}>
+        <div className="payment-ready-kpi-card">
           <div>
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               PAYMENT READY CUSTOMERS
             </span>
-            <span style={{ fontSize: '1.45rem', fontWeight: 800, color: '#34c759', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#34c759', fontVariantNumeric: 'tabular-nums' }}>
               {summary.totalPaymentReadyCustomers || 0}
             </span>
           </div>
-          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(52, 199, 89, 0.1)', color: '#34c759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '14px', background: 'rgba(52, 199, 89, 0.1)', color: '#34c759', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CheckCircle2 size={20} />
           </div>
         </div>
 
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '20px',
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-          transition: 'all 0.2s ease',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start'
-        }}>
+        <div className="payment-ready-kpi-card">
           <div>
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               TOTAL AMOUNT (GROSS)
             </span>
-            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#007aff', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#007aff', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
               LKR {formatAlwaysNumber(summary.totalAmountSum)}
             </span>
           </div>
-          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(0, 122, 255, 0.1)', color: '#007aff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '14px', background: 'rgba(0, 122, 255, 0.1)', color: '#007aff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <DollarSign size={20} />
           </div>
         </div>
 
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '20px',
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-          transition: 'all 0.2s ease',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start'
-        }}>
+        <div className="payment-ready-kpi-card">
           <div>
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               TOTAL SET OFF &amp; STAMP
             </span>
-            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#ff9500', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#ff9500', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
               LKR {formatAlwaysNumber((summary.totalBillSetOffSum || 0) + (summary.totalStampDutySum || 0))}
             </span>
           </div>
-          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(255, 149, 0, 0.1)', color: '#ff9500', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '14px', background: 'rgba(255, 149, 0, 0.1)', color: '#ff9500', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Building size={20} />
           </div>
         </div>
 
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '20px',
-          padding: '1.25rem 1.4rem',
-          boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-          transition: 'all 0.2s ease',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start'
-        }}>
+        <div className="payment-ready-kpi-card">
           <div>
             <span style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '4px' }}>
               NET PAYABLE (L9001)
             </span>
-            <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#5856d6', fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontSize: '1.3rem', fontWeight: 800, color: '#5856d6', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>
               LKR {formatAlwaysNumber(summary.totalAmountPayableSum)}
             </span>
           </div>
-          <div style={{ width: '42px', height: '42px', borderRadius: '14px', background: 'rgba(88, 86, 214, 0.1)', color: '#5856d6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ width: '40px', height: '40px', flexShrink: 0, borderRadius: '14px', background: 'rgba(88, 86, 214, 0.1)', color: '#5856d6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <FileText size={20} />
           </div>
         </div>
@@ -763,13 +699,18 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
 
       {/* Slip Transaction Listing Presentation Card (Exact Reference Reproduction) */}
       <div className="slip-wrapper card" style={{
-        padding: '1.75rem',
+        padding: '1.25rem 1.35rem',
         background: '#ffffff',
-        borderRadius: '24px',
         border: '1px solid rgba(226, 232, 240, 0.75)',
         boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
-        borderRadius: '12px'
+        borderRadius: '16px',
+        minWidth: 0,
+        width: '100%',
+        maxWidth: '100%',
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        boxSizing: 'border-box'
       }}>
         {/* Slip Header Banner */}
         <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
@@ -788,6 +729,8 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
             fontSize: '10.5px',
             fontWeight: 700,
             color: '#334155'
@@ -834,28 +777,28 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
             <table className="slip-table">
               <thead>
                 <tr>
-                  <th rowSpan="2" style={{ width: '35px' }}>S.No</th>
-                  <th rowSpan="2" style={{ width: '85px' }}>Account No:</th>
-                  <th rowSpan="2" style={{ minWidth: '150px' }}>Customer Name</th>
-                  <th rowSpan="2" style={{ width: '70px' }}>Ref No:</th>
-                  <th colSpan="2" style={{ width: '150px' }}>Bill Period</th>
-                  <th colSpan="3" style={{ width: '135px' }}>Units (KWh)</th>
-                  <th rowSpan="2" style={{ width: '55px' }}>Unit Cost</th>
-                  <th rowSpan="2" style={{ width: '50px' }}>Exp. Code</th>
-                  <th rowSpan="2" style={{ width: '50px' }}>Bank Code</th>
-                  <th rowSpan="2" style={{ width: '50px' }}>Branch Code</th>
-                  <th rowSpan="2" style={{ width: '95px' }}>Account No:</th>
-                  <th rowSpan="2" style={{ width: '85px' }}>Total Amount</th>
-                  <th rowSpan="2" style={{ width: '70px' }}>Bill Set off</th>
-                  <th rowSpan="2" style={{ width: '65px' }}>Stamp Duty<br/>L5229</th>
-                  <th rowSpan="2" style={{ width: '90px' }}>Amount Payable<br/>L9001</th>
+                  <th rowSpan="2" style={{ width: '2.8%' }}>S.No</th>
+                  <th rowSpan="2" style={{ width: '6.8%' }}>Account No:</th>
+                  <th rowSpan="2" style={{ width: '14.5%', minWidth: '105px' }}>Customer Name</th>
+                  <th rowSpan="2" style={{ width: '5.2%' }}>Ref No:</th>
+                  <th colSpan="2" style={{ width: '12.4%' }}>Bill Period</th>
+                  <th colSpan="3" style={{ width: '12.9%' }}>Units (KWh)</th>
+                  <th rowSpan="2" style={{ width: '4.1%' }}>Unit<br/>Cost</th>
+                  <th rowSpan="2" style={{ width: '4.3%' }}>Exp.<br/>Code</th>
+                  <th rowSpan="2" style={{ width: '4.1%' }}>Bank<br/>Code</th>
+                  <th rowSpan="2" style={{ width: '4.3%' }}>Branch<br/>Code</th>
+                  <th rowSpan="2" style={{ width: '7.8%' }}>Account No:</th>
+                  <th rowSpan="2" style={{ width: '6.8%' }}>Total<br/>Amount</th>
+                  <th rowSpan="2" style={{ width: '5.4%' }}>Bill<br/>Set off</th>
+                  <th rowSpan="2" style={{ width: '5.2%' }}>Stamp Duty<br/>L5229</th>
+                  <th rowSpan="2" style={{ width: '7.4%' }}>Amount Payable<br/>L9001</th>
                 </tr>
                 <tr>
-                  <th style={{ width: '75px' }}>From</th>
-                  <th style={{ width: '75px' }}>To</th>
-                  <th style={{ width: '45px' }}>Imports</th>
-                  <th style={{ width: '45px' }}>Exports</th>
-                  <th style={{ width: '45px' }}>Net</th>
+                  <th style={{ width: '6.2%' }}>From</th>
+                  <th style={{ width: '6.2%' }}>To</th>
+                  <th style={{ width: '4.3%' }}>Imports</th>
+                  <th style={{ width: '4.3%' }}>Exports</th>
+                  <th style={{ width: '4.3%' }}>Net</th>
                 </tr>
               </thead>
               <tbody>
@@ -1047,6 +990,8 @@ const PaymentReadyReportView = ({ authFetch, showToast }) => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '0.5rem',
           fontSize: '10px',
           color: '#64748b'
         }}>

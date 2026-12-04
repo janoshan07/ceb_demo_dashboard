@@ -1,0 +1,58 @@
+{
+  "name": "ceb-billing-management",
+  "version": "1.0.0",
+  "description": "Ceylon Electricity Board - Customer Billing Management Desktop System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "build": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ceb.billing.portal",
+    "productName": "CEB Customer Billing Portal",
+    "copyright": "Copyright © 2026 Ceylon Electricity Board",
+    "directories": {
+      "output": "dist-installer-new"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "dist/**/*",
+      "!dist-installer{,/**/*}",
+      "!dist-installer-new{,/**/*}",
+      "!**/application-staging.properties",
+      "!**/prod_dump.sql",
+      "!**/backup_*.sql",
+      "!**/*.sql"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/target/billing-0.0.1-SNAPSHOT.jar",
+        "to": "backend/billing-0.0.1-SNAPSHOT.jar"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

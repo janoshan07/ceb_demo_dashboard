@@ -8,8 +8,8 @@ import {
   CreditCard, 
   BarChart3, 
   LogOut, 
-  ChevronLeft, 
-  ChevronRight
+  PanelLeftClose, 
+  PanelLeftOpen
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import edlLogo from '../assets/edl_logo.jpg';
@@ -72,12 +72,13 @@ const Sidebar = () => {
         </div>
 
         <button
+          type="button"
           className="sidebar-collapse-btn"
           onClick={toggleCollapse}
           title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           aria-label={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
-          {isCollapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+          {isCollapsed ? <PanelLeftOpen size={15} /> : <PanelLeftClose size={15} />}
         </button>
       </div>
 

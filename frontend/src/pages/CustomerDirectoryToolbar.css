@@ -1,0 +1,496 @@
+/* ============================================================
+   Customer Directory — Compact Professional Filter & Search Toolbar
+   ============================================================ */
+
+.cd-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.cd-status-chip {
+  height: 30px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cd-status-chip:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.cd-status-chip.is-active {
+  color: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+}
+
+.cd-status-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  font-size: 0.67rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+/* Unified Toolbar Card */
+.cd-toolbar-card {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  margin-bottom: 1.15rem;
+}
+
+.cd-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cd-toolbar-row--secondary {
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #F1F5F9;
+}
+
+/* Search Box */
+.cd-search-form {
+  flex: 1 1 260px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.cd-search-input-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
+.cd-search-icon {
+  position: absolute;
+  left: 0.65rem;
+  color: #94A3B8;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.cd-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 2rem 0 2rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: 0.8rem;
+  font-weight: 500;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-search-input::placeholder {
+  color: #94A3B8;
+  font-weight: 400;
+}
+
+.cd-search-input:focus {
+  background: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.cd-search-clear-btn {
+  position: absolute;
+  right: 0.45rem;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: none;
+  background: #E2E8F0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.cd-search-clear-btn:hover {
+  background: #CBD5E1;
+  color: #0F172A;
+}
+
+.cd-search-submit-btn {
+  height: 34px;
+  padding: 0 0.9rem;
+  border-radius: 8px;
+  border: 1px solid #2563EB;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cd-search-submit-btn:hover {
+  background: #1D4ED8;
+  border-color: #1D4ED8;
+}
+
+/* Inline Select Controls */
+.cd-select-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.cd-select-pill {
+  height: 34px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cd-select-pill:hover {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+}
+
+.cd-select-pill:focus-within {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.cd-select-pill.is-filtered {
+  border-color: #93C5FD;
+  background: #EFF6FF;
+}
+
+.cd-select-pill--sm {
+  height: 30px;
+  padding: 0 0.5rem;
+}
+
+.cd-select-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: #64748B;
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cd-select-pill.is-filtered .cd-select-prefix {
+  color: #1D4ED8;
+}
+
+.cd-select-native {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: right 0.1rem center;
+  background-size: 0.85rem;
+  padding: 0 1.25rem 0 0.1rem;
+  height: 100%;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #0F172A;
+  cursor: pointer;
+  outline: none;
+}
+
+.cd-select-native--sm {
+  font-size: 0.75rem;
+}
+
+/* Reset Button */
+.cd-reset-btn {
+  height: 34px;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid #FECACA;
+  background: #FEF2F2;
+  color: #DC2626;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cd-reset-btn:hover {
+  background: #FEE2E2;
+  border-color: #FCA5A5;
+}
+
+/* Secondary Row: Locations + Sort + View Mode */
+.cd-toolbar-cluster {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cd-toolbar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: #64748B;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cd-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: #F1F5F9;
+  padding: 2px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  flex-wrap: wrap;
+}
+
+.cd-seg-btn {
+  height: 26px;
+  padding: 0 0.6rem;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cd-seg-btn:hover {
+  color: #0F172A;
+}
+
+.cd-seg-btn.is-active-blue {
+  background: #2563EB;
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(37, 99, 235, 0.28);
+}
+
+.cd-seg-btn.is-active-white {
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.cd-sort-dir-btn {
+  height: 30px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cd-sort-dir-btn:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.cd-v-divider {
+  width: 1px;
+  height: 18px;
+  background: #E2E8F0;
+  margin: 0 0.1rem;
+}
+
+/* Payment Control Center — CustomSelect, Multi-Payment & Workflow Tabs */
+.cd-custom-select-btn {
+  height: 30px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cd-custom-select-btn--md {
+  height: 34px;
+  padding: 0 0.65rem;
+}
+
+.cd-custom-select-btn:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.cd-custom-select-btn.is-open {
+  border-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.cd-custom-select-btn.is-filtered {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+
+.cd-multi-toggle {
+  height: 30px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.cd-multi-toggle:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #0F172A;
+}
+
+.cd-multi-toggle.is-active {
+  background: #EEF2FF;
+  border-color: #818CF8;
+  color: #4338CA;
+}
+
+.cd-workflow-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #F1F5F9;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  margin-bottom: 0.9rem;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.cd-workflow-tab {
+  height: 29px;
+  padding: 0 0.65rem;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #64748B;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cd-workflow-tab:hover {
+  color: #0F172A;
+}
+
+.cd-workflow-tab.is-active {
+  background: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.cd-workflow-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.04rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+@media (max-width: 768px) {
+  .cd-v-divider {
+    display: none;
+  }
+  .cd-select-group {
+    width: 100%;
+  }
+  .cd-select-pill {
+    flex: 1 1 140px;
+  }
+  .cd-select-native {
+    width: 100%;
+  }
+}

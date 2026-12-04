@@ -44,11 +44,14 @@ Thumbs.db
 *.log
 *.log.*
 logs/
+**/logs/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+hs_err_pid*.log
+replay_pid*.log
 
 # --------------------------------------------------------------------
 # Backend - Maven & Spring Boot Specifics
@@ -62,43 +65,76 @@ target/
 *.zip
 *.tar.gz
 *.rar
-.mvn/wrapper/maven-wrapper.jar
+# Keep Maven Wrapper JAR trackable while ignoring other JARs
+!.mvn/wrapper/maven-wrapper.jar
+!**/.mvn/wrapper/maven-wrapper.jar
 .maven/
+backend/cp.txt
 
 # --------------------------------------------------------------------
-# Database Config & Temp Files
+# Database Backups, Dumps & Temp Files (Keep schema & migrations!)
 # --------------------------------------------------------------------
 *.db
 *.sqlite
+*.sqlite3
 .h2.db
+*.mv.db
+*.trace.db
 *.tmp
+*.temp
 *.bak
 *.backup
 *.dump
 *.sql.gz
 *.sql.zip
+*.sql.bz2
+*.sql.xz
 production-exports/
 production_exports/
+backups/
+**/backups/
+dumps/
+**/dumps/
 **/*-production-export.*
 **/*-prod-export.*
+prod_dump.sql
+**/prod_dump.sql
+*dump*.sql
+**/*dump*.sql
+*backup*.sql
+**/*backup*.sql
+prod_*.sql
+**/prod_*.sql
+*_prod.sql
+**/*_prod.sql
+!schema.sql
+!**/db/migration/*.sql
+!**/migrations/*.sql
 
 # --------------------------------------------------------------------
 # Frontend - Node.js, npm & Vite Specifics
 # --------------------------------------------------------------------
 **/node_modules/
 node_modules/
+**/dist/
 dist/
+**/dist-ssr/
 dist-ssr/
+**/build/
 build/
-dist-installer/
-**/dist-installer/
 .svelte-kit/
 .next/
 .nuxt/
 .cache/
+**/.cache/
 .parcel-cache/
+.vite/
+**/.vite/
 .eslintcache
 .stylelintcache
+coverage/
+**/coverage/
+*.tsbuildinfo
 .tape.log
 .yarn-metadata.json
 yarn-tarball.tgz
@@ -106,7 +142,44 @@ pid
 app-port
 
 # --------------------------------------------------------------------
-# Environment Variables & Secrets (Keep confidential data out of Git!)
+# Electron & Desktop Packaging Artifacts
+# --------------------------------------------------------------------
+dist-installer/
+**/dist-installer/
+dist-installer-new/
+**/dist-installer-new/
+dist-electron/
+**/dist-electron/
+release/
+**/release/
+releases/
+**/releases/
+out/
+**/out/
+win-unpacked/
+**/win-unpacked/
+mac/
+mac-arm64/
+linux-unpacked/
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.AppImage
+*.deb
+*.rpm
+*.snap
+*.asar
+*.blockmap
+latest.yml
+latest-*.yml
+builder-debug.yml
+builder-effective-config.yaml
+__uninstaller-*.exe
+electron/dist/
+
+# --------------------------------------------------------------------
+# Environment Variables, Credentials & Certificates
 # --------------------------------------------------------------------
 .env
 .env.local
@@ -115,7 +188,29 @@ app-port
 .env.production.local
 *.env
 *.env.*
+!.env.example
+!**/.env.example
+!.env.sample
+!.env.template
+application-local.properties
+application-local.yml
+application-local.yaml
+application-prod.properties
+application-prod.yml
+application-prod.yaml
+application-staging.properties
+application-staging.yml
+application-staging.yaml
+application-secrets.*
+**/application-local.*
+**/application-prod.*
+**/application-staging.*
+**/application-secrets.*
 secrets.properties
+**/secrets.properties
+secrets.json
+secrets.yml
+secrets.yaml
 credentials.properties
 credentials.json
 credentials.yml
@@ -128,8 +223,19 @@ credentials.yaml
 *.key
 *.p12
 *.pfx
+*.p8
 *.jks
 *.keystore
+*.truststore
+*.crt
+*.cer
+*.der
+*.csr
+*.pub
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
 
 # --------------------------------------------------------------------
 # Project Data & Large Binary Files (e.g., test spreadsheets)
@@ -140,4 +246,3 @@ credentials.yaml
 ~$*.xlsx
 ~$*.xls
 !**/templates/*.xlsx
-prod_dump.sql

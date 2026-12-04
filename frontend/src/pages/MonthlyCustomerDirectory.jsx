@@ -13,6 +13,7 @@ import { useToast } from '../context/ToastContext';
 // Same agreement-expiry rules as Step 6 (Agreement Date + 7 years, categorized against the
 // billing month window) — reused so the directory never invents its own expiry semantics.
 import { computeAgreementExpiry, agreementExpiryStatus } from './UploadPage';
+import PageHeader from '../components/PageHeader';
 
 // The 5 fixed Eastern Province divisions every Billing Month is organized into (mirrors the
 // backend's MonthlyDirectoryService.DIVISIONS — the server list wins when provided).
@@ -1086,75 +1087,34 @@ const MonthlyCustomerDirectory = () => {
   });
 
   return (
-    <div className="page-wrapper animate-fade-in" style={{ padding: '2rem 2.5rem 4rem 2.5rem', width: '100%', maxWidth: '1600px', margin: '0 auto' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1.25rem' }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.85rem', color: '#0F172A', letterSpacing: '-0.03em' }}>
-            <div style={{
-              width: 48,
-              height: 48,
-              borderRadius: 16,
-              background: '#007AFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 4px 14px rgba(0, 122, 255, 0.22)'
-            }}>
-              <Archive size={22} color="#FFFFFF" />
-            </div>
-            Monthly Customer Directory
-          </h1>
-          <p style={{ margin: '0.4rem 0 0 0', color: '#64748B', fontSize: '0.9rem', lineHeight: 1.5 }}>
-            Centralized Eastern Province division billing datasets, verification pipelines, and dataset lifecycles.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          {!selectedMonth && (
-            <button onClick={() => { setPickYear(new Date().getFullYear()); setNewMonthOpen(true); }}
-              style={{
-                padding: '0.65rem 1.4rem',
-                borderRadius: 9999,
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                background: '#007AFF',
-                border: 'none',
-                color: 'white',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)',
-                transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 18px rgba(0, 122, 255, 0.32)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(0, 122, 255, 0.25)'; }}
+    <div className="page-wrapper animate-fade-in" style={{ padding: '1.5rem 2rem 3.5rem 2rem', width: '100%', maxWidth: '1600px', margin: '0 auto' }}>
+      <PageHeader
+        icon={Archive}
+        accent="blue"
+        eyebrow="Billing Archive • Eastern Province"
+        title="Monthly Customer Directory"
+        subtitle="Centralized Eastern Province division billing datasets, verification pipelines, and dataset lifecycles."
+        actions={
+          <>
+            {!selectedMonth && (
+              <button
+                type="button"
+                onClick={() => { setPickYear(new Date().getFullYear()); setNewMonthOpen(true); }}
+                className="ph-action-btn ph-action-btn--primary"
+              >
+                <Plus size={15} /> Start New Billing Month
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => { monthsOverviewHashCache = null; loadList(true); }}
+              className="ph-action-btn"
             >
-              <Plus size={16} /> Start New Billing Month
+              <RefreshCw size={14} style={{ color: '#2563EB' }} /> Refresh
             </button>
-          )}
-          <button onClick={() => { monthsOverviewHashCache = null; loadList(true); }} style={{
-            padding: '0.65rem 1.25rem',
-            borderRadius: 9999,
-            fontSize: '0.85rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-            background: '#FFFFFF',
-            border: '1px solid rgba(226, 232, 240, 0.9)',
-            color: '#1E293B',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.45rem',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-            transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}
-          >
-            <RefreshCw size={15} /> Refresh
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {loading ? (
         <div className="card" style={{ padding: '3.5rem', borderRadius: 24, textAlign: 'center', color: '#64748B', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
@@ -1298,27 +1258,13 @@ const MonthlyCustomerDirectory = () => {
       ) : (
         /* ── Division view for the selected Billing Month ── */
         <>
-          <button onClick={() => setSelectedMonth(null)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.45rem',
-              padding: '0.55rem 1.15rem',
-              marginBottom: '1.5rem',
-              borderRadius: 9999,
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.9)',
-              color: '#334155',
-              boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-              transition: 'all 0.18s cubic-bezier(0.16, 1, 0.3, 1)'
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F8FAFC'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.transform = 'translateY(0)'; }}
+          <button
+            type="button"
+            onClick={() => setSelectedMonth(null)}
+            className="ph-action-btn"
+            style={{ marginBottom: '0.9rem' }}
           >
-            <ArrowLeft size={15} /> All Billing Months
+            <ArrowLeft size={14} style={{ color: '#2563EB' }} /> All Billing Months
           </button>
 
           {/* Month header with overall progress */}

@@ -40,6 +40,7 @@ import SVGLineChart from '../components/charts/SVGLineChart';
 import SVGDonutChart from '../components/charts/SVGDonutChart';
 import SVGColumnChart from '../components/charts/SVGColumnChart';
 import ErrorBoundary from '../components/ErrorBoundary';
+import PageHeader from '../components/PageHeader';
 
 // ============================================================================
 // APPLE iOS DESIGN SYSTEM (Inspired by iOS Human Interface Guidelines & Wavelink)
@@ -125,7 +126,7 @@ const LKR_FORMATTER = new Intl.NumberFormat('en-LK', {
 
 const MONTH_SHORT_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-const SOLAR_DONUT_COLORS = [RGB.blue.base, RGB.green.base, '#5856D6', RGB.red.base];
+const SOLAR_DONUT_COLORS = ['#2563EB', '#10B981', '#6366F1', '#F59E0B'];
 
 const DIVISION_COLUMN_COLORS = [RGB.blue.base, RGB.green.base, RGB.indigo.base, '#FF9500', '#5AC8FA', RGB.red.base];
 
@@ -714,173 +715,100 @@ const Dashboard = () => {
     const alertCntInfo = hasAlertCounters ? alertCounters.info : '-';
 
     return (
-      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem 2.5rem 4rem 2.5rem' }}>
-        {/* Modern iOS Wavelink Hero Command Bar */}
-        <div style={{
-          backgroundColor: '#FFFFFF',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          borderRadius: '24px',
-          padding: '1.6rem 2rem',
-          marginBottom: '1.75rem',
-          boxShadow: '0 4px 24px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '1.25rem'
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.55rem', flexWrap: 'wrap' }}>
-              <span style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.4rem', 
-                fontSize: '0.72rem', 
-                fontWeight: 700, 
-                letterSpacing: '0.04em', 
-                textTransform: 'uppercase', 
-                padding: '0.28rem 0.75rem', 
-                borderRadius: '9999px', 
-                backgroundColor: RGB.blue.bgSubtle, 
-                color: RGB.blue.base, 
-                border: `1px solid ${RGB.blue.border}` 
-              }}>
-                <Zap size={13} />
-                CEB Grid Operations
-              </span>
-              <span style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.45rem', 
-                fontSize: '0.72rem', 
-                fontWeight: 600, 
-                padding: '0.28rem 0.75rem', 
-                borderRadius: '9999px', 
-                backgroundColor: RGB.green.bgSubtle, 
-                color: RGB.green.base, 
-                border: `1px solid ${RGB.green.border}` 
-              }}>
-                <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: RGB.green.base, display: 'inline-block', boxShadow: '0 0 6px rgba(52, 199, 89, 0.6)' }}></span>
+      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '1.5rem 2rem 3.5rem 2rem' }}>
+        <PageHeader
+          icon={Activity}
+          accent="blue"
+          eyebrow="CEB Grid Operations"
+          eyebrowExtras={
+            <>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  padding: '0.14rem 0.55rem',
+                  borderRadius: '6px',
+                  backgroundColor: '#ECFDF5',
+                  color: '#059669',
+                  border: '1px solid #A7F3D0'
+                }}
+              >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10B981', display: 'inline-block' }} />
                 Live Telemetry
               </span>
-              <span style={{ 
-                fontSize: '0.74rem', 
-                color: RGB.slate[600], 
-                fontWeight: 500,
-                backgroundColor: RGB.slate[50],
-                padding: '0.28rem 0.75rem',
-                borderRadius: '9999px',
-                border: `1px solid ${RGB.slate[200]}`
-              }}>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  color: '#475569',
+                  fontWeight: 600,
+                  backgroundColor: '#F8FAFC',
+                  padding: '0.14rem 0.55rem',
+                  borderRadius: '6px',
+                  border: '1px solid #E2E8F0'
+                }}
+              >
                 Eastern Province (5 Divisions)
               </span>
-            </div>
-            <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: RGB.slate[900], margin: 0, letterSpacing: '-0.03em', display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              Operations & Settlement Dashboard
-            </h1>
-            <p style={{ fontSize: '0.88rem', color: RGB.slate[500], margin: '0.35rem 0 0 0', fontWeight: 400 }}>
-              Eastern Province solar net billing, bulk ingestion metrics, and consumer settlement ledger.
-            </p>
-          </div>
+            </>
+          }
+          title="Operations & Settlement Dashboard"
+          subtitle="Eastern Province solar net billing, bulk ingestion metrics, and consumer settlement ledger."
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => fetchAllDashboardData(true)}
+                disabled={refreshing}
+                title="Refresh dashboard metrics"
+                className="ph-action-btn"
+              >
+                <RefreshCw size={13} style={{ color: '#2563EB', animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
+                <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+              </button>
 
-          {/* Action Chips & Sync Control (iOS Pill Style) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-            {/* Live Refresh Button */}
-            <button
-              onClick={() => fetchAllDashboardData(true)}
-              disabled={refreshing}
-              title="Refresh dashboard metrics"
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: RGB.slate[700],
-                backgroundColor: RGB.slate[50],
-                border: `1px solid ${RGB.slate[200]}`,
-                padding: '0.5rem 0.95rem',
-                borderRadius: '9999px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                cursor: refreshing ? 'not-allowed' : 'pointer',
-                transition: 'all 0.18s ease',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.slate[50]; e.currentTarget.style.borderColor = RGB.slate[200]; e.currentTarget.style.transform = 'translateY(0)'; }}
-            >
-              <RefreshCw size={13} style={{ color: RGB.blue.base, animation: refreshing ? 'spin 1s linear infinite' : 'none' }} />
-              <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setAlertsDrawerOpen(true)}
+                title={hasAlertCounters ? 'Click to open Alerts Drawer' : 'Alert counters failed to load'}
+                className="ph-action-btn"
+                style={(alertCntCritical > 0 || !hasAlertCounters || alertCntWarning > 0) ? {
+                  color: '#DC2626',
+                  backgroundColor: '#FEF2F2',
+                  borderColor: '#FECACA',
+                } : undefined}
+              >
+                <Bell size={13} style={{ color: (alertCntCritical > 0 || !hasAlertCounters) ? '#DC2626' : '#2563EB' }} />
+                <span>{alertCntTotal} open alerts</span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 500, color: '#64748B' }}>
+                  ({alertCntCritical} crit, {alertCntWarning} warn)
+                </span>
+              </button>
 
-            {/* Quick Alerts Indicator Chip (Red when alerts exist) */}
-            <button
-              onClick={() => setAlertsDrawerOpen(true)}
-              title={hasAlertCounters ? "Click to open Alerts Drawer" : "Alert counters failed to load"}
-              style={{
-                fontSize: '0.82rem',
-                fontWeight: 600,
-                color: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.base : alertCntWarning > 0 ? RGB.red.base : RGB.slate[700],
-                backgroundColor: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.light : RGB.slate[50],
-                border: (alertCntCritical > 0 || !hasAlertCounters) ? `1px solid ${RGB.red.border}` : `1px solid ${RGB.slate[200]}`,
-                padding: '0.5rem 1rem',
-                borderRadius: '9999px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                cursor: 'pointer',
-                transition: 'all 0.18s ease',
-                boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = alertCntCritical > 0 ? 'rgba(255, 59, 48, 0.12)' : '#FFFFFF'; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = alertCntCritical > 0 ? RGB.red.light : RGB.slate[50]; e.currentTarget.style.transform = 'translateY(0)'; }}
-            >
-              <Bell size={14} style={{ color: (alertCntCritical > 0 || !hasAlertCounters) ? RGB.red.base : RGB.blue.base }} />
-              <span>
-                {alertCntTotal} open alerts
+              <span className="ph-meta-pill">
+                <Calendar size={13} style={{ color: '#2563EB' }} />
+                {new Date().toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })}
               </span>
-              <span style={{ fontSize: '0.74rem', fontWeight: 500, color: RGB.slate[500] }}>
-                ({alertCntCritical} crit, {alertCntWarning} warn)
+
+              <span
+                className="ph-meta-pill"
+                style={{
+                  color: '#1D4ED8',
+                  backgroundColor: '#EFF6FF',
+                  borderColor: '#DBEAFE',
+                }}
+              >
+                <ShieldCheck size={13} />
+                {user?.role === 'ADMIN' ? 'Admin Executive' : 'Billing Officer'}
               </span>
-            </button>
-
-            {/* Date Chip */}
-            <span style={{ 
-              fontSize: '0.82rem', 
-              color: RGB.slate[700], 
-              backgroundColor: RGB.slate[50], 
-              border: `1px solid ${RGB.slate[200]}`, 
-              padding: '0.5rem 1rem', 
-              borderRadius: '9999px', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '0.5rem',
-              boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
-            }}>
-              <Calendar size={14} style={{ color: RGB.blue.base }} />
-              {new Date().toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })}
-            </span>
-
-            {/* User Role Badge (iOS Pill Style) */}
-            <span style={{ 
-              fontSize: '0.82rem', 
-              fontWeight: 600, 
-              color: RGB.blue.base, 
-              backgroundColor: RGB.blue.light, 
-              border: `1px solid ${RGB.blue.border}`, 
-              padding: '0.5rem 1rem', 
-              borderRadius: '9999px', 
-              display: 'flex', 
-              alignItems: 'center', 
-              gap: '0.5rem' 
-            }}>
-              <ShieldCheck size={14} />
-              {user?.role === 'ADMIN' ? 'Admin Executive' : 'Billing Officer'}
-            </span>
-          </div>
-        </div>
+            </>
+          }
+        />
 
         {/* 4 iOS Wavelink Metric KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginBottom: '1.25rem' }}>
           {/* Card 1: Registered Accounts (BLUE) */}
           <div style={{ 
             backgroundColor: '#FFFFFF', 
@@ -1002,7 +930,7 @@ const Dashboard = () => {
                   Total Solar Exports
                 </span>
                 <div style={{ fontSize: '2.1rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.4rem', lineHeight: 1.1, letterSpacing: '-0.035em', fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif' }}>
-                  {analytics?.totalExportUnits?.toLocaleString() || 0}
+                  {(Number(stats?.totalExportUnits ?? analytics?.totalExportUnits ?? 0) || 0).toLocaleString()}
                   <span style={{ fontSize: '0.9rem', fontWeight: 600, color: RGB.slate[400], marginLeft: '0.35rem' }}>kWh</span>
                 </div>
               </div>
@@ -1050,7 +978,7 @@ const Dashboard = () => {
                   Total Grid Imports
                 </span>
                 <div style={{ fontSize: '2.1rem', fontWeight: 800, color: RGB.slate[900], marginTop: '0.4rem', lineHeight: 1.1, letterSpacing: '-0.035em', fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif' }}>
-                  {analytics?.totalImportUnits?.toLocaleString() || 0}
+                  {(Number(stats?.totalImportUnits ?? analytics?.totalImportUnits ?? 0) || 0).toLocaleString()}
                   <span style={{ fontSize: '0.9rem', fontWeight: 600, color: RGB.slate[400], marginLeft: '0.35rem' }}>kWh</span>
                 </div>
               </div>
@@ -1077,24 +1005,10 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Operational Action Center - iOS 3 Priority Cards */}
-        <div style={{ marginBottom: '1.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <div style={{ width: 30, height: 30, borderRadius: '10px', background: RGB.blue.bgSubtle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Activity size={16} style={{ color: RGB.blue.base }} />
-              </div>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0, color: RGB.slate[900], letterSpacing: '-0.02em' }}>
-                Operational Action Center
-              </h3>
-            </div>
-            <span style={{ fontSize: '0.78rem', color: RGB.slate[500], fontWeight: 500 }}>
-              Real-time operational queue, payout readiness & data integrity
-            </span>
-          </div>
-
+        {/* Primary Charts Row: Column Chart + Modern Solar Tariff Doughnut Chart */}
+        <div style={{ marginBottom: '1.25rem' }}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            {/* Operational & Disbursement Column Chart Card (replaces Queue & Disbursement Readiness cards) */}
+            {/* Operational & Disbursement Column Chart Card */}
             {(() => {
               const ready = stats?.paymentReadyCount || 0;
               const onHold = stats?.onHoldCount || 0;
@@ -1108,7 +1022,7 @@ const Dashboard = () => {
 
               return (
                 <div
-                  className="lg:col-span-8"
+                  className="lg:col-span-7"
                   style={{
                     backgroundColor: '#FFFFFF',
                     border: '1px solid rgba(226, 232, 240, 0.75)',
@@ -1320,37 +1234,23 @@ const Dashboard = () => {
               );
             })()}
 
-            {/* Card 3: Data Quality & Anomaly Summary (BLUE & RED) */}
-            <div className="lg:col-span-4" style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid rgba(226, 232, 240, 0.75)',
-              borderRadius: '24px',
-              padding: '1.6rem 1.7rem',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-              transition: 'transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1)',
-              minWidth: 0
-            }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
-                  <div>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Snapshot Data Quality
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem' }}>
-                      <span style={{ fontSize: '2rem', fontWeight: 800, color: RGB.slate[900], lineHeight: 1, letterSpacing: '-0.03em', fontFamily: 'monospace' }}>
-                        {stats?.dataQuality?.cleanRecordsPercentage !== undefined ? `${stats.dataQuality.cleanRecordsPercentage}%` : '92.4%'}
-                      </span>
-                      <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.slate[500] }}>
-                        clean records ({stats?.dataQuality?.totalValidRecords?.toLocaleString() || '13,832'} / {stats?.dataQuality?.totalAcceptedRecords?.toLocaleString() || '14,965'})
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.76rem', color: RGB.slate[500], marginTop: '0.25rem' }}>
-                      Accepted at upload: <strong style={{ color: RGB.green.base }}>{stats?.dataQuality?.acceptedPercentage !== undefined ? `${stats.dataQuality.acceptedPercentage}%` : '91.6%'}</strong>
-                    </div>
-                  </div>
+            {/* Solar Tariff Distribution (Modern Doughnut Chart next to Column Chart) */}
+            <div
+              className="lg:col-span-5"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: '1px solid rgba(226, 232, 240, 0.75)',
+                borderRadius: '24px',
+                padding: '1.6rem 1.8rem',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
+                minWidth: 0
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem', marginBottom: '1rem' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem' }}>
                   <div style={{
                     width: '44px',
                     height: '44px',
@@ -1360,138 +1260,47 @@ const Dashboard = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: '0 4px 12px rgba(0, 122, 255, 0.15)'
+                    boxShadow: '0 4px 12px rgba(0, 122, 255, 0.15)',
+                    flexShrink: 0
                   }}>
-                    <ShieldCheck size={22} />
+                    <Sun size={21} />
                   </div>
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '1rem' }}>
-                  <div style={{ padding: '0.6rem 0.85rem', backgroundColor: RGB.slate[50], borderRadius: '14px', border: `1px solid ${RGB.slate[200]}` }}>
-                    <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600 }}>Rate Mismatches</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: (stats?.dataQuality?.tariffRateMismatches || 0) > 0 ? RGB.red.base : RGB.green.base, marginTop: '0.15rem' }}>
-                      {stats?.dataQuality?.tariffRateMismatches || 0}
-                    </div>
-                  </div>
-                  <div style={{ padding: '0.6rem 0.85rem', backgroundColor: RGB.slate[50], borderRadius: '14px', border: `1px solid ${RGB.slate[200]}` }}>
-                    <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600 }}>Validation Warnings</div>
-                    <div style={{ fontSize: '1.15rem', fontWeight: 800, color: (stats?.dataQuality?.validationWarnings || 0) > 0 ? RGB.red.base : RGB.green.base, marginTop: '0.15rem' }}>
-                      {stats?.dataQuality?.validationWarnings || 0}
+                  <div>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      Solar Tariff Distribution
+                    </span>
+                    <div style={{ fontSize: '0.78rem', color: RGB.slate[500], marginTop: '0.25rem' }}>
+                      Segmentation by Net Metering, Accounting &amp; Net+
                     </div>
                   </div>
                 </div>
-
-                {/* Clean Divisional Snapshot Breakdown Table */}
-                <div style={{ marginBottom: '1rem', border: `1px solid ${RGB.slate[200]}`, borderRadius: '16px', overflow: 'hidden' }}>
-                  <div style={{ padding: '0.45rem 0.75rem', backgroundColor: RGB.slate[50], borderBottom: `1px solid ${RGB.slate[200]}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: RGB.slate[700], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      Division Validation
-                    </span>
-                    <span style={{ fontSize: '0.68rem', color: RGB.slate[500] }}>
-                      Summary
-                    </span>
-                  </div>
-                  <div style={{ maxHeight: '135px', overflowY: 'auto' }}>
-                    <table style={{ width: '100%', fontSize: '0.72rem', borderCollapse: 'collapse', textAlign: 'left' }}>
-                      <thead>
-                        <tr style={{ backgroundColor: '#FFFFFF', borderBottom: `1px solid ${RGB.slate[200]}`, color: RGB.slate[500] }}>
-                          <th style={{ padding: '0.4rem 0.6rem' }}>Area</th>
-                          <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Upload</th>
-                          <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Accepted</th>
-                          <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Valid %</th>
-                          <th style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>Issues</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {(stats?.dataQuality?.areas || []).map((a, idx) => (
-                          <tr key={a.snapshotId || idx} style={{ borderBottom: `1px solid ${RGB.slate[100]}` }}>
-                            <td style={{ padding: '0.4rem 0.6rem', fontWeight: 600, color: RGB.slate[900] }}>
-                              {a.division}
-                              <span style={{ display: 'block', fontSize: '0.64rem', color: RGB.slate[400], fontWeight: 400 }}>
-                                {a.billingMonth}
-                              </span>
-                            </td>
-                            <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 500, color: RGB.slate[600] }}>
-                              {a.uploadTotal != null ? a.uploadTotal.toLocaleString() : '-'}
-                            </td>
-                            <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 600, color: RGB.green.base }}>
-                              {(a.acceptedTotal ?? 0).toLocaleString()}
-                            </td>
-                            <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right', fontWeight: 700, color: a.validPercentage >= 85 ? RGB.green.base : RGB.red.base }}>
-                              {a.validPercentage}%
-                            </td>
-                            <td style={{ padding: '0.4rem 0.6rem', textAlign: 'right' }}>
-                              {(a.errors > 0 || a.warnings > 0 || a.unitRateMismatches > 0) ? (
-                                <span style={{ color: RGB.red.base, fontWeight: 700 }}>
-                                  {(a.errors || 0) + (a.warnings || 0) + (a.unitRateMismatches || 0)}
-                                </span>
-                              ) : (
-                                <span style={{ color: RGB.green.base, fontWeight: 700 }}>0</span>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+                <span style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                  color: RGB.blue.base,
+                  backgroundColor: RGB.blue.light,
+                  border: `1px solid ${RGB.blue.border}`,
+                  padding: '0.2rem 0.65rem',
+                  borderRadius: '9999px',
+                  whiteSpace: 'nowrap'
+                }}>
+                  {solarDistributionData.length} Tiers
+                </span>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.65rem' }}>
-                <button
-                  onClick={() => setAlertsDrawerOpen(true)}
-                  style={{
-                    flex: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    padding: '0.65rem 1.25rem',
-                    backgroundColor: RGB.blue.base,
-                    color: '#FFFFFF',
-                    borderRadius: '9999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    border: 'none',
-                    cursor: 'pointer',
-                    transition: 'all 0.18s ease',
-                    boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
-                >
-                  <Bell size={15} />
-                  <span>Open Alerts</span>
-                </button>
-                <Link
-                  to="/reports"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '0.65rem 1.15rem',
-                    backgroundColor: RGB.slate[50],
-                    color: RGB.slate[700],
-                    borderRadius: '9999px',
-                    fontSize: '0.84rem',
-                    fontWeight: 700,
-                    textDecoration: 'none',
-                    border: `1px solid ${RGB.slate[200]}`,
-                    transition: 'all 0.18s ease'
-                  }}
-                  title="View Data Quality in Reports"
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = RGB.slate[400]; e.currentTarget.style.transform = 'translateY(-1px)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.slate[50]; e.currentTarget.style.borderColor = RGB.slate[200]; e.currentTarget.style.transform = 'translateY(0)'; }}
-                >
-                  Reports
-                </Link>
+              <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <SVGDonutChart
+                  data={solarDistributionData}
+                  colors={SOLAR_DONUT_COLORS}
+                  centerLabel="Customers"
+                />
               </div>
             </div>
           </div>
         </div>
 
         {/* Primary Trend Charts Grid (iOS Wavelink Themed) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.25rem' }}>
           {/* Monthly Net Revenue Trend (BLUE) */}
           <div style={{ 
             backgroundColor: '#FFFFFF', 
@@ -1745,36 +1554,172 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Solar Tariff Distribution Donut & Branch Performance Breakdown (iOS Wavelink) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>
-          {/* Solar Type Distribution */}
-          <div style={{ 
-            backgroundColor: '#FFFFFF', 
-            border: '1px solid rgba(226, 232, 240, 0.75)', 
-            borderRadius: '24px', 
+        {/* Snapshot Data Quality & Branch Performance Breakdown (iOS Wavelink) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(460px, 1fr))', gap: '1.25rem', marginBottom: '1.25rem' }}>
+          {/* Snapshot Data Quality */}
+          <div style={{
+            backgroundColor: '#FFFFFF',
+            border: '1px solid rgba(226, 232, 240, 0.75)',
+            borderRadius: '24px',
             padding: '1.6rem 1.8rem',
-            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
             display: 'flex',
-            flexDirection: 'column'
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
+            minWidth: 0
           }}>
-            <div style={{ marginBottom: '1.15rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Sun size={19} style={{ color: RGB.blue.base }} />
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, margin: 0, color: RGB.slate[900], letterSpacing: '-0.02em' }}>
-                  Solar Tariff Distribution
-                </h3>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+                <div>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.slate[500], textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                    Snapshot Data Quality
+                  </span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '2rem', fontWeight: 800, color: RGB.slate[900], lineHeight: 1, letterSpacing: '-0.03em', fontFamily: 'monospace' }}>
+                      {stats?.dataQuality?.cleanRecordsPercentage !== undefined ? `${stats.dataQuality.cleanRecordsPercentage}%` : '92.4%'}
+                    </span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 600, color: RGB.slate[500] }}>
+                      clean records ({stats?.dataQuality?.totalValidRecords?.toLocaleString() || '13,832'} / {stats?.dataQuality?.totalAcceptedRecords?.toLocaleString() || '14,965'})
+                    </span>
+                  </div>
+                  <div style={{ fontSize: '0.76rem', color: RGB.slate[500], marginTop: '0.25rem' }}>
+                    Accepted at upload: <strong style={{ color: RGB.green.base }}>{stats?.dataQuality?.acceptedPercentage !== undefined ? `${stats.dataQuality.acceptedPercentage}%` : '91.6%'}</strong>
+                  </div>
+                </div>
+                <div style={{
+                  width: '44px',
+                  height: '44px',
+                  borderRadius: '14px',
+                  backgroundColor: RGB.blue.light,
+                  color: RGB.blue.base,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 4px 12px rgba(0, 122, 255, 0.15)',
+                  flexShrink: 0
+                }}>
+                  <ShieldCheck size={22} />
+                </div>
               </div>
-              <p style={{ fontSize: '0.8rem', color: RGB.slate[500], margin: '0.25rem 0 0 0' }}>
-                Segmentation of registered accounts by Net Metering / Net Accounting / Net Plus
-              </p>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem', marginBottom: '1rem' }}>
+                <div style={{ padding: '0.6rem 0.85rem', backgroundColor: RGB.slate[50], borderRadius: '14px', border: `1px solid ${RGB.slate[200]}` }}>
+                  <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600 }}>Rate Mismatches</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: (stats?.dataQuality?.tariffRateMismatches || 0) > 0 ? RGB.red.base : RGB.green.base, marginTop: '0.15rem' }}>
+                    {stats?.dataQuality?.tariffRateMismatches || 0}
+                  </div>
+                </div>
+                <div style={{ padding: '0.6rem 0.85rem', backgroundColor: RGB.slate[50], borderRadius: '14px', border: `1px solid ${RGB.slate[200]}` }}>
+                  <div style={{ fontSize: '0.72rem', color: RGB.slate[500], fontWeight: 600 }}>Validation Warnings</div>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800, color: (stats?.dataQuality?.validationWarnings || 0) > 0 ? RGB.red.base : RGB.green.base, marginTop: '0.15rem' }}>
+                    {stats?.dataQuality?.validationWarnings || 0}
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '1rem', border: `1px solid ${RGB.slate[200]}`, borderRadius: '16px', overflow: 'hidden' }}>
+                <div style={{ padding: '0.45rem 0.75rem', backgroundColor: RGB.slate[50], borderBottom: `1px solid ${RGB.slate[200]}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: RGB.slate[700], textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Division Validation
+                  </span>
+                  <span style={{ fontSize: '0.68rem', color: RGB.slate[500] }}>
+                    Summary
+                  </span>
+                </div>
+                <div style={{ maxHeight: '190px', overflowY: 'auto' }}>
+                  <table style={{ width: '100%', fontSize: '0.74rem', borderCollapse: 'collapse', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#FFFFFF', borderBottom: `1px solid ${RGB.slate[200]}`, color: RGB.slate[500] }}>
+                        <th style={{ padding: '0.45rem 0.65rem' }}>Area</th>
+                        <th style={{ padding: '0.45rem 0.65rem', textAlign: 'right' }}>Upload</th>
+                        <th style={{ padding: '0.45rem 0.65rem', textAlign: 'right' }}>Accepted</th>
+                        <th style={{ padding: '0.45rem 0.65rem', textAlign: 'right' }}>Valid %</th>
+                        <th style={{ padding: '0.45rem 0.65rem', textAlign: 'right' }}>Issues</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(stats?.dataQuality?.areas || []).map((a, idx) => (
+                        <tr key={a.snapshotId || idx} style={{ borderBottom: `1px solid ${RGB.slate[100]}` }}>
+                          <td style={{ padding: '0.45rem 0.65rem', fontWeight: 600, color: RGB.slate[900] }}>
+                            {a.division}
+                            <span style={{ display: 'block', fontSize: '0.65rem', color: RGB.slate[400], fontWeight: 400 }}>
+                              {a.billingMonth}
+                            </span>
+                          </td>
+                          <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontWeight: 500, color: RGB.slate[600] }}>
+                            {a.uploadTotal != null ? a.uploadTotal.toLocaleString() : '-'}
+                          </td>
+                          <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontWeight: 600, color: RGB.green.base }}>
+                            {(a.acceptedTotal ?? 0).toLocaleString()}
+                          </td>
+                          <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right', fontWeight: 700, color: a.validPercentage >= 85 ? RGB.green.base : RGB.red.base }}>
+                            {a.validPercentage}%
+                          </td>
+                          <td style={{ padding: '0.45rem 0.65rem', textAlign: 'right' }}>
+                            {(a.errors > 0 || a.warnings > 0 || a.unitRateMismatches > 0) ? (
+                              <span style={{ color: RGB.red.base, fontWeight: 700 }}>
+                                {(a.errors || 0) + (a.warnings || 0) + (a.unitRateMismatches || 0)}
+                              </span>
+                            ) : (
+                              <span style={{ color: RGB.green.base, fontWeight: 700 }}>0</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
-            
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <SVGDonutChart
-                data={solarDistributionData}
-                colors={SOLAR_DONUT_COLORS}
-                centerLabel="Customers"
-              />
+
+            <div style={{ display: 'flex', gap: '0.65rem' }}>
+              <button
+                onClick={() => setAlertsDrawerOpen(true)}
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  padding: '0.65rem 1.25rem',
+                  backgroundColor: RGB.blue.base,
+                  color: '#FFFFFF',
+                  borderRadius: '9999px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  border: 'none',
+                  cursor: 'pointer',
+                  transition: 'all 0.18s ease',
+                  boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.dark; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.blue.base; e.currentTarget.style.transform = 'translateY(0)'; }}
+              >
+                <Bell size={15} />
+                <span>Open Alerts</span>
+              </button>
+              <Link
+                to="/reports"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: '0.65rem 1.15rem',
+                  backgroundColor: RGB.slate[50],
+                  color: RGB.slate[700],
+                  borderRadius: '9999px',
+                  fontSize: '0.84rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  border: `1px solid ${RGB.slate[200]}`,
+                  transition: 'all 0.18s ease'
+                }}
+                title="View Data Quality in Reports"
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#FFFFFF'; e.currentTarget.style.borderColor = RGB.slate[400]; e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = RGB.slate[50]; e.currentTarget.style.borderColor = RGB.slate[200]; e.currentTarget.style.transform = 'translateY(0)'; }}
+              >
+                Reports
+              </Link>
             </div>
           </div>
 
@@ -2651,71 +2596,35 @@ const Dashboard = () => {
 
   // --- Customer self-service dashboard (USER role - iOS Wavelink Cards) ---
   return (
-    <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem 2.5rem 4rem 2.5rem' }}>
-      {/* Customer Header */}
-      <div style={{
-        backgroundColor: '#FFFFFF',
-        border: '1px solid rgba(226, 232, 240, 0.75)',
-        borderRadius: '24px',
-        padding: '1.8rem 2.2rem',
-        marginBottom: '1.75rem',
-        boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1.25rem'
-      }}>
-        <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '0.5rem' }}>
-            <span style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '0.35rem', 
-              fontSize: '0.72rem', 
-              fontWeight: 700, 
-              letterSpacing: '0.04em', 
-              textTransform: 'uppercase', 
-              padding: '0.25rem 0.75rem', 
-              borderRadius: '9999px', 
-              backgroundColor: RGB.blue.light, 
-              color: RGB.blue.base, 
-              border: `1px solid ${RGB.blue.border}` 
-            }}>
-              <Zap size={12} />
-              CEB Solar Portal
-            </span>
-            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: RGB.green.base, backgroundColor: RGB.green.light, border: `1px solid ${RGB.green.border}`, padding: '0.25rem 0.75rem', borderRadius: '9999px' }}>
-              {customerInfo?.solarType || 'Solar Grid'}
-            </span>
-          </div>
-          <h1 style={{ fontSize: '1.85rem', fontWeight: 800, color: RGB.slate[900], margin: 0, letterSpacing: '-0.03em' }}>
-            Welcome, {customerInfo?.customerName || 'Solar Customer'}
-          </h1>
-          <p style={{ fontSize: '0.86rem', color: RGB.slate[500], margin: '0.3rem 0 0 0' }}>
-            Personal solar generation, consumer demand tracking, and billing ledger.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <span style={{ 
-            fontSize: '0.8rem', 
-            fontWeight: 600,
-            color: RGB.slate[600], 
-            backgroundColor: '#F8FAFC', 
-            border: '1px solid rgba(226, 232, 240, 0.9)', 
-            padding: '0.5rem 1rem', 
-            borderRadius: '9999px', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '0.45rem',
-            boxShadow: '0 1px 2px rgba(0,0,0,0.02)'
-          }}>
-            <Calendar size={14} style={{ color: RGB.blue.base }} />
+    <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '1.5rem 2rem 3.5rem 2rem' }}>
+      <PageHeader
+        icon={Sun}
+        accent="blue"
+        eyebrow="CEB Solar Portal"
+        eyebrowExtras={
+          <span
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              color: '#059669',
+              backgroundColor: '#ECFDF5',
+              border: '1px solid #A7F3D0',
+              padding: '0.14rem 0.55rem',
+              borderRadius: '6px'
+            }}
+          >
+            {customerInfo?.solarType || 'Solar Grid'}
+          </span>
+        }
+        title={`Welcome, ${customerInfo?.customerName || 'Solar Customer'}`}
+        subtitle="Personal solar generation, consumer demand tracking, and billing ledger."
+        actions={
+          <span className="ph-meta-pill">
+            <Calendar size={13} style={{ color: '#2563EB' }} />
             {new Date().toLocaleDateString('en-LK', { year: 'numeric', month: 'short', day: 'numeric' })}
           </span>
-        </div>
-      </div>
+        }
+      />
 
       {/* Customer 4 Metric Cards (iOS Squircles) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginBottom: '1.75rem' }}>

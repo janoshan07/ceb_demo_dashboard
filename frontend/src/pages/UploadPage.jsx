@@ -9,6 +9,7 @@ import {
   Database, Clock, CloudUpload, Pencil, X, Save, ArrowLeft, Archive,
   Calendar, MapPin, Download, Bell, Sun, Moon, ShieldCheck, ExternalLink
 } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
 // Helper to automatically derive L-Code based on solarType and tariffType
 export const validateAndFormatMobileNo = (raw) => {
@@ -6945,59 +6946,45 @@ const UploadPage = () => {
   //  MAIN RENDER
   // ════════════════════════════════════════════════════════════════════════
   return (
-    <div className="upload-workflow-page page-wrapper animate-fade-in" style={{ width: '100%', boxSizing: 'border-box', padding: '2rem 2.5rem 4rem 2.5rem', maxWidth: 1600, margin: '0 auto' }}>
-      {/* Top Breadcrumb Header Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-          <button onClick={() => navigate('/monthly-directory')} title="Back to Monthly Directory" style={{
-            padding: '0.55rem 1.25rem', borderRadius: 9999, fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer',
-            background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)',
-            color: '#0F172A', display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-            boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
-            transition: 'all 0.15s ease'
-          }}>
-            <ArrowLeft size={15} style={{ color: '#007AFF' }} /> Directory
-          </button>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.92rem', color: '#64748B' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#007AFF', fontWeight: 700 }}>
-              <Upload size={17} />
-              <span>Upload Data</span>
-            </div>
-            <span style={{ color: '#CBD5E1' }}>›</span>
-            <span style={{ color: '#0F172A', fontWeight: 800 }}>
-              {session?.sessionId ? `Multi-File Import (Session ${session.sessionId})` : 'Multi-File Import (Session 150)'}
+    <div className="upload-workflow-page page-wrapper animate-fade-in" style={{ width: '100%', boxSizing: 'border-box', padding: '1.5rem 2rem 3.5rem 2rem', maxWidth: 1600, margin: '0 auto' }}>
+      <PageHeader
+        icon={Upload}
+        accent="blue"
+        backTo={{ label: 'Directory', title: 'Back to Monthly Directory', onClick: () => navigate('/monthly-directory') }}
+        eyebrow="Upload Data • Data Ingestion"
+        title="Multi-File Import"
+        badge={
+          <>
+            <span className="ph-badge">
+              {session?.sessionId ? `Session ${session.sessionId}` : 'Session 150'}
             </span>
             {billingContext?.month && (
-              <span style={{
-                background: '#EFF6FF',
-                color: '#007AFF',
-                border: '1px solid #BFDBFE',
-                padding: '0.25rem 0.85rem',
-                borderRadius: 9999,
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                marginLeft: '0.4rem'
-              }}>
+              <span
+                className="ph-badge"
+                style={{
+                  background: '#ECFDF5',
+                  color: '#059669',
+                  borderColor: '#A7F3D0'
+                }}
+              >
                 {billingContext.month} {billingContext.division ? `• ${billingContext.division}` : ''}
               </span>
             )}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {/* User Avatar Badge */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.8)', padding: '0.35rem 0.95rem', borderRadius: 9999, boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
-            <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #007AFF, #0051FF)', color: 'white', fontSize: '0.75rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          </>
+        }
+        subtitle="Upload, validate, and stage monthly Eastern Province division solar billing datasets."
+        actions={
+          <div className="ph-meta-pill" style={{ height: '38px', padding: '0 0.75rem 0 0.45rem', background: '#FFFFFF' }}>
+            <div style={{ width: 26, height: 26, borderRadius: '50%', background: 'linear-gradient(135deg, #2563EB, #1D4ED8)', color: 'white', fontSize: '0.7rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               AD
             </div>
-            <div style={{ fontSize: '0.78rem' }}>
-              <div style={{ fontWeight: 700, color: '#0F172A', lineHeight: 1.2 }}>{user?.username || 'admin'}</div>
-              <div style={{ fontSize: '0.68rem', color: '#64748B' }}>{user?.role || 'Administrator'}</div>
+            <div style={{ fontSize: '0.76rem', lineHeight: 1.2 }}>
+              <div style={{ fontWeight: 700, color: '#0F172A' }}>{user?.username || 'admin'}</div>
+              <div style={{ fontSize: '0.66rem', color: '#64748B' }}>{user?.role || 'Administrator'}</div>
             </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {activeView === 'history' ? renderHistory() : activeView === 'staged-review' ? renderStagedReview() : (
         <div className="card" style={{ padding: '2.5rem 2.75rem', borderRadius: 28, background: '#FFFFFF', border: '1px solid rgba(226, 232, 240, 0.75)', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)' }}>

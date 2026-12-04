@@ -18,7 +18,7 @@ import {
   AlertCircle,
   FileSpreadsheet,
   Activity,
-  ArrowLeft,
+  Users,
   Sun,
   Zap,
   Calendar,
@@ -45,9 +45,12 @@ import {
   LayoutGrid,
   List,
   RefreshCw,
+  RotateCcw,
   ArrowRight
 } from 'lucide-react';
 import SVGLineChart from '../components/charts/SVGLineChart';
+import PageHeader from '../components/PageHeader';
+import './CustomerDirectoryToolbar.css';
 
 const readResponseData = async (response) => {
   const body = await response.text();
@@ -802,6 +805,127 @@ const CustomerDetails = () => {
     setCurrentPage(0);
   };
 
+  const hasActiveFilters =
+    locationFilter !== 'ALL' ||
+    statusFilter !== 'ALL' ||
+    completenessFilter !== 'ALL' ||
+    agreementStatusFilter !== 'ALL' ||
+    netTypeFilter !== 'ALL' ||
+    selectedBillingMonth !== 'ALL' ||
+    Boolean(appliedQuery) ||
+    Boolean(searchQuery);
+
+  const handleResetAllFilters = () => {
+    setLocationFilter('ALL');
+    setStatusFilter('ALL');
+    setCompletenessFilter('ALL');
+    setAgreementStatusFilter('ALL');
+    setNetTypeFilter('ALL');
+    setSelectedBillingMonth('ALL');
+    setSearchQuery('');
+    setAppliedQuery('');
+    setCurrentPage(0);
+    fetchSummaryStats('ALL', 'ALL');
+  };
+
+  const directoryFilterChips = useMemo(() => ([
+    {
+      key: 'ALL',
+      label: 'All Customers',
+      count: summaryStats.totalCustomers ?? 0,
+      icon: User,
+      activeBg: '#2563EB',
+      pillBg: '#EFF6FF',
+      pillColor: '#2563EB',
+      isActive: completenessFilter === 'ALL' && statusFilter === 'ALL',
+    },
+    {
+      key: 'COMPLETE',
+      label: 'Complete',
+      title: 'Complete Details',
+      count: summaryStats.completeCustomers ?? 0,
+      icon: CheckCircle,
+      activeBg: '#16A34A',
+      pillBg: '#DCFCE7',
+      pillColor: '#166534',
+      isActive: completenessFilter === 'COMPLETE',
+    },
+    {
+      key: 'MISSING',
+      label: 'Missing',
+      title: 'Missing Details',
+      count: summaryStats.missingCustomers ?? 0,
+      icon: AlertTriangle,
+      activeBg: '#D97706',
+      pillBg: '#FEF3C7',
+      pillColor: '#B45309',
+      isActive: completenessFilter === 'MISSING',
+    },
+    {
+      key: 'NAME_MISMATCH',
+      label: 'Name Mismatch',
+      count: summaryStats.nameMismatchesCount ?? 0,
+      icon: User,
+      activeBg: '#E11D48',
+      pillBg: '#FFE4E6',
+      pillColor: '#BE123C',
+      isActive: completenessFilter === 'NAME_MISMATCH',
+    },
+    {
+      key: 'UNIT_RATE_MISMATCH',
+      label: 'Rate Mismatch',
+      title: 'Unit Rate Mismatch',
+      count: summaryStats.unitRateMismatchesCount ?? 0,
+      icon: AlertTriangle,
+      activeBg: '#D97706',
+      pillBg: '#FEF3C7',
+      pillColor: '#B45309',
+      isActive: completenessFilter === 'UNIT_RATE_MISMATCH',
+    },
+    {
+      key: 'NET_TYPE_MISMATCH',
+      label: 'Net Type Mismatch',
+      count: summaryStats.netTypeMismatchesCount ?? 0,
+      icon: Zap,
+      activeBg: '#7C3AED',
+      pillBg: '#F3E8FF',
+      pillColor: '#7E22CE',
+      isActive: completenessFilter === 'NET_TYPE_MISMATCH',
+    },
+    {
+      key: 'OUTSTANDING',
+      label: 'Outstanding',
+      title: 'Outstanding Customers',
+      count: summaryStats.outstandingCustomersCount ?? 0,
+      icon: Clock,
+      activeBg: '#0284C7',
+      pillBg: '#E0F2FE',
+      pillColor: '#0369A1',
+      isActive: completenessFilter === 'OUTSTANDING',
+    },
+    {
+      key: 'EXPIRED',
+      label: 'Expired',
+      title: 'Expired Agreements',
+      count: summaryStats.expiredAgreementsCount ?? 0,
+      icon: Clock,
+      activeBg: '#DC2626',
+      pillBg: '#FEE2E2',
+      pillColor: '#B91C1C',
+      isActive: completenessFilter === 'EXPIRED',
+    },
+    {
+      key: 'EXPIRING_SOON',
+      label: 'Expiring Soon',
+      count: summaryStats.expiringSoonAgreementsCount ?? 0,
+      icon: Clock,
+      activeBg: '#EA580C',
+      pillBg: '#FFEDD5',
+      pillColor: '#C2410C',
+      isActive: completenessFilter === 'EXPIRING_SOON',
+    },
+  ]), [summaryStats, completenessFilter, statusFilter]);
+
   const handleClearAllCustomers = async () => {
     const ok = await showConfirm({
       title: 'Clear Customer Directory',
@@ -1327,18 +1451,19 @@ const CustomerDetails = () => {
 
   return (
     <div className="page-wrapper animate-fade-in" style={{ backgroundColor: '#F8FAFC', minHeight: '100%', paddingBottom: '3.5rem' }}>
-      <button onClick={() => navigate('/')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', background: 'none', border: 'none', color: '#64748B', cursor: 'pointer', fontSize: '0.85rem', marginBottom: '0.75rem', fontWeight: 500, padding: 0 }}>
-        <ArrowLeft size={14} /> Back to Dashboard
-      </button>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0F172A', margin: 0, letterSpacing: '-0.02em' }}>Customer Directory</h1>
-          <p style={{ color: '#64748B', fontSize: '0.88rem', marginTop: '0.25rem', margin: 0 }}>Search customer electricity accounts, edit profiles, and view ledger details.</p>
-        </div>
-      </div>
+      <PageHeader
+        icon={Users}
+        accent="blue"
+        eyebrow="Master Registry"
+        title="Customer Directory"
+        badge={
+          <span className="ph-badge">Eastern Province</span>
+        }
+        subtitle="Search customer electricity accounts, edit profiles, and view ledger details."
+      />
 
       {/* Completeness Summary Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.9rem', marginBottom: '1rem' }}>
         {/* Total Customers */}
         <div className="card" style={{ padding: '1.25rem', borderRadius: '12px', border: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(0,0,0,0.05), 0 1px 2px rgba(0,0,0,0.03)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -1458,515 +1583,221 @@ const CustomerDetails = () => {
         </div>
       </div>
 
-      {/* Directory tabs (All / Complete Details / Missing Details / Valid / Error) + View Mode Toggle */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <button
-            onClick={() => { setCompletenessFilter('ALL'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? '#2563EB' : '#FFFFFF',
-              border: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? '1px solid #2563EB' : '1px solid #E2E8F0',
-              color: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? '0 2px 4px rgba(37,99,235,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <User size={14} /> All Customers
-            <span style={{
-              marginLeft: '0.35rem',
-              background: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? 'rgba(255,255,255,0.25)' : '#EFF6FF',
-              color: (completenessFilter === 'ALL' && statusFilter === 'ALL') ? '#FFFFFF' : '#2563EB',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.totalCustomers ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('COMPLETE'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'COMPLETE' ? '#16A34A' : '#FFFFFF',
-              border: completenessFilter === 'COMPLETE' ? '1px solid #16A34A' : '1px solid #E2E8F0',
-              color: completenessFilter === 'COMPLETE' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'COMPLETE' ? '0 2px 4px rgba(22,163,74,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <CheckCircle size={14} /> Complete Details
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'COMPLETE' ? 'rgba(255,255,255,0.25)' : '#DCFCE7',
-              color: completenessFilter === 'COMPLETE' ? '#FFFFFF' : '#166534',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.completeCustomers ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('MISSING'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'MISSING' ? '#D97706' : '#FFFFFF',
-              border: completenessFilter === 'MISSING' ? '1px solid #D97706' : '1px solid #E2E8F0',
-              color: completenessFilter === 'MISSING' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'MISSING' ? '0 2px 4px rgba(217,119,6,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <AlertTriangle size={14} /> Missing Details
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'MISSING' ? 'rgba(255,255,255,0.25)' : '#FEF3C7',
-              color: completenessFilter === 'MISSING' ? '#FFFFFF' : '#B45309',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.missingCustomers ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('NAME_MISMATCH'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'NAME_MISMATCH' ? '#E11D48' : '#FFFFFF',
-              border: completenessFilter === 'NAME_MISMATCH' ? '1px solid #E11D48' : '1px solid #E2E8F0',
-              color: completenessFilter === 'NAME_MISMATCH' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'NAME_MISMATCH' ? '0 2px 4px rgba(225,29,72,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <User size={14} /> Name Mismatch
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'NAME_MISMATCH' ? 'rgba(255,255,255,0.25)' : '#FFE4E6',
-              color: completenessFilter === 'NAME_MISMATCH' ? '#FFFFFF' : '#BE123C',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.nameMismatchesCount ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('UNIT_RATE_MISMATCH'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'UNIT_RATE_MISMATCH' ? '#D97706' : '#FFFFFF',
-              border: completenessFilter === 'UNIT_RATE_MISMATCH' ? '1px solid #D97706' : '1px solid #E2E8F0',
-              color: completenessFilter === 'UNIT_RATE_MISMATCH' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'UNIT_RATE_MISMATCH' ? '0 2px 4px rgba(217,119,6,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <AlertTriangle size={14} /> Unit Rate Mismatch
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'UNIT_RATE_MISMATCH' ? 'rgba(255,255,255,0.25)' : '#FEF3C7',
-              color: completenessFilter === 'UNIT_RATE_MISMATCH' ? '#FFFFFF' : '#B45309',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.unitRateMismatchesCount ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('NET_TYPE_MISMATCH'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'NET_TYPE_MISMATCH' ? '#7C3AED' : '#FFFFFF',
-              border: completenessFilter === 'NET_TYPE_MISMATCH' ? '1px solid #7C3AED' : '1px solid #E2E8F0',
-              color: completenessFilter === 'NET_TYPE_MISMATCH' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'NET_TYPE_MISMATCH' ? '0 2px 4px rgba(124,58,237,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Zap size={14} /> Net Type Mismatch
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'NET_TYPE_MISMATCH' ? 'rgba(255,255,255,0.25)' : '#F3E8FF',
-              color: completenessFilter === 'NET_TYPE_MISMATCH' ? '#FFFFFF' : '#7E22CE',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.netTypeMismatchesCount ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('OUTSTANDING'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'OUTSTANDING' ? '#0284C7' : '#FFFFFF',
-              border: completenessFilter === 'OUTSTANDING' ? '1px solid #0284C7' : '1px solid #E2E8F0',
-              color: completenessFilter === 'OUTSTANDING' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'OUTSTANDING' ? '0 2px 4px rgba(2,132,199,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Clock size={14} /> Outstanding Customers
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'OUTSTANDING' ? 'rgba(255,255,255,0.25)' : '#E0F2FE',
-              color: completenessFilter === 'OUTSTANDING' ? '#FFFFFF' : '#0369A1',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.outstandingCustomersCount ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('EXPIRED'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'EXPIRED' ? '#DC2626' : '#FFFFFF',
-              border: completenessFilter === 'EXPIRED' ? '1px solid #DC2626' : '1px solid #E2E8F0',
-              color: completenessFilter === 'EXPIRED' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'EXPIRED' ? '0 2px 4px rgba(220,38,38,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Clock size={14} /> Expired Agreements
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'EXPIRED' ? 'rgba(255,255,255,0.25)' : '#FEE2E2',
-              color: completenessFilter === 'EXPIRED' ? '#FFFFFF' : '#B91C1C',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.expiredAgreementsCount ?? 0}
-            </span>
-          </button>
-
-          <button
-            onClick={() => { setCompletenessFilter('EXPIRING_SOON'); setStatusFilter('ALL'); setCurrentPage(0); }}
-            style={{
-              padding: '0.5rem 1.1rem',
-              background: completenessFilter === 'EXPIRING_SOON' ? '#EA580C' : '#FFFFFF',
-              border: completenessFilter === 'EXPIRING_SOON' ? '1px solid #EA580C' : '1px solid #E2E8F0',
-              color: completenessFilter === 'EXPIRING_SOON' ? '#FFFFFF' : '#475569',
-              fontWeight: 600,
-              fontSize: '0.8rem',
-              borderRadius: '8px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              boxShadow: completenessFilter === 'EXPIRING_SOON' ? '0 2px 4px rgba(234,88,12,0.2)' : '0 1px 2px rgba(0,0,0,0.03)',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Clock size={14} /> Expiring Soon
-            <span style={{
-              marginLeft: '0.35rem',
-              background: completenessFilter === 'EXPIRING_SOON' ? 'rgba(255,255,255,0.25)' : '#FFEDD5',
-              color: completenessFilter === 'EXPIRING_SOON' ? '#FFFFFF' : '#C2410C',
-              borderRadius: '999px',
-              padding: '0.05rem 0.45rem',
-              fontSize: '0.68rem',
-              fontWeight: 800
-            }}>
-              {summaryStats.expiringSoonAgreementsCount ?? 0}
-            </span>
-          </button>
-
-        </div>
-
-        {/* View Mode Toggle (Apple Segmented Pill) */}
-        <div style={{ display: 'flex', alignItems: 'center', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '9999px', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
-          <button
-            onClick={() => setViewMode('SINGLE')}
-            style={{
-              padding: '0.45rem 1.1rem',
-              borderRadius: '9999px',
-              border: 'none',
-              background: viewMode === 'SINGLE' ? '#FFFFFF' : 'transparent',
-              color: viewMode === 'SINGLE' ? '#0F172A' : '#64748B',
-              boxShadow: viewMode === 'SINGLE' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-              fontSize: '0.78rem',
-              fontWeight: viewMode === 'SINGLE' ? 700 : 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Layers size={13} /> Unified Table
-          </button>
-          <button
-            onClick={() => setViewMode('GROUPED')}
-            style={{
-              padding: '0.45rem 1.1rem',
-              borderRadius: '9999px',
-              border: 'none',
-              background: viewMode === 'GROUPED' ? '#FFFFFF' : 'transparent',
-              color: viewMode === 'GROUPED' ? '#0F172A' : '#64748B',
-              boxShadow: viewMode === 'GROUPED' ? '0 2px 6px rgba(0,0,0,0.08)' : 'none',
-              fontSize: '0.78rem',
-              fontWeight: viewMode === 'GROUPED' ? 700 : 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              transition: 'all 0.15s ease'
-            }}
-          >
-            <Layers size={13} /> Grouped View
-          </button>
-        </div>
+      {/* Quick Status Filter Strip */}
+      <div className="cd-status-strip">
+        {directoryFilterChips.map((chip) => {
+          const IconComp = chip.icon;
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              title={chip.title || chip.label}
+              onClick={() => {
+                setCompletenessFilter(chip.key);
+                setStatusFilter('ALL');
+                setCurrentPage(0);
+              }}
+              className={`cd-status-chip${chip.isActive ? ' is-active' : ''}`}
+              style={chip.isActive ? { background: chip.activeBg, borderColor: chip.activeBg } : undefined}
+            >
+              <IconComp size={13} />
+              <span>{chip.label}</span>
+              <span
+                className="cd-status-count"
+                style={{
+                  background: chip.isActive ? 'rgba(255,255,255,0.22)' : chip.pillBg,
+                  color: chip.isActive ? '#FFFFFF' : chip.pillColor,
+                }}
+              >
+                {Number(chip.count).toLocaleString()}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {error && (
-        <div style={{ padding: '1.25rem 1.5rem', backgroundColor: 'rgba(255, 59, 48, 0.08)', border: '1px solid rgba(255, 59, 48, 0.25)', borderRadius: '18px', display: 'flex', gap: '0.75rem', alignItems: 'center', color: '#FF3B30', marginBottom: '1.5rem' }}>
-          <AlertCircle size={20} />
-          <span style={{ fontWeight: 600 }}>{error}</span>
+        <div style={{ padding: '0.9rem 1.25rem', backgroundColor: 'rgba(255, 59, 48, 0.08)', border: '1px solid rgba(255, 59, 48, 0.25)', borderRadius: '12px', display: 'flex', gap: '0.75rem', alignItems: 'center', color: '#FF3B30', marginBottom: '1rem' }}>
+          <AlertCircle size={18} />
+          <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>{error}</span>
         </div>
       )}
 
-      {/* Filter and Search Bar (iOS White Card) */}
-      <div className="card" style={{ marginBottom: '1.75rem', padding: '1.6rem 1.8rem', borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', background: '#FFFFFF', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04)' }}>
-        {/* Row 1: Search box, Search button, Clear Filters */}
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', width: '100%', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-          <form onSubmit={handleSearchSubmit} style={{ flex: 1, minWidth: '260px', display: 'flex', gap: '0.65rem', margin: 0 }}>
-            <div className="input-group" style={{ flex: 1, position: 'relative' }}>
-              <Search size={16} style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#64748B' }} />
+      {/* Compact Unified Search & Filter Toolbar */}
+      <div className="cd-toolbar-card">
+        {/* Row 1: Search + Primary Dropdown Filters + Conditional Reset */}
+        <div className="cd-toolbar-row">
+          <form onSubmit={handleSearchSubmit} className="cd-search-form">
+            <div className="cd-search-input-wrap">
+              <Search size={14} className="cd-search-icon" />
               <input
                 type="text"
-                className="form-input"
-                style={{ paddingLeft: '2.6rem', height: '44px', borderRadius: '9999px', background: '#F8FAFC', border: '1px solid rgba(226, 232, 240, 0.9)', color: '#0F172A', width: '100%', fontSize: '0.85rem', outline: 'none' }}
-                placeholder="Search by Account No, Customer Name, or Mobile..."
+                className="cd-search-input"
+                placeholder="Search Account No, Name, or Mobile..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="cd-search-clear-btn"
+                  onClick={handleSearchClear}
+                  title="Clear search"
+                  aria-label="Clear search"
+                >
+                  <X size={11} />
+                </button>
+              )}
             </div>
-            <button type="submit" className="btn btn-primary" style={{ height: '44px', padding: '0 1.6rem', borderRadius: '9999px', background: '#007AFF', borderColor: '#007AFF', color: '#FFFFFF', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', boxShadow: '0 4px 14px rgba(0, 122, 255, 0.25)', whiteSpace: 'nowrap' }}>
-              <Search size={14} /> Search
+            <button type="submit" className="cd-search-submit-btn">
+              <Search size={13} /> Search
             </button>
           </form>
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => {
-              setLocationFilter('ALL');
-              setStatusFilter('ALL');
-              setCompletenessFilter('ALL');
-              setAgreementStatusFilter('ALL');
-              setNetTypeFilter('ALL');
-              setSelectedBillingMonth('ALL');
-              setSearchQuery('');
-              setAppliedQuery('');
-              setCurrentPage(0);
-              fetchSummaryStats('ALL', 'ALL');
-            }}
-            style={{ height: '42px', display: 'flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #FECACA', background: '#FFFFFF', color: '#DC2626', borderRadius: '8px', padding: '0 1.25rem', fontWeight: 600, fontSize: '0.85rem', boxShadow: '0 1px 2px rgba(0,0,0,0.04)', whiteSpace: 'nowrap' }}
-          >
-            <Trash2 size={14} /> Clear Filters
-          </button>
-        </div>
+          <div className="cd-select-group">
+            <div className={`cd-select-pill${selectedBillingMonth !== 'ALL' ? ' is-filtered' : ''}`}>
+              <span className="cd-select-prefix">
+                <Calendar size={12} /> Month:
+              </span>
+              <select
+                aria-label="Reference Billing Month"
+                value={selectedBillingMonth}
+                onChange={(e) => {
+                  const newMonth = e.target.value;
+                  setSelectedBillingMonth(newMonth);
+                  setCurrentPage(0);
+                  fetchSummaryStats(locationFilter, newMonth);
+                }}
+                className="cd-select-native"
+              >
+                <option value="ALL">All Months</option>
+                {billingMonths.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
 
-        {/* Row 2: Month, Agreement Status, Net Type dropdowns (equal width) */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', width: '100%', marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid #E2E8F0' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%' }}>
-            <label style={{ color: '#475569', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Reference Billing Month:</label>
-            <select
-              value={selectedBillingMonth}
-              onChange={(e) => { 
-                const newMonth = e.target.value;
-                setSelectedBillingMonth(newMonth); 
-                setCurrentPage(0); 
-                fetchSummaryStats(locationFilter, newMonth);
-              }}
-              className="form-input"
-              style={{ appearance: 'auto', padding: '0.45rem 0.75rem', fontSize: '0.85rem', background: '#FFFFFF', color: '#0F172A', border: '1px solid #E2E8F0', borderRadius: '8px', height: '40px', width: '100%', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
-            >
-              <option value="ALL">All Months</option>
-              {billingMonths.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
+            <div className={`cd-select-pill${agreementStatusFilter !== 'ALL' ? ' is-filtered' : ''}`}>
+              <span className="cd-select-prefix">
+                <FileText size={12} /> Agreement:
+              </span>
+              <select
+                aria-label="Agreement Status"
+                value={agreementStatusFilter}
+                onChange={(e) => { setAgreementStatusFilter(e.target.value); setCurrentPage(0); }}
+                className="cd-select-native"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="EXPIRED">Expired (7+ Yrs)</option>
+                <option value="EXPIRING_SOON">Expiring Soon</option>
+              </select>
+            </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%' }}>
-            <label style={{ color: '#475569', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Agreement Status:</label>
-            <select
-              value={agreementStatusFilter}
-              onChange={(e) => { setAgreementStatusFilter(e.target.value); setCurrentPage(0); }}
-              className="form-input"
-              style={{ appearance: 'auto', padding: '0.45rem 0.75rem', fontSize: '0.85rem', background: '#FFFFFF', color: '#0F172A', border: '1px solid #E2E8F0', borderRadius: '8px', height: '40px', width: '100%', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="EXPIRED">Expired (7 Years Completed)</option>
-              <option value="EXPIRING_SOON">Expiring Soon (7 Years Approaching)</option>
-            </select>
-          </div>
+            <div className={`cd-select-pill${netTypeFilter !== 'ALL' ? ' is-filtered' : ''}`}>
+              <span className="cd-select-prefix">
+                <Zap size={12} /> Net Type:
+              </span>
+              <select
+                aria-label="Net Type"
+                value={netTypeFilter}
+                onChange={(e) => { setNetTypeFilter(e.target.value); setCurrentPage(0); }}
+                className="cd-select-native"
+              >
+                <option value="ALL">All Types</option>
+                {netTypesList.map((nt) => (
+                  <option key={nt.id} value={nt.name}>{nt.name}</option>
+                ))}
+              </select>
+            </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', width: '100%' }}>
-            <label style={{ color: '#475569', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Net Type:</label>
-            <select
-              value={netTypeFilter}
-              onChange={(e) => { setNetTypeFilter(e.target.value); setCurrentPage(0); }}
-              className="form-input"
-              style={{ appearance: 'auto', padding: '0.45rem 0.75rem', fontSize: '0.85rem', background: '#FFFFFF', color: '#0F172A', border: '1px solid #E2E8F0', borderRadius: '8px', height: '40px', width: '100%', cursor: 'pointer', boxShadow: '0 1px 2px rgba(0,0,0,0.04)' }}
-            >
-              <option value="ALL">All Net Types</option>
-              {netTypesList.map((nt) => (
-                <option key={nt.id} value={nt.name}>{nt.name}</option>
-              ))}
-            </select>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                className="cd-reset-btn"
+                onClick={handleResetAllFilters}
+                title="Reset all filters and search"
+              >
+                <RotateCcw size={12} /> Reset
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Row 3: Locations chips and Sort controls (Apple Segmented Pills) */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', paddingTop: '0.4rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <span style={{ color: '#64748B', fontSize: '0.76rem', fontWeight: 700, marginRight: '0.2rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              Locations:
+        {/* Row 2: Locations Segmented Filter + Sort & View Switcher */}
+        <div className="cd-toolbar-row cd-toolbar-row--secondary">
+          <div className="cd-toolbar-cluster">
+            <span className="cd-toolbar-label">
+              <MapPin size={12} /> Location:
             </span>
-            <div style={{ display: 'inline-flex', backgroundColor: '#F1F5F9', padding: '3px', borderRadius: '9999px', border: '1px solid rgba(226, 232, 240, 0.8)', flexWrap: 'wrap' }}>
+            <div className="cd-segmented">
               {['ALL', ...DIRECTORY_DIVISIONS].map((loc) => {
                 const active = (locationFilter || 'ALL').trim().toUpperCase() === loc.trim().toUpperCase();
                 return (
                   <button
                     key={loc}
                     type="button"
-                    onClick={() => { 
-                      setLocationFilter(loc); 
+                    onClick={() => {
+                      setLocationFilter(loc);
                       setCurrentPage(0);
                       fetchSummaryStats(loc, selectedBillingMonth);
                     }}
-                    style={{
-                      padding: '0.4rem 1rem',
-                      fontSize: '0.78rem',
-                      fontWeight: active ? 700 : 600,
-                      borderRadius: '9999px',
-                      cursor: 'pointer',
-                      border: 'none',
-                      background: active ? '#007AFF' : 'transparent',
-                      color: active ? '#FFFFFF' : '#475569',
-                      boxShadow: active ? '0 2px 6px rgba(0, 122, 255, 0.28)' : 'none',
-                      transition: 'all 0.15s ease',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.35rem'
-                    }}
+                    className={`cd-seg-btn${active ? ' is-active-blue' : ''}`}
                   >
-                    {active && loc !== 'ALL' && <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#FFFFFF', display: 'inline-block' }} />}
-                    <span>{loc === 'ALL' ? 'All Locations' : loc}</span>
+                    {loc === 'ALL' ? 'All' : loc}
                   </button>
                 );
               })}
             </div>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-            <span style={{ color: '#64748B', fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sort by:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => { setSortBy(e.target.value); setCurrentPage(0); }}
-              className="form-input"
-              style={{ appearance: 'auto', padding: '0.45rem 1rem', fontSize: '0.78rem', fontWeight: 600, background: '#FFFFFF', color: '#0F172A', border: '1px solid rgba(226, 232, 240, 0.9)', borderRadius: '9999px', width: 'auto', minWidth: '140px', height: '38px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)', outline: 'none' }}
-            >
-              {SORT_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
+          <div className="cd-toolbar-cluster">
+            <div className="cd-select-pill cd-select-pill--sm">
+              <span className="cd-select-prefix">Sort:</span>
+              <select
+                aria-label="Sort by"
+                value={sortBy}
+                onChange={(e) => { setSortBy(e.target.value); setCurrentPage(0); }}
+                className="cd-select-native cd-select-native--sm"
+              >
+                {SORT_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
             <button
               type="button"
-              className="btn btn-secondary"
-              title={sortDir === 'asc' ? 'Ascending' : 'Descending'}
+              className="cd-sort-dir-btn"
+              title={sortDir === 'asc' ? 'Sort Ascending' : 'Sort Descending'}
               onClick={() => { setSortDir((d) => (d === 'asc' ? 'desc' : 'asc')); setCurrentPage(0); }}
-              style={{ padding: '0 1rem', height: '38px', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem', border: '1px solid rgba(226, 232, 240, 0.9)', background: '#FFFFFF', color: '#0F172A', borderRadius: '9999px', boxShadow: '0 1px 3px rgba(0,0,0,0.03)', whiteSpace: 'nowrap' }}
             >
-              <ArrowUpDown size={13} /> {sortDir === 'asc' ? 'A-Z' : 'Z-A'}
+              <ArrowUpDown size={12} /> {sortDir === 'asc' ? 'A-Z' : 'Z-A'}
             </button>
+
+            <span className="cd-v-divider" aria-hidden="true" />
+
+            <div className="cd-segmented" role="group" aria-label="View mode">
+              <button
+                type="button"
+                onClick={() => setViewMode('SINGLE')}
+                className={`cd-seg-btn${viewMode === 'SINGLE' ? ' is-active-white' : ''}`}
+              >
+                <List size={12} /> Unified Table
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('GROUPED')}
+                className={`cd-seg-btn${viewMode === 'GROUPED' ? ' is-active-white' : ''}`}
+              >
+                <LayoutGrid size={12} /> Grouped View
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Customer List Display: Unified vs Grouped View */}
       {viewMode === 'SINGLE' ? (
-        <div className="card" style={{ borderRadius: '24px', border: '1px solid rgba(226, 232, 240, 0.75)', background: '#FFFFFF', boxShadow: '0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem', padding: 0 }}>
+        <div className="card" style={{ borderRadius: '14px', border: '1px solid #E2E8F0', background: '#FFFFFF', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02)', overflow: 'hidden', marginBottom: '3rem', padding: 0 }}>
           <div className="table-container">
             {loading ? (
               <table className="custom-table" style={{ opacity: 0.8 }}>
@@ -2016,22 +1847,11 @@ const CustomerDetails = () => {
                       ? 'No customer records matched your search query. Try checking for typos or searching by account number.'
                       : 'The Customer Directory is empty. Records will automatically populate here when new billing data is uploaded and approved by an Admin.')}
                 </div>
-                {(locationFilter !== 'ALL' || appliedQuery || statusFilter !== 'ALL' || completenessFilter !== 'ALL' || agreementStatusFilter !== 'ALL' || netTypeFilter !== 'ALL' || selectedBillingMonth !== 'ALL') && (
+                {hasActiveFilters && (
                   <button
                     type="button"
                     className="btn btn-secondary"
-                    onClick={() => {
-                      setLocationFilter('ALL');
-                      setStatusFilter('ALL');
-                      setCompletenessFilter('ALL');
-                      setAgreementStatusFilter('ALL');
-                      setNetTypeFilter('ALL');
-                      setSelectedBillingMonth('ALL');
-                      setSearchQuery('');
-                      setAppliedQuery('');
-                      setCurrentPage(0);
-                      fetchSummaryStats('ALL', 'ALL');
-                    }}
+                    onClick={handleResetAllFilters}
                     style={{ marginTop: '1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #2563EB', color: '#FFFFFF', background: '#2563EB', borderRadius: '8px', padding: '0.45rem 1.2rem', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', boxShadow: '0 1px 2px rgba(37,99,235,0.2)' }}
                   >
                     Reset Location & Filters
@@ -2543,22 +2363,11 @@ const CustomerDetails = () => {
                 ? 'No customer records matched your search query. Try checking for typos or searching by account number.'
                 : 'The Customer Directory is empty. Records will automatically populate here when new billing data is uploaded and approved by an Admin.')}
           </div>
-          {(locationFilter !== 'ALL' || appliedQuery || statusFilter !== 'ALL' || completenessFilter !== 'ALL' || agreementStatusFilter !== 'ALL' || netTypeFilter !== 'ALL' || selectedBillingMonth !== 'ALL') && (
+          {hasActiveFilters && (
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => {
-                setLocationFilter('ALL');
-                setStatusFilter('ALL');
-                setCompletenessFilter('ALL');
-                setAgreementStatusFilter('ALL');
-                setNetTypeFilter('ALL');
-                setSelectedBillingMonth('ALL');
-                setSearchQuery('');
-                setAppliedQuery('');
-                setCurrentPage(0);
-                fetchSummaryStats('ALL', 'ALL');
-              }}
+              onClick={handleResetAllFilters}
               style={{ marginTop: '1.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', border: '1px solid #2563EB', color: '#FFFFFF', background: '#2563EB', borderRadius: '8px', padding: '0.45rem 1.2rem', fontWeight: 600, fontSize: '0.82rem', cursor: 'pointer', boxShadow: '0 1px 2px rgba(37,99,235,0.2)' }}
             >
               Reset Location & Filters

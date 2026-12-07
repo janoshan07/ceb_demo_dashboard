@@ -8,6 +8,11 @@
   min-width: 0;
 }
 
+.ms-wrap--inline {
+  width: auto;
+  display: inline-block;
+}
+
 .ms-trigger {
   width: 100%;
   height: 38px;
@@ -29,8 +34,30 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.ms-trigger--sm {
+  height: 34px;
+  padding: 0 0.55rem 0 0.6rem;
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-size: 0.78rem;
+}
+
+.ms-trigger--xs {
+  height: 30px;
+  padding: 0 0.5rem 0 0.55rem;
+  border-radius: 8px;
+  background: #FFFFFF;
+  font-size: 0.75rem;
+}
+
 .ms-trigger:hover {
   background: #FFFFFF;
+  border-color: #CBD5E1;
+}
+
+.ms-trigger--sm:hover,
+.ms-trigger--xs:hover {
+  background: #F8FAFC;
   border-color: #CBD5E1;
 }
 
@@ -43,6 +70,31 @@
 .ms-trigger.is-filtered {
   background: #FFFFFF;
   border-color: #CBD5E1;
+}
+
+.ms-trigger.is-filtered-accent {
+  background: #EFF6FF;
+  border-color: #93C5FD;
+}
+
+.ms-trigger-prefix {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: #64748B;
+  font-size: 0.73rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ms-trigger.is-filtered-accent .ms-trigger-prefix,
+.ms-trigger.is-filtered-accent .ms-trigger-icon {
+  color: #1D4ED8;
+}
+
+.ms-trigger.is-filtered-accent .ms-trigger-value {
+  color: #1D4ED8;
 }
 
 .ms-trigger-left {

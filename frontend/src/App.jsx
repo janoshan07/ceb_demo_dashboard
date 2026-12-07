@@ -8,9 +8,9 @@ const Router = typeof window !== 'undefined' && window.location.protocol === 'fi
 
 // Pages & Components
 import Sidebar from './components/Sidebar';
+import Dashboard from './pages/Dashboard';
 
 const Login = lazy(() => import('./pages/Login'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const CustomerDetails = lazy(() => import('./pages/CustomerDetails'));
 const Reports = lazy(() => import('./pages/Reports'));
 const UploadPage = lazy(() => import('./pages/UploadPage'));

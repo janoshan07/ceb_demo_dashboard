@@ -2205,7 +2205,7 @@ input.pcc-search-input:focus {
   to   { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.animate-fade-in      { animation: fadeIn 0.5s ease-out forwards; }
+.animate-fade-in      { animation: fadeIn 0.18s ease-out forwards; }
 .animate-slide-up     { opacity: 0; animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-slide-in-right { opacity: 0; animation: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-slide-in     { animation: slide-in 0.22s cubic-bezier(0.4, 0, 0.2, 1) forwards; }

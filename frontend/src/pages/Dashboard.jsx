@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { 
@@ -140,20 +140,26 @@ const getMonthName = (monthNumber) => {
   return MONTH_SHORT_NAMES[m - 1];
 };
 
+const dashboardMemoryCache = new Map();
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const { authFetch, user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const [analytics, setAnalytics] = useState(null);
-  const [monthlyTrend, setMonthlyTrend] = useState([]);
-  const [customerInfo, setCustomerInfo] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cacheKey = user ? `${user.role}:${user.username}` : null;
+  const initialCached = cacheKey ? dashboardMemoryCache.get(cacheKey) : null;
+  const activeRequestIdRef = useRef(0);
+
+  const [stats, setStats] = useState(() => initialCached?.stats ?? null);
+  const [analytics, setAnalytics] = useState(() => initialCached?.analytics ?? null);
+  const [monthlyTrend, setMonthlyTrend] = useState(() => initialCached?.monthlyTrend ?? []);
+  const [customerInfo, setCustomerInfo] = useState(() => initialCached?.customerInfo ?? null);
+  const [loading, setLoading] = useState(() => !initialCached?.stats);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
   // Smart Alert Engine State
   const [alerts, setAlerts] = useState([]);
-  const [alertCounters, setAlertCounters] = useState({ critical: 0, warning: 0, info: 0, total: 0 });
+  const [alertCounters, setAlertCounters] = useState(() => initialCached?.alertCounters ?? { critical: 0, warning: 0, info: 0, total: 0 });
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [alertsLoading, setAlertsLoading] = useState(false);
   const [alertsDrawerOpen, setAlertsDrawerOpen] = useState(false);
@@ -161,124 +167,166 @@ const Dashboard = () => {
   const [isBulkResolving, setIsBulkResolving] = useState(false);
   const [orphanAlertCount, setOrphanAlertCount] = useState(null);
 
-  // Predictions Module State
-  const [predictions, setPredictions] = useState(null);
-  const [predictionsLoading, setPredictionsLoading] = useState(true);
-
   // Ranking view toggle states (Show Top 5 vs All 10)
   const [showAllExporters, setShowAllExporters] = useState(false);
   const [showAllConsumers, setShowAllConsumers] = useState(false);
   const [actionCenterTab, setActionCenterTab] = useState('SETTLEMENT');
-  const [approvalHistory, setApprovalHistory] = useState([]);
+  const [approvalHistory, setApprovalHistory] = useState(() => initialCached?.approvalHistory ?? []);
 
   const { showToast } = useToast();
 
+  useEffect(() => {
+    if (!user) {
+      dashboardMemoryCache.clear();
+    }
+  }, [user]);
+
   const fetchAllDashboardData = useCallback(async (isRefresh = false) => {
     if (!user) return;
-    try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      setError(null);
 
-      const isAdminOrOfficer = user.role === 'ADMIN' || user.role === 'OFFICER';
-      const isOfficer = user.role === 'OFFICER';
-      const summaryUrl = user.role === 'ADMIN' 
-        ? '/api/admin/dashboard/summary' 
-        : user.role === 'OFFICER' 
-          ? '/api/officer/dashboard/summary' 
-          : '/api/user/dashboard/summary';
-      const analyticsUrl = isOfficer 
-        ? '/api/officer/dashboard/analytics' 
-        : '/api/admin/dashboard/analytics';
-      const predUrl = isOfficer 
-        ? '/api/officer/dashboard/predictions' 
-        : '/api/admin/dashboard/predictions';
-      const alertsCountersUrl = isOfficer
-        ? '/api/officer/alerts/counters'
-        : '/api/admin/alerts/counters';
-      const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
-      const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
+    const key = `${user.role}:${user.username}`;
+    const existing = dashboardMemoryCache.get(key);
+    const hasWarmStats = Boolean(existing?.stats);
+    const reqId = ++activeRequestIdRef.current;
 
-      if (isAdminOrOfficer) {
-        setPredictionsLoading(true);
-      }
+    const patchCache = (patch) => {
+      const prev = dashboardMemoryCache.get(key) || {};
+      dashboardMemoryCache.set(key, { ...prev, ...patch });
+    };
 
-      // Fire dashboard API requests in parallel (alerts list loads lazily when drawer opens)
-      const [summaryRes, analyticsRes, trendRes, profileRes, predRes, cntRes, approvalRes] = await Promise.all([
-        authFetch(summaryUrl).catch(() => null),
-        isAdminOrOfficer ? authFetch(analyticsUrl).catch(() => null) : Promise.resolve(null),
-        trendUrl ? authFetch(trendUrl).catch(() => null) : Promise.resolve(null),
-        profileUrl ? authFetch(profileUrl).catch(() => null) : Promise.resolve(null),
-        isAdminOrOfficer ? authFetch(predUrl).catch(() => null) : Promise.resolve(null),
-        isAdminOrOfficer ? authFetch(alertsCountersUrl).catch(() => null) : Promise.resolve(null),
-        user.role === 'OFFICER' ? authFetch('/api/officer/approvals').catch(() => null) : Promise.resolve(null),
-      ]);
+    if (isRefresh) {
+      setRefreshing(true);
+    } else if (!hasWarmStats) {
+      setLoading(true);
+    }
+    setError(null);
 
-      if (approvalRes?.ok) {
-        const requests = await approvalRes.json().catch(() => []);
-        setApprovalHistory(Array.isArray(requests) ? requests : []);
-      }
+    const isAdminOrOfficer = user.role === 'ADMIN' || user.role === 'OFFICER';
+    const isOfficer = user.role === 'OFFICER';
+    const summaryUrl = user.role === 'ADMIN'
+      ? '/api/admin/dashboard/summary'
+      : user.role === 'OFFICER'
+        ? '/api/officer/dashboard/summary'
+        : '/api/user/dashboard/summary';
+    const analyticsUrl = isOfficer
+      ? '/api/officer/dashboard/analytics'
+      : '/api/admin/dashboard/analytics';
+    const alertsCountersUrl = isOfficer
+      ? '/api/officer/alerts/counters'
+      : '/api/admin/alerts/counters';
+    const trendUrl = user.role === 'USER' ? '/api/user/reports/monthly' : null;
+    const profileUrl = user.role === 'USER' ? `/api/user/customers/${user.username}` : null;
 
-      // 1. Process summary
-      if (summaryRes && summaryRes.ok) {
-        const statsData = await summaryRes.json().catch(() => ({}));
-        setStats(statsData);
-      } else {
-        throw new Error('Failed to load dashboard summary');
-      }
+    let summarySucceeded = false;
+    const tasks = [];
 
-      // 2. Process analytics
-      let trendData = [];
-      if (analyticsRes && analyticsRes.ok) {
-        const analyticsData = await analyticsRes.json().catch(() => ({}));
-        setAnalytics(analyticsData);
-        if (Array.isArray(analyticsData.monthlyTrend)) {
-          trendData = analyticsData.monthlyTrend;
+    // 1. Summary (critical path: unblocks dashboard immediately when ready)
+    tasks.push((async () => {
+      try {
+        const summaryRes = await authFetch(summaryUrl).catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (summaryRes && summaryRes.ok) {
+          const statsData = await summaryRes.json().catch(() => ({}));
+          if (reqId !== activeRequestIdRef.current) return;
+          summarySucceeded = true;
+          setStats(statsData);
+          patchCache({ stats: statsData });
+          setLoading(false);
+        } else if (!hasWarmStats) {
+          setError('Failed to load dashboard summary');
+          setLoading(false);
+        }
+      } catch (err) {
+        if (reqId === activeRequestIdRef.current && !hasWarmStats) {
+          setError(err.message || 'Failed to fetch dashboard data.');
+          setLoading(false);
         }
       }
+    })());
 
-      // 3. Process trend (fallback for user role)
-      if (trendUrl && trendRes && trendRes.ok) {
-        const rawTrend = await trendRes.json().catch(() => ([]));
-        trendData = Array.isArray(rawTrend) ? rawTrend : [];
-      }
+    // 2. Analytics & Monthly Trend (non-blocking progressive update)
+    if (isAdminOrOfficer) {
+      tasks.push((async () => {
+        const analyticsRes = await authFetch(analyticsUrl).catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (analyticsRes && analyticsRes.ok) {
+          const analyticsData = await analyticsRes.json().catch(() => ({}));
+          if (reqId !== activeRequestIdRef.current) return;
+          const rawTrend = Array.isArray(analyticsData.monthlyTrend) ? analyticsData.monthlyTrend : [];
+          const sortedTrend = [...rawTrend].sort((a, b) => (a.year !== b.year ? a.year - b.year : a.month - b.month));
+          setAnalytics(analyticsData);
+          setMonthlyTrend(sortedTrend);
+          patchCache({ analytics: analyticsData, monthlyTrend: sortedTrend });
+        }
+      })());
 
-      const sortedTrend = [...trendData].sort((a, b) => {
-        if (a.year !== b.year) return a.year - b.year;
-        return a.month - b.month;
-      });
-      setMonthlyTrend(sortedTrend);
+      // 3. Alert Counters (non-blocking)
+      tasks.push((async () => {
+        const cntRes = await authFetch(alertsCountersUrl).catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (cntRes && cntRes.ok) {
+          const cntData = await cntRes.json().catch(() => null);
+          if (reqId !== activeRequestIdRef.current) return;
+          if (cntData) {
+            setAlertCounters(cntData);
+            patchCache({ alertCounters: cntData });
+          }
+        }
+      })());
+    }
 
-      // 4. Process customer info (USER role)
-      if (profileRes && profileRes.ok) {
-        const custData = await profileRes.json().catch(() => null);
-        setCustomerInfo(custData);
-      }
+    // 5. User role trend & profile
+    if (trendUrl) {
+      tasks.push((async () => {
+        const trendRes = await authFetch(trendUrl).catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (trendRes && trendRes.ok) {
+          const rawTrend = await trendRes.json().catch(() => ([]));
+          if (reqId !== activeRequestIdRef.current) return;
+          const sortedTrend = [...(Array.isArray(rawTrend) ? rawTrend : [])].sort((a, b) =>
+            (a.year !== b.year ? a.year - b.year : a.month - b.month)
+          );
+          setMonthlyTrend(sortedTrend);
+          patchCache({ monthlyTrend: sortedTrend });
+        }
+      })());
+    }
 
-      // 5. Process predictions
-      if (predRes && predRes.ok) {
-        const predData = await predRes.json().catch(() => null);
-        setPredictions(predData);
-      }
+    if (profileUrl) {
+      tasks.push((async () => {
+        const profileRes = await authFetch(profileUrl).catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (profileRes && profileRes.ok) {
+          const custData = await profileRes.json().catch(() => null);
+          if (reqId !== activeRequestIdRef.current) return;
+          setCustomerInfo(custData);
+          patchCache({ customerInfo: custData });
+        }
+      })());
+    }
 
-      // 6. Process alert counters
-      if (cntRes && cntRes.ok) {
-        const cntData = await cntRes.json().catch(() => null);
-        if (cntData) setAlertCounters(cntData);
-      }
+    // 6. Officer approvals (non-blocking)
+    if (user.role === 'OFFICER') {
+      tasks.push((async () => {
+        const approvalRes = await authFetch('/api/officer/approvals').catch(() => null);
+        if (reqId !== activeRequestIdRef.current) return;
+        if (approvalRes?.ok) {
+          const requests = await approvalRes.json().catch(() => []);
+          if (reqId !== activeRequestIdRef.current) return;
+          const list = Array.isArray(requests) ? requests : [];
+          setApprovalHistory(list);
+          patchCache({ approvalHistory: list });
+        }
+      })());
+    }
 
-      if (isRefresh) {
-        showToast('Dashboard metrics refreshed successfully.', 'success');
-      }
-    } catch (err) {
-      setError(err.message || 'Failed to fetch dashboard data.');
-    } finally {
+    await Promise.allSettled(tasks);
+    if (reqId === activeRequestIdRef.current) {
       setLoading(false);
       setRefreshing(false);
-      setPredictionsLoading(false);
+      if (isRefresh && summarySucceeded) {
+        showToast('Dashboard metrics refreshed successfully.', 'success');
+      }
     }
   }, [user, authFetch, showToast]);
 
@@ -643,7 +691,7 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '2rem 2.5rem 4rem 2.5rem' }}>
+      <div className="page-wrapper animate-fade-in" style={{ maxWidth: '1600px', margin: '0 auto', padding: '1.5rem 2rem 3.5rem 2rem' }}>
         <div style={{ marginBottom: '1.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="skeleton" style={{ height: '36px', width: '340px', borderRadius: 14, marginBottom: '8px' }}></div>

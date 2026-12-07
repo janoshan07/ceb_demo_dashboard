@@ -11,8 +11,12 @@ const ModernSelect = ({
   onChange,
   options = [],
   icon: Icon = null,
+  prefix = null,
   placeholder = 'Select...',
   ariaLabel,
+  inline = false,
+  size = 'md',
+  highlightFiltered = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const wrapRef = useRef(null);
@@ -47,24 +51,36 @@ const ModernSelect = ({
   );
 
   const selected = normalizedOptions.find((o) => o.value === value);
+  const isFilteredVal = Boolean(value && value !== 'ALL');
+  const sizeClass = size === 'sm' ? ' ms-trigger--sm' : size === 'xs' ? ' ms-trigger--xs' : '';
+  const filteredClass = isFilteredVal
+    ? (highlightFiltered ? ' is-filtered-accent' : ' is-filtered')
+    : '';
 
   return (
-    <div ref={wrapRef} className="ms-wrap">
+    <div ref={wrapRef} className={`ms-wrap${inline ? ' ms-wrap--inline' : ''}`}>
       <button
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((prev) => !prev)}
-        className={`ms-trigger${isOpen ? ' is-open' : ''}${value && value !== 'ALL' ? ' is-filtered' : ''}`}
+        className={`ms-trigger${sizeClass}${isOpen ? ' is-open' : ''}${filteredClass}`}
       >
         <span className="ms-trigger-left">
-          {Icon && <Icon size={14} className="ms-trigger-icon" />}
+          {prefix ? (
+            <span className="ms-trigger-prefix">
+              {Icon && <Icon size={12} className="ms-trigger-icon" />}
+              <span>{prefix}:</span>
+            </span>
+          ) : (
+            Icon && <Icon size={14} className="ms-trigger-icon" />
+          )}
           <span className="ms-trigger-value">
             {selected ? selected.label : placeholder}
           </span>
         </span>
-        <ChevronDown size={14} className="ms-chevron" />
+        <ChevronDown size={13} className="ms-chevron" />
       </button>
 
       {isOpen && (

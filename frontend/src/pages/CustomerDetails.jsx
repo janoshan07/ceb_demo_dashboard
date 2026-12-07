@@ -50,6 +50,7 @@ import {
 } from 'lucide-react';
 import SVGLineChart from '../components/charts/SVGLineChart';
 import PageHeader from '../components/PageHeader';
+import ModernSelect from '../components/ModernSelect';
 import './CustomerDirectoryToolbar.css';
 
 const readResponseData = async (response) => {
@@ -1655,60 +1656,55 @@ const CustomerDetails = () => {
           </form>
 
           <div className="cd-select-group">
-            <div className={`cd-select-pill${selectedBillingMonth !== 'ALL' ? ' is-filtered' : ''}`}>
-              <span className="cd-select-prefix">
-                <Calendar size={12} /> Month:
-              </span>
-              <select
-                aria-label="Reference Billing Month"
-                value={selectedBillingMonth}
-                onChange={(e) => {
-                  const newMonth = e.target.value;
-                  setSelectedBillingMonth(newMonth);
-                  setCurrentPage(0);
-                  fetchSummaryStats(locationFilter, newMonth);
-                }}
-                className="cd-select-native"
-              >
-                <option value="ALL">All Months</option>
-                {billingMonths.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
+            <ModernSelect
+              ariaLabel="Reference Billing Month"
+              inline
+              size="sm"
+              highlightFiltered
+              icon={Calendar}
+              prefix="Month"
+              value={selectedBillingMonth}
+              onChange={(newMonth) => {
+                setSelectedBillingMonth(newMonth);
+                setCurrentPage(0);
+                fetchSummaryStats(locationFilter, newMonth);
+              }}
+              options={[
+                { value: 'ALL', label: 'All Months' },
+                ...billingMonths.map((m) => ({ value: m, label: m }))
+              ]}
+            />
 
-            <div className={`cd-select-pill${agreementStatusFilter !== 'ALL' ? ' is-filtered' : ''}`}>
-              <span className="cd-select-prefix">
-                <FileText size={12} /> Agreement:
-              </span>
-              <select
-                aria-label="Agreement Status"
-                value={agreementStatusFilter}
-                onChange={(e) => { setAgreementStatusFilter(e.target.value); setCurrentPage(0); }}
-                className="cd-select-native"
-              >
-                <option value="ALL">All Statuses</option>
-                <option value="EXPIRED">Expired (7+ Yrs)</option>
-                <option value="EXPIRING_SOON">Expiring Soon</option>
-              </select>
-            </div>
+            <ModernSelect
+              ariaLabel="Agreement Status"
+              inline
+              size="sm"
+              highlightFiltered
+              icon={FileText}
+              prefix="Agreement"
+              value={agreementStatusFilter}
+              onChange={(val) => { setAgreementStatusFilter(val); setCurrentPage(0); }}
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'EXPIRED', label: 'Expired (7+ Yrs)' },
+                { value: 'EXPIRING_SOON', label: 'Expiring Soon' }
+              ]}
+            />
 
-            <div className={`cd-select-pill${netTypeFilter !== 'ALL' ? ' is-filtered' : ''}`}>
-              <span className="cd-select-prefix">
-                <Zap size={12} /> Net Type:
-              </span>
-              <select
-                aria-label="Net Type"
-                value={netTypeFilter}
-                onChange={(e) => { setNetTypeFilter(e.target.value); setCurrentPage(0); }}
-                className="cd-select-native"
-              >
-                <option value="ALL">All Types</option>
-                {netTypesList.map((nt) => (
-                  <option key={nt.id} value={nt.name}>{nt.name}</option>
-                ))}
-              </select>
-            </div>
+            <ModernSelect
+              ariaLabel="Net Type"
+              inline
+              size="sm"
+              highlightFiltered
+              icon={Zap}
+              prefix="Net Type"
+              value={netTypeFilter}
+              onChange={(val) => { setNetTypeFilter(val); setCurrentPage(0); }}
+              options={[
+                { value: 'ALL', label: 'All Types' },
+                ...netTypesList.map((nt) => ({ value: nt.name, label: nt.name }))
+              ]}
+            />
 
             {hasActiveFilters && (
               <button
@@ -1751,19 +1747,15 @@ const CustomerDetails = () => {
           </div>
 
           <div className="cd-toolbar-cluster">
-            <div className="cd-select-pill cd-select-pill--sm">
-              <span className="cd-select-prefix">Sort:</span>
-              <select
-                aria-label="Sort by"
-                value={sortBy}
-                onChange={(e) => { setSortBy(e.target.value); setCurrentPage(0); }}
-                className="cd-select-native cd-select-native--sm"
-              >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>{o.label}</option>
-                ))}
-              </select>
-            </div>
+            <ModernSelect
+              ariaLabel="Sort by"
+              inline
+              size="xs"
+              prefix="Sort"
+              value={sortBy}
+              onChange={(val) => { setSortBy(val); setCurrentPage(0); }}
+              options={SORT_OPTIONS}
+            />
             <button
               type="button"
               className="cd-sort-dir-btn"

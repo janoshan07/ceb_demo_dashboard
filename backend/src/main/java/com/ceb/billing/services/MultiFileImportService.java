@@ -862,6 +862,114 @@ public class MultiFileImportService {
         return result;
     }
 
+    private Map<String, Double> loadSessionMasterRateMap(Long sessionId) {
+        Map<String, Double> masterRateMap = new HashMap<>();
+        if (sessionId == null) return masterRateMap;
+        List<Map<String, Object>> masterList = MASTER_DATA_CACHE.get(sessionId);
+        if (masterList != null) {
+            for (Map<String, Object> mRow : masterList) {
+                String mAcc = (String) mRow.get("accountNo");
+                if (mAcc != null && !mAcc.trim().isEmpty()) {
+                    Double mRate = parseDouble(mRow.get("unitRate"));
+                    if (mRate != null && mRate > 0.0) {
+                        masterRateMap.put(mAcc.trim(), mRate);
+                    }
+                }
+            }
+        }
+        return masterRateMap;
+    }
+
+    /**
+     * Resolves an NGEN Unit Rate accurately when the cell is missing/zero, when kWh Unit Sales is 0,
+     * or when the raw Excel Unit Rate contradicts the row's Sales Amount / billed kWh units.
+     */
+    private Double resolveNgenUnitRate(
+            Double rawUnitRate,
+            String ngenNetType,
+            Double kwhImport,
+            Double kwhExport,
+            Double kwhUnitSales,
+            Double kwhSalesAmount,
+            String accountNo,
+            Map<String, Double> masterRateMap,
+            Map<String, Double> dbCustomerRateCache) {
+
+        Double netDiffUnits = null;
+        if (kwhExport != null && kwhImport != null && kwhExport > kwhImport) {
+            netDiffUnits = kwhExport - kwhImport;
+        } else if (kwhExport != null && kwhExport > 0.0 && (kwhImport == null || kwhImport <= 0.0)) {
+            netDiffUnits = kwhExport;
+        }
+        Double exportUnits = (kwhExport != null && kwhExport > 0.0) ? kwhExport : null;
+        Double explicitUnits = (kwhUnitSales != null && kwhUnitSales > 0.0) ? kwhUnitSales : null;
+        boolean isNetPlus = ngenNetType != null && ngenNetType.toUpperCase().contains("PLUS");
+
+        Double billedUnits = isNetPlus
+                ? (exportUnits != null ? exportUnits : explicitUnits)
+                : (explicitUnits != null ? explicitUnits : (netDiffUnits != null ? netDiffUnits : exportUnits));
+
+        boolean hasPositiveSalesAndUnits = kwhSalesAmount != null && kwhSalesAmount > 0.0
+                && billedUnits != null && billedUnits > 0.0;
+
+        if (rawUnitRate != null && rawUnitRate > 0.0) {
+            if (!hasPositiveSalesAndUnits) {
+                return rawUnitRate;
+            }
+            double tol = Math.max(1.0, kwhSalesAmount * 0.02);
+            boolean matchesBilled = Math.abs(billedUnits * rawUnitRate - kwhSalesAmount) <= tol;
+            boolean matchesExplicit = explicitUnits != null
+                    && Math.abs(explicitUnits * rawUnitRate - kwhSalesAmount) <= tol;
+            boolean matchesNetDiff = netDiffUnits != null
+                    && Math.abs(netDiffUnits * rawUnitRate - kwhSalesAmount) <= tol;
+            boolean matchesExport = !isNetPlus && exportUnits != null
+                    && Math.abs(exportUnits * rawUnitRate - kwhSalesAmount) <= tol;
+            if (matchesBilled || matchesExplicit || matchesNetDiff || matchesExport) {
+                return rawUnitRate;
+            }
+            double derived = Math.round((kwhSalesAmount / billedUnits) * 100.0) / 100.0;
+            if (derived > 0.0 && Math.abs(derived * billedUnits - kwhSalesAmount) <= tol) {
+                return derived;
+            }
+            return rawUnitRate;
+        }
+
+        // 1. Derive from Sales Amount / effective billed units
+        if (hasPositiveSalesAndUnits) {
+            double derived = Math.round((kwhSalesAmount / billedUnits) * 100.0) / 100.0;
+            if (derived > 0.0) {
+                return derived;
+            }
+        }
+
+        // 2. Fallback to Session Master Data Cache
+        String cleanAcc = accountNo != null ? accountNo.trim() : "";
+        if (!cleanAcc.isEmpty() && masterRateMap != null) {
+            Double mRate = masterRateMap.get(cleanAcc);
+            if (mRate != null && mRate > 0.0) {
+                return mRate;
+            }
+        }
+
+        // 3. Fallback to persisted Customer.unitRate in DB
+        if (!cleanAcc.isEmpty() && dbCustomerRateCache != null && customerRepository != null) {
+            Double dbRate = dbCustomerRateCache.computeIfAbsent(cleanAcc, acc -> {
+                try {
+                    Optional<Customer> custOpt = customerRepository.findById(acc);
+                    if (custOpt.isPresent() && custOpt.get().getUnitRate() != null && custOpt.get().getUnitRate() > 0.0) {
+                        return custOpt.get().getUnitRate();
+                    }
+                } catch (Exception ignored) {}
+                return null;
+            });
+            if (dbRate != null && dbRate > 0.0) {
+                return dbRate;
+            }
+        }
+
+        return rawUnitRate;
+    }
+
     public Map<String, Object> previewNgen(byte[] fileBytes, String filename, Long sessionId) throws Exception {
         List<Map<String, Object>> rows = new ArrayList<>();
 
@@ -876,21 +984,7 @@ public class MultiFileImportService {
             int dataStart = hasSubHeader ? headerRowIdx + 2 : headerRowIdx + 1;
             int lastRow = sheet.getLastRowNum();
 
-            Map<String, Double> masterRateMap = new HashMap<>();
-            if (sessionId != null) {
-                List<Map<String, Object>> masterList = MASTER_DATA_CACHE.get(sessionId);
-                if (masterList != null) {
-                    for (Map<String, Object> mRow : masterList) {
-                        String mAcc = (String) mRow.get("accountNo");
-                        if (mAcc != null && !mAcc.trim().isEmpty()) {
-                            Double mRate = parseDouble(mRow.get("unitRate"));
-                            if (mRate != null && mRate > 0.0) {
-                                masterRateMap.put(mAcc.trim(), mRate);
-                            }
-                        }
-                    }
-                }
-            }
+            Map<String, Double> masterRateMap = loadSessionMasterRateMap(sessionId);
             Map<String, Double> dbCustomerRateCache = new HashMap<>();
 
             for (int r = dataStart; r <= lastRow; r++) {
@@ -932,40 +1026,9 @@ public class MultiFileImportService {
                     }
                 }
 
-                // 1. Fallback: Calculate Unit Rate from Sales Amount / Unit Sales if missing or invalid
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && kwhSalesAmount != null && kwhSalesAmount > 0 && kwhUnitSales != null && kwhUnitSales > 0) {
-                    ngenUnitRate = Math.round((kwhSalesAmount / kwhUnitSales) * 100.0) / 100.0;
-                }
-
-                // 2. Fallback: Retrieve Unit Rate from Session Master Data Cache if missing or invalid (O(1) lookup)
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && !cleanAcc.isEmpty()) {
-                    ngenUnitRate = masterRateMap.get(cleanAcc);
-                }
-
-                // 3. Fallback: Retrieve Unit Rate from Master Data Customer Entity if missing or invalid (cached lookup)
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && !cleanAcc.isEmpty()) {
-                    ngenUnitRate = dbCustomerRateCache.computeIfAbsent(cleanAcc, acc -> {
-                        try {
-                            Optional<Customer> custOpt = customerRepository.findById(acc);
-                            if (custOpt.isPresent() && custOpt.get().getUnitRate() != null && custOpt.get().getUnitRate() > 0) {
-                                return custOpt.get().getUnitRate();
-                            }
-                        } catch (Exception ignored) {}
-                        return null;
-                    });
-                }
-
-                // 4. Fallback: Unassigned numeric column scan (scan row for plausible unit rate value between 5.0 and 150.0)
-                if (ngenUnitRate == null || ngenUnitRate <= 0.0) {
-                    for (int c = 0; c < row.getLastCellNum(); c++) {
-                        if (ngenCols.values().contains(c)) continue;
-                        Double candidate = numVal(row, c);
-                        if (candidate != null && candidate >= 5.0 && candidate <= 150.0) {
-                            ngenUnitRate = candidate;
-                            break;
-                        }
-                    }
-                }
+                ngenUnitRate = resolveNgenUnitRate(
+                        ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhUnitSales, kwhSalesAmount,
+                        cleanAcc, masterRateMap, dbCustomerRateCache);
 
                 if (kwhUnitSales == null && kwhSalesAmount != null && ngenUnitRate != null && ngenUnitRate > 0) {
                     kwhUnitSales = Math.round((kwhSalesAmount / ngenUnitRate) * 100.0) / 100.0;
@@ -1091,21 +1154,8 @@ public class MultiFileImportService {
         }
 
         if (previewRows != null && !previewRows.isEmpty()) {
-            Map<String, Double> masterRateMap = new HashMap<>();
-            if (sessionId != null) {
-                List<Map<String, Object>> masterList = MASTER_DATA_CACHE.get(sessionId);
-                if (masterList != null) {
-                    for (Map<String, Object> mRow : masterList) {
-                        String mAcc = (String) mRow.get("accountNo");
-                        if (mAcc != null && !mAcc.trim().isEmpty()) {
-                            Double mRate = parseDouble(mRow.get("unitRate"));
-                            if (mRate != null && mRate > 0.0) {
-                                masterRateMap.put(mAcc.trim(), mRate);
-                            }
-                        }
-                    }
-                }
-            }
+            Map<String, Double> masterRateMap = loadSessionMasterRateMap(sessionId);
+            Map<String, Double> dbCustomerRateCache = new HashMap<>();
 
             for (Map<String, Object> origRow : previewRows) {
                 String accountNo          = strVal(origRow.get("accountNo"));
@@ -1177,12 +1227,12 @@ public class MultiFileImportService {
                     }
                 }
 
-                // Unit Rate fallbacks
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && kwhSalesAmount != null && kwhSalesAmount > 0 && kwhUnitSales != null && kwhUnitSales > 0) {
-                    ngenUnitRate = Math.round((kwhSalesAmount / kwhUnitSales) * 100.0) / 100.0;
-                }
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && !accountNo.isEmpty()) {
-                    ngenUnitRate = masterRateMap.get(accountNo);
+                // Unit Rate resolution (respect explicit manual edit if provided)
+                boolean manualUnitRateEdited = corr != null && corr.containsKey("ngenUnitRate");
+                if (!manualUnitRateEdited) {
+                    ngenUnitRate = resolveNgenUnitRate(
+                            ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhUnitSales, kwhSalesAmount,
+                            accountNo, masterRateMap, dbCustomerRateCache);
                 }
 
                 if (kwhUnitSales == null && kwhSalesAmount != null && ngenUnitRate != null && ngenUnitRate > 0) {
@@ -1220,21 +1270,7 @@ public class MultiFileImportService {
                 int dataStart = hasSubHeader ? headerRowIdx + 2 : headerRowIdx + 1;
                 int lastRow = sheet.getLastRowNum();
 
-                Map<String, Double> masterRateMap = new HashMap<>();
-                if (sessionId != null) {
-                    List<Map<String, Object>> masterList = MASTER_DATA_CACHE.get(sessionId);
-                    if (masterList != null) {
-                        for (Map<String, Object> mRow : masterList) {
-                            String mAcc = (String) mRow.get("accountNo");
-                            if (mAcc != null && !mAcc.trim().isEmpty()) {
-                                Double mRate = parseDouble(mRow.get("unitRate"));
-                                if (mRate != null && mRate > 0.0) {
-                                    masterRateMap.put(mAcc.trim(), mRate);
-                                }
-                            }
-                        }
-                    }
-                }
+                Map<String, Double> masterRateMap = loadSessionMasterRateMap(sessionId);
                 Map<String, Double> dbCustomerRateCache = new HashMap<>();
 
                 for (int r = dataStart; r <= lastRow; r++) {
@@ -1308,39 +1344,12 @@ public class MultiFileImportService {
                         }
                     }
 
-                    // 1. Fallback: Calculate Unit Rate from Sales Amount / Unit Sales if missing or invalid
-                    if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && kwhSalesAmount != null && kwhSalesAmount > 0 && kwhUnitSales != null && kwhUnitSales > 0) {
-                        ngenUnitRate = Math.round((kwhSalesAmount / kwhUnitSales) * 100.0) / 100.0;
-                    }
-
-                    // 2. Fallback: Retrieve Unit Rate from Session Master Data Cache if missing or invalid (O(1) lookup)
-                    if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && !accountNo.isEmpty()) {
-                        ngenUnitRate = masterRateMap.get(accountNo);
-                    }
-
-                    // 3. Fallback: Retrieve Unit Rate from Master Data Customer Entity if missing or invalid (cached lookup)
-                    if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && !accountNo.isEmpty()) {
-                        ngenUnitRate = dbCustomerRateCache.computeIfAbsent(accountNo, acc -> {
-                            try {
-                                Optional<Customer> custOpt = customerRepository.findById(acc);
-                                if (custOpt.isPresent() && custOpt.get().getUnitRate() != null && custOpt.get().getUnitRate() > 0) {
-                                    return custOpt.get().getUnitRate();
-                                }
-                            } catch (Exception ignored) {}
-                            return null;
-                        });
-                    }
-
-                    // 4. Fallback: Unassigned numeric column scan (scan row for plausible unit rate value between 5.0 and 150.0)
-                    if (ngenUnitRate == null || ngenUnitRate <= 0.0) {
-                        for (int c = 0; c < row.getLastCellNum(); c++) {
-                            if (ngenCols.values().contains(c)) continue;
-                            Double candidate = numVal(row, c);
-                            if (candidate != null && candidate >= 5.0 && candidate <= 150.0) {
-                                ngenUnitRate = candidate;
-                                break;
-                            }
-                        }
+                    // Unit Rate resolution (respect explicit manual edit if provided)
+                    boolean manualUnitRateEdited = corr != null && corr.containsKey("ngenUnitRate");
+                    if (!manualUnitRateEdited) {
+                        ngenUnitRate = resolveNgenUnitRate(
+                                ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhUnitSales, kwhSalesAmount,
+                                accountNo, masterRateMap, dbCustomerRateCache);
                     }
 
                     if (kwhUnitSales == null && kwhSalesAmount != null && ngenUnitRate != null && ngenUnitRate > 0) {
@@ -3187,25 +3196,15 @@ public class MultiFileImportService {
                 Double kwhSales = numOrNull(ngen, "kwhSales");
                 Double ngenUnitRate = numOrNull(ngen, "ngenUnitRate");
                 Double ngenSalesAmount = numOrNull(ngen, "salesAmount");
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && ngenSalesAmount != null && ngenSalesAmount > 0 && kwhSales != null && kwhSales > 0) {
-                    ngenUnitRate = Math.round((ngenSalesAmount / kwhSales) * 100.0) / 100.0;
-                }
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && acc != null && !acc.trim().isEmpty()) {
-                    ngenUnitRate = genCustRateCache.computeIfAbsent(acc.trim(), k -> {
-                        try {
-                            Optional<Customer> custOpt = customerRepository.findById(k);
-                            if (custOpt.isPresent() && custOpt.get().getUnitRate() != null && custOpt.get().getUnitRate() > 0) {
-                                return custOpt.get().getUnitRate();
-                            }
-                        } catch (Exception ignored) {}
-                        return null;
-                    });
-                }
                 Double ngenBillSetOff = numOrNull(ngen, "billSetOff");
                 Double ngenRetentionMoney = numOrNull(ngen, "retentionMoney");
                 Double ngenPaymentSettled = numOrNull(ngen, "paymentSettled");
                 Double ngenOutstandingBalance = numOrNull(ngen, "outstandingBalance");
                 String ngenNetType = hasNgen ? (String) ngen.get("ngenNetType") : null;
+
+                ngenUnitRate = resolveNgenUnitRate(
+                        ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhSales, ngenSalesAmount,
+                        acc, null, genCustRateCache);
 
                 row.put("kwhImport", kwhImport);
                 row.put("kwhExport", kwhExport);
@@ -3252,8 +3251,10 @@ public class MultiFileImportService {
                     }
                 }
 
-                if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && ngenSalesAmount != null && ngenSalesAmount > 0 && kwhSales != null && kwhSales > 0) {
-                    ngenUnitRate = Math.round((ngenSalesAmount / kwhSales) * 100.0) / 100.0;
+                if (ngenUnitRate == null || ngenUnitRate <= 0.0) {
+                    ngenUnitRate = resolveNgenUnitRate(
+                            ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhSales, ngenSalesAmount,
+                            acc, null, genCustRateCache);
                 }
 
                 row.put("kwhSales", kwhSales);
@@ -4748,22 +4749,16 @@ public class MultiFileImportService {
             row.put("kwhSales", kwhSales);
         }
 
-        if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && ngenSalesAmount != null && ngenSalesAmount > 0 && kwhSales != null && kwhSales > 0) {
-            ngenUnitRate = Math.round((ngenSalesAmount / kwhSales) * 100.0) / 100.0;
-        }
-        if ((ngenUnitRate == null || ngenUnitRate <= 0.0) && accountNo != null && !accountNo.trim().isEmpty()) {
-            try {
-                Optional<Customer> custOpt = customerRepository.findById(accountNo.trim());
-                if (custOpt.isPresent() && custOpt.get().getUnitRate() != null && custOpt.get().getUnitRate() > 0) {
-                    ngenUnitRate = custOpt.get().getUnitRate();
-                }
-            } catch (Exception ignored) {}
+        String ngenNetType = (String) row.get("ngenNetType");
+        if (ngenUnitRate == null || ngenUnitRate <= 0.0) {
+            ngenUnitRate = resolveNgenUnitRate(
+                    ngenUnitRate, ngenNetType, kwhImport, kwhExport, kwhSales, ngenSalesAmount,
+                    accountNo, null, new HashMap<>());
         }
         row.put("ngenUnitRate", ngenUnitRate);
         Double ngenBillSetOff = parseDouble(row.get("ngenBillSetOff"));
         Double ngenRetentionMoney = parseDouble(row.get("ngenRetentionMoney"));
         Double ngenPaymentSettled = parseDouble(row.get("paymentSettled"));
-        String ngenNetType = (String) row.get("ngenNetType");
 
         int ngc = row.get("ngenSourceCount") != null ? ((Number) row.get("ngenSourceCount")).intValue() : (hasNgen ? 1 : 0);
         int npc = row.get("npaySourceCount") != null ? ((Number) row.get("npaySourceCount")).intValue() : (hasNpay ? 1 : 0);
